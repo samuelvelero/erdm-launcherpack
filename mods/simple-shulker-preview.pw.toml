@@ -1,29 +1,13 @@
-filename = 'simpleshulkerpreview-2.5.0-mc26.1.jar'
-name = 'Simple Shulker Preview'
-side = 'client'
-x-prismlauncher-loaders = [ 'fabric' ]
-x-prismlauncher-mc-versions = [ '26.1', '26.1.1', '26.1.2', '26.2' ]
-x-prismlauncher-release-type = 'release'
-x-prismlauncher-version-number = '2.5.0'
+filename = "simpleshulkerpreview-2.6.0-mc26.3.jar"
+name = "Simple Shulker Preview"
+side = "client"
 
 [download]
-hash = 'd4810cb011bd2f01fd6dbf15ea870bd6bd371ce4f9d6274f4ba07c32657f8181c8dc8d454227fc2f56c44b9f9a60504d691d2af39a7595fe35fcebf6f7751e84'
-hash-format = 'sha512'
-mode = 'url'
-url = 'https://cdn.modrinth.com/data/MLwpdyw5/versions/i6tHSfQC/simpleshulkerpreview-2.5.0-mc26.1.jar'
+hash = "5bdb1c1a3dad3763abc85b1b3a6991c6bbd69ad2de881ca1ee9bd7b4df64810fb2f9415bc63e87cdf268e9528e8bd8988d3c6dcf86d2eb35c305b5cace407a42"
+hash-format = "sha512"
+mode = "url"
+url = "https://cdn.modrinth.com/data/MLwpdyw5/versions/GjXndeAt/simpleshulkerpreview-2.6.0-mc26.3.jar"
 
 [update.modrinth]
-mod-id = 'MLwpdyw5'
-version = 'i6tHSfQC'
-
-[[x-prismlauncher-dependencies]]
-addonId = 'mOgUt4GM'
-type = 'OPTIONAL'
-
-[[x-prismlauncher-dependencies]]
-addonId = 'P7dR8mSH'
-type = 'REQUIRED'
-
-[[x-prismlauncher-dependencies]]
-addonId = '9s6osm5g'
-type = 'EMBEDDED'
+mod-id = "MLwpdyw5"
+version = "GjXndeAt"

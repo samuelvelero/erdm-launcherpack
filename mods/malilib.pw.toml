@@ -1,18 +1,13 @@
-filename = 'malilib-fabric-26.2-0.29.4.jar'
-name = 'MaLiLib'
-side = 'client'
-x-prismlauncher-dependencies = []
-x-prismlauncher-loaders = [ 'fabric' ]
-x-prismlauncher-mc-versions = [ '26.2' ]
-x-prismlauncher-release-type = 'release'
-x-prismlauncher-version-number = '0.29.4'
+filename = "malilib-fabric-26.3-0.30.2.jar"
+name = "MaLiLib"
+side = "client"
 
 [download]
-hash = 'd45d08efe53cac7d7d9cae4d15b09601266bdb4f47a8d68289d6bc73d1b1235a1f21d23ec0f456c83a903d53c089514435b1cbfbfcb93eeaf6d6dda36c041c32'
-hash-format = 'sha512'
-mode = 'url'
-url = 'https://cdn.modrinth.com/data/GcWjdA9I/versions/ZCq1iE1J/malilib-fabric-26.2-0.29.4.jar'
+hash = "8f17a5d70cb2f461aeb540f4a99de01c3351f8d3678d902d3d00cfe5d10c039fdc111c1079fe23aacb7936b793ad1cd045a8dc3a9e7926865820c254d92345b8"
+hash-format = "sha512"
+mode = "url"
+url = "https://cdn.modrinth.com/data/GcWjdA9I/versions/JX9bESec/malilib-fabric-26.3-0.30.2.jar"
 
 [update.modrinth]
-mod-id = 'GcWjdA9I'
-version = 'ZCq1iE1J'
+mod-id = "GcWjdA9I"
+version = "JX9bESec"
