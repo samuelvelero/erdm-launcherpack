@@ -1,29 +1,13 @@
-filename = 'lambdynamiclights-4.12.3+26.2.jar'
-name = 'LambDynamicLights - Dynamic Lights'
-side = 'client'
-x-prismlauncher-loaders = [ 'neoforge', 'quilt', 'fabric' ]
-x-prismlauncher-mc-versions = [ '26.2' ]
-x-prismlauncher-release-type = 'release'
-x-prismlauncher-version-number = '4.12.3+26.2'
+filename = "lambdynamiclights-4.13.0+26.3.jar"
+name = "LambDynamicLights - Dynamic Lights"
+side = "client"
 
 [download]
-hash = '73ede5f2f9bfe86941615540357e4f40773cef4a76f850d158cf7895f9b67b93c7327566e1fbc1e3b03de0a41c18cb9970bd395e4883c113cae90350251fb742'
-hash-format = 'sha512'
-mode = 'url'
-url = 'https://cdn.modrinth.com/data/yBW8D80W/versions/LCAMVAqE/lambdynamiclights-4.12.3%2B26.2.jar'
+hash = "67c37ca7d619bd7f2b0dc02217070c20e34fb3bb3363d4e23f5ef9ca90b1b58adb223fab73639a3499d366497316f1eb297d2759f3ffb976467b4759f784619d"
+hash-format = "sha512"
+mode = "url"
+url = "https://cdn.modrinth.com/data/yBW8D80W/versions/rylKnJ4M/lambdynamiclights-4.13.0%2B26.3.jar"
 
 [update.modrinth]
-mod-id = 'yBW8D80W'
-version = 'LCAMVAqE'
-
-[[x-prismlauncher-dependencies]]
-addonId = 'reCfnRvJ'
-type = 'INCOMPATIBLE'
-
-[[x-prismlauncher-dependencies]]
-addonId = 'PxQSWIcD'
-type = 'INCOMPATIBLE'
-
-[[x-prismlauncher-dependencies]]
-addonId = 'P7dR8mSH'
-type = 'REQUIRED'
+mod-id = "yBW8D80W"
+version = "rylKnJ4M"

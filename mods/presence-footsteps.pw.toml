@@ -1,29 +1,13 @@
-filename = 'PresenceFootsteps-1.13.3+26.2.jar'
-name = 'Presence Footsteps'
-side = 'client'
-x-prismlauncher-loaders = [ 'quilt', 'fabric' ]
-x-prismlauncher-mc-versions = [ '26.2' ]
-x-prismlauncher-release-type = 'release'
-x-prismlauncher-version-number = '1.13.3+26.2'
+filename = "PresenceFootsteps-1.14.0+26.3.jar"
+name = "Presence Footsteps"
+side = "client"
 
 [download]
-hash = 'c0b6a1fc1340b7666903f680e12c45fdd24cb75a34ee5eea815e4f8b77752e3f4ecea1df5971ef87474316c97f94ac424c27a75b8b67ca1100467d6ad6181f79'
-hash-format = 'sha512'
-mode = 'url'
-url = 'https://cdn.modrinth.com/data/rcTfTZr3/versions/8TkGmrgl/PresenceFootsteps-1.13.3%2B26.2.jar'
+hash = "70525da0c631f50608b67ecdfe62fd9410fdec7bc95510946716a6465cc109fe6b93be7c75022c47a0036f9954ff5912567a393e1356a75940e9b1da5580698b"
+hash-format = "sha512"
+mode = "url"
+url = "https://cdn.modrinth.com/data/rcTfTZr3/versions/UUNiN7Tm/PresenceFootsteps-1.14.0%2B26.3.jar"
 
 [update.modrinth]
-mod-id = 'rcTfTZr3'
-version = '8TkGmrgl'
-
-[[x-prismlauncher-dependencies]]
-addonId = '9aNz8Zqn'
-type = 'EMBEDDED'
-
-[[x-prismlauncher-dependencies]]
-addonId = 'JBjInUXM'
-type = 'OPTIONAL'
-
-[[x-prismlauncher-dependencies]]
-addonId = 'P7dR8mSH'
-type = 'REQUIRED'
+mod-id = "rcTfTZr3"
+version = "UUNiN7Tm"

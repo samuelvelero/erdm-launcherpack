@@ -146,12 +146,13 @@ Write-Host "      $entradas archivos en el índice"
 # .packwizignore; si se cambia el nombre de un jar hay que tocar los tres
 # sitios, o la Red de seguridad 2 avisara de un huerfano.
 $binariosPermitidos = @(
-    'mods/itemswapperfabric1.0.0beta.2mc26.2git.4e23d0fdirty.jar',
-    'mods/erdmdodge-0.1.1.jar',
-    'mods/hoofprint-1.3.026.2.jar',
-    'mods/surveyor1.2.426.2.jar',
-    'mods/spyglass_improvements-1.5.14-erdm.1+mc26.2+fabric.jar',
+    'mods/elrincon-web-0.2.0-26.3.jar',
+    'mods/itemswapper-fabric-1.0.0-beta.3-mc26.3-git.f1141c5-dirty.jar',
+    'mods/spyglass_improvements-1.5.14-erdm.2-mc26.3-fabric.jar',
+    'mods/surveyor-1.2.4-26.3.jar',
+    'mods/hoofprint-1.3.0-26.3.jar',
     'mods/erdmlauncherui-1.0.0.jar',
+    'mods/erdmdodge-0.1.1.jar',
     'mods/desktoptooltips-1.0.0.jar',
     'resourcepacks/Visual Shulker Labels.zip'
 )

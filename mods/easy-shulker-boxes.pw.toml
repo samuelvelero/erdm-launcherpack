@@ -1,29 +1,13 @@
-filename = 'EasyShulkerBoxes-v26.2.3-mc26.2.x-Fabric.jar'
-name = 'Easy Shulker Boxes'
-side = 'both'
-x-prismlauncher-loaders = [ 'fabric' ]
-x-prismlauncher-mc-versions = [ '26.2' ]
-x-prismlauncher-release-type = 'release'
-x-prismlauncher-version-number = '26.2.3'
+filename = "easyshulkerboxes-v26.3.3-mc26.3.x+fabric.jar"
+name = "Easy Shulker Boxes"
+side = "both"
 
 [download]
-hash = 'f7365c61bfdfad2e5396d791bcd1d172a15de09c229d1706a1650b588b45f4e65a0bc3239652cf3bd9b64a5b823784ea5b8ebfb8b2b4f4a2c9c9e045f587fe5d'
-hash-format = 'sha512'
-mode = 'url'
-url = 'https://cdn.modrinth.com/data/gA5euN8S/versions/tgTqvgZy/EasyShulkerBoxes-v26.2.3-mc26.2.x-Fabric.jar'
+hash = "11196cd096de6742649166e758cedcef585bb9ad9f7899963aa6342c98162aa80115ff99b836c23e3e82a8c1f0996768a0e3206e7e5129e17ba23e1d1004e1dc"
+hash-format = "sha512"
+mode = "url"
+url = "https://cdn.modrinth.com/data/gA5euN8S/versions/DzZ9tjVr/easyshulkerboxes-v26.3.3-mc26.3.x%2Bfabric.jar"
 
 [update.modrinth]
-mod-id = 'gA5euN8S'
-version = 'tgTqvgZy'
-
-[[x-prismlauncher-dependencies]]
-addonId = 'ohNO6lps'
-type = 'REQUIRED'
-
-[[x-prismlauncher-dependencies]]
-addonId = 'QAGBst4M'
-type = 'REQUIRED'
-
-[[x-prismlauncher-dependencies]]
-addonId = 'P7dR8mSH'
-type = 'REQUIRED'
+mod-id = "gA5euN8S"
+version = "DzZ9tjVr"

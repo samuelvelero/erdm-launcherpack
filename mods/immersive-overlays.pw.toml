@@ -1,29 +1,13 @@
-filename = 'immersiveoverlays-1.8.4+26.2-fabric.jar'
-name = 'Immersive Overlays'
-side = 'client'
-x-prismlauncher-loaders = [ 'fabric' ]
-x-prismlauncher-mc-versions = [ '26.2' ]
-x-prismlauncher-release-type = 'release'
-x-prismlauncher-version-number = '1.8.4+26.2-fabric'
+filename = "immersiveoverlays-1.8.6+26.3-fabric.jar"
+name = "Immersive Overlays"
+side = "client"
 
 [download]
-hash = 'df2ead71c569321627323325b9555224047baaaee65b04bae52f41b40422cdee8ad37fc79bab8dadd11279d1a214434ea74d3f506b36065e4c1fea58d60e4454'
-hash-format = 'sha512'
-mode = 'url'
-url = 'https://cdn.modrinth.com/data/PKoLkD98/versions/GVF2zIGA/immersiveoverlays-1.8.4%2B26.2-fabric.jar'
+hash = "c4250d65d68985d5aacd05355599fbbef61fa87e5680f94a90a5f045aea2f2e38fe211adc2f5d26246490ff0c5a916507a86d6c801d2d5ef03db85de3d232bcd"
+hash-format = "sha512"
+mode = "url"
+url = "https://cdn.modrinth.com/data/PKoLkD98/versions/QHdoX6GD/immersiveoverlays-1.8.6%2B26.3-fabric.jar"
 
 [update.modrinth]
-mod-id = 'PKoLkD98'
-version = 'GVF2zIGA'
-
-[[x-prismlauncher-dependencies]]
-addonId = 'P7dR8mSH'
-type = 'REQUIRED'
-
-[[x-prismlauncher-dependencies]]
-addonId = 'SNVQ2c0g'
-type = 'EMBEDDED'
-
-[[x-prismlauncher-dependencies]]
-addonId = '9s6osm5g'
-type = 'OPTIONAL'
+mod-id = "PKoLkD98"
+version = "QHdoX6GD"

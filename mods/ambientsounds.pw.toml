@@ -1,25 +1,13 @@
-filename = 'AmbientSounds_FABRIC_v6.3.6_mc26.2.jar'
-name = 'AmbientSounds'
-side = 'client'
-x-prismlauncher-loaders = [ 'fabric' ]
-x-prismlauncher-mc-versions = [ '26.2' ]
-x-prismlauncher-release-type = 'release'
-x-prismlauncher-version-number = '6.3.6'
+filename = "AmbientSounds_FABRIC_v6.3.11_mc26.3.jar"
+name = "AmbientSounds"
+side = "client"
 
 [download]
-hash = '02163deeee68e4d7b884dd99efa90220ab3197616edbd305a6fabb0bf9b0ac61c74af97d1fa534155a71034736df2daa3cd384d207c964c7b78205a16b168e06'
-hash-format = 'sha512'
-mode = 'url'
-url = 'https://cdn.modrinth.com/data/fM515JnW/versions/jGlT0HRa/AmbientSounds_FABRIC_v6.3.6_mc26.2.jar'
+hash = "bd042fec99c1178f5521166f4a0284a2d5d9780e43a20404b62933f3870bfa957ec30c038173df14ce615b095e73b5a78484a416d8b02c8aeadf2973f53426d0"
+hash-format = "sha512"
+mode = "url"
+url = "https://cdn.modrinth.com/data/fM515JnW/versions/LFUkYKC1/AmbientSounds_FABRIC_v6.3.11_mc26.3.jar"
 
 [update.modrinth]
-mod-id = 'fM515JnW'
-version = 'jGlT0HRa'
-
-[[x-prismlauncher-dependencies]]
-addonId = 'OsZiaDHq'
-type = 'REQUIRED'
-
-[[x-prismlauncher-dependencies]]
-addonId = 'P7dR8mSH'
-type = 'REQUIRED'
+mod-id = "fM515JnW"
+version = "LFUkYKC1"
