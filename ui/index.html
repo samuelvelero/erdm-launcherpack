@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="juego">
+<head>
+<meta charset="utf-8">
+<title>Launcher del Rincón</title>
+<meta name="claude:search" content="Launcher de Minecraft de El Rincón. Una isla de bloques se construye sola mientras se descarga la actualización del modpack. Tiene botón de jugar, novedades, elección de versión y ajustes. Incluye una barra para ver cada estado de la interfaz.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="launcher.css">
+</head>
+<body class="ui-root">
+<div id="app">
+  <canvas id="isla" aria-hidden="true"></canvas>
+  <div id="nombres" aria-hidden="true"></div>
+
+  <header>
+    <img id="logo" src="logo.png" alt="El Rincón de Minecraft" draggable="false">
+    <div id="arriba">
+      <span class="ui-stat ui-stat--success" id="online"></span>
+      <button class="ui-btn ui-btn--icon" id="b-ajustes" aria-label="Ajustes" title="Ajustes"></button>
+      <span id="marco">
+        <button class="ui-btn ui-btn--icon" id="b-min" aria-label="Minimizar"></button>
+        <button class="ui-btn ui-btn--icon" id="b-cerrar" aria-label="Cerrar"></button>
+      </span>
+    </div>
+  </header>
+
+  <section class="ui-window" id="novedades" aria-label="Novedades">
+    <div class="ui-window__bar"><h2 class="ui-window__title">Novedades</h2></div>
+    <div id="lista" tabindex="0"></div>
+  </section>
+
+  <footer>
+    <button class="ui-btn" id="b-version"><span id="t-version"></span></button>
+    <div id="estado" role="status">
+      <p id="titulo"></p>
+      <p id="detalle"></p>
+      <div class="ui-bar" id="barra" role="progressbar" aria-label="Actualización" aria-valuemin="0" aria-valuemax="100"><div class="ui-bar__fill"></div></div>
+    </div>
+    <button class="ui-btn ui-btn--primary" id="b-jugar"></button>
+  </footer>
+
+  <div id="velo" hidden></div>
+</div>
+<nav id="demo" aria-label="Estados de la interfaz" hidden></nav>
+<script src="kit.js"></script>
+<script src="isla.js"></script>
+<script src="launcher.js"></script>
+</body>
+</html>

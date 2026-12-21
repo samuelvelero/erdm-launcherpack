@@ -1,0 +1,121 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Net;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace Rincon
+{
+    /// <summary>La ventana sin marco que muestra la interfaz (HTML) y le pasa mensajes al motor.</summary>
+    class Ventana : Form
+    {
+        const string Host = "rincon.launcher";
+        readonly Rutas rutas;
+        readonly Motor motor;
+        readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0x13, 0x13, 0x13) };
+        readonly JavaScriptSerializer json = new JavaScriptSerializer();
+
+        public Ventana(Rutas r)
+        {
+            rutas = r;
+            Text = "El Rincón de Minecraft";
+            Icon = new Icon(new MemoryStream(Programa.Recurso("ERDM.ico")));
+            FormBorderStyle = FormBorderStyle.None;
+            BackColor = Color.FromArgb(0x13, 0x13, 0x13);
+            StartPosition = FormStartPosition.CenterScreen;
+            using (Graphics g = CreateGraphics())
+            {
+                Rectangle a = Screen.PrimaryScreen.WorkingArea;
+                ClientSize = new Size(Math.Min(a.Width, (int)(1100 * g.DpiX / 96)), Math.Min(a.Height, (int)(680 * g.DpiY / 96)));
+            }
+            Controls.Add(web);
+            motor = new Motor(rutas, Enviar);
+            motor.JuegoCambio += abierto => EnHilo(() =>
+            {
+                if (abierto && motor.CerrarAlJugar) Close();
+                else if (abierto) WindowState = FormWindowState.Minimized;
+                else { WindowState = FormWindowState.Normal; Activate(); }
+            });
+            motor.Reiniciar += () => EnHilo(() =>
+            {
+                Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--reinicio --raiz \"" + rutas.Raiz.TrimEnd('\\') + "\"") { UseShellExecute = false });
+                Close();
+            });
+            Load += async (s, e) => await Iniciar();
+            FormClosing += (s, e) => motor.Parar();
+        }
+
+        // Botón de la barra de tareas también en una ventana sin marco
+        protected override CreateParams CreateParams
+        {
+            get { CreateParams p = base.CreateParams; p.Style |= 0x20000; p.ClassStyle |= 0x20000; return p; }
+        }
+
+        void EnHilo(Action a) { if (!IsDisposed && IsHandleCreated) try { BeginInvoke(a); } catch (InvalidOperationException) { } }
+
+        async Task Iniciar()
+        {
+            try
+            {
+                await AsegurarWebView2();
+                var ent = await CoreWebView2Environment.CreateAsync(null, rutas.Dato("webview"));
+                await web.EnsureCoreWebView2Async(ent);
+            }
+            catch (Exception ex)
+            {
+                rutas.Log("WebView2: " + ex);
+                MessageBox.Show(this, "A Windows le falta un componente para mostrar el launcher (WebView2) y no se pudo instalar.\n\nRevisa tu internet y vuelve a abrirlo.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Close(); return;
+            }
+            CoreWebView2 c = web.CoreWebView2;
+            c.Settings.AreDefaultContextMenusEnabled = false;
+            c.Settings.IsStatusBarEnabled = false;
+            c.Settings.IsZoomControlEnabled = false;
+            c.Settings.AreBrowserAcceleratorKeysEnabled = false;
+            c.Settings.IsNonClientRegionSupportEnabled = true;
+            c.Settings.AreDevToolsEnabled = motor.Canal == "pruebas";
+            c.NewWindowRequested += (s, e) => e.Handled = true;
+            c.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith("https://" + Host + "/")) e.Cancel = true; };
+            c.WebMessageReceived += (s, e) => { if (e.Source.StartsWith("https://" + Host + "/")) Recibir(e.WebMessageAsJson); };
+            c.SetVirtualHostNameToFolderMapping(Host, motor.CarpetaInterfaz(), CoreWebView2HostResourceAccessKind.Deny);
+            c.Navigate("https://" + Host + "/index.html");
+        }
+
+        async Task AsegurarWebView2()
+        {
+            try { if (!string.IsNullOrEmpty(CoreWebView2Environment.GetAvailableBrowserVersionString())) return; }
+            catch (WebView2RuntimeNotFoundException) { }
+            string exe = Path.Combine(Path.GetTempPath(), "MicrosoftEdgeWebview2Setup.exe");
+            using (var w = new WebClient()) await w.DownloadFileTaskAsync("https://go.microsoft.com/fwlink/p/?LinkId=2124703", exe);
+            await Task.Run(() => { using (Process p = Process.Start(exe, "/silent /install")) p.WaitForExit(); });
+        }
+
+        void Enviar(Dictionary<string, object> m)
+        {
+            string t = json.Serialize(m);
+            EnHilo(() => { if (web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(t); });
+        }
+
+        void Recibir(string texto)
+        {
+            var m = json.Deserialize<Dictionary<string, object>>(texto);
+            object cmd, v; m.TryGetValue("cmd", out cmd); m.TryGetValue("valor", out v);
+            switch (cmd as string)
+            {
+                case "ventana": if ((v as string) == "cerrar") Close(); else WindowState = FormWindowState.Minimized; break;
+                case "listo": motor.InterfazLista(); break;
+                case "jugar": motor.Jugar(); break;
+                case "reintentar": motor.Revisar(true); break;
+                case "version": motor.CambiarVersion(v as string); break;
+                case "ajuste": motor.Ajuste(m["clave"] as string, v); break;
+                case "accion": motor.Accion(v as string); break;
+            }
+        }
+    }
+}

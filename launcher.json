@@ -1,0 +1,23 @@
+{
+  "novedades": [
+    {
+      "titulo": "Minecraft 26.3",
+      "texto": "Tu juego se actualiza solo. No tienes que instalar nada.",
+      "fecha": "21 dic"
+    }
+  ],
+  "servidor": "185.83.153.50:25597",
+  "ui": {
+    "version": 1,
+    "archivos": {
+      "index.html": "4b4371704456828422d260848c0eeeb6a1ac1501bf2748fae9022c355122a8c0",
+      "isla.js": "71376063bc43a89e369b5a21421dbd200d6a2bc762377f22b1a0ecc9c86d9ef7",
+      "jersey10.woff2": "a606eb9b440abe7386c0e8aa2c081fb40d4a241758e2b0e49fdd963741ac4590",
+      "kit.css": "6194207fac1a363975db2e174f347a5bb18cca4543487b939dc209b5a784f9ed",
+      "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
+      "launcher.css": "d3227c98dbfde839b02b8eabc68dd88075607cd6aa275fd64eb8a771147f7d5d",
+      "launcher.js": "4cd5059c9486a81d30f0cfad824e12ab8b023845cec05052da7dfec7e8ef0234",
+      "logo.png": "55931dbd7525d647fd07a99eb9aabd860946793128a7cc5b19e19e21b7e6c114"
+    }
+  }
+}

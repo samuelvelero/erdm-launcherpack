@@ -1,0 +1,425 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+
+namespace Rincon
+{
+    /// <summary>
+    /// Lo que hace el launcher por detrás. El backend es el de siempre: Prism abre el juego y
+    /// packwiz-sync.bat (con la lógica auto-actualizable) baja el pack. Esto lo orquesta, le pone
+    /// progreso, y además aplica la versión de Minecraft y Fabric que pida el pack.
+    /// </summary>
+    class Motor
+    {
+        const string Repo = "https://raw.githubusercontent.com/samuelvelero/erdm-launcherpack/";
+        const string Java = "https://api.adoptium.net/v3/binary/latest/25/ga/windows/x64/jre/hotspot/normal/eclipse";
+        static readonly Dictionary<string, string> Ramas = new Dictionary<string, string> { { "esencial", "main" }, { "graficos-sofisticados", "sofisticado" } };
+
+        readonly Rutas r;
+        readonly Action<Dictionary<string, object>> enviar;
+        readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
+        readonly System.Threading.Timer vigia;
+        readonly object candado = new object();
+        bool ocupado, jugando, parado, abriendo;
+        DateTime abiertoEn;
+        int vueltas;
+        string servidor = "";
+
+        public event Action<bool> JuegoCambio;
+        public event Action Reiniciar;
+        public readonly string Canal;
+        public string UltimoEstado { get; private set; }
+
+        public Motor(Rutas rutas, Action<Dictionary<string, object>> alEnviar)
+        {
+            r = rutas; enviar = alEnviar;
+            Canal = Rutas.Leer(r.Dato("canal.txt")) == "pruebas" ? "pruebas" : "estable";
+            vigia = new System.Threading.Timer(_ => Vigilar(), null, Timeout.Infinite, Timeout.Infinite);
+        }
+
+        public void Parar() { parado = true; vigia.Dispose(); }
+
+        // ---------------------------------------------------------------- mensajes
+        static Dictionary<string, object> M(params object[] kv)
+        {
+            var d = new Dictionary<string, object>();
+            for (int i = 0; i < kv.Length; i += 2) d[(string)kv[i]] = kv[i + 1];
+            return d;
+        }
+        void Estado(string e, params object[] kv)
+        {
+            UltimoEstado = e; r.Log("estado: " + e + (kv.Length > 0 ? " " + json.Serialize(M(kv)) : ""));
+            var d = M(kv); d["estado"] = e; enviar(d);
+        }
+        void Aviso(string titulo, string texto, string tono) { enviar(M("aviso", M("titulo", titulo, "texto", texto, "icono", "info", "tono", tono))); }
+
+        // ---------------------------------------------------------------- red
+        static byte[] Bajar(string url, int ms = 12000)
+        {
+            var q = (HttpWebRequest)WebRequest.Create(url);
+            q.Timeout = ms; q.ReadWriteTimeout = ms; q.UserAgent = "RinconLauncher"; q.AutomaticDecompression = DecompressionMethods.GZip;
+            using (WebResponse a = q.GetResponse()) using (Stream s = a.GetResponseStream()) { var m = new MemoryStream(); s.CopyTo(m); return m.ToArray(); }
+        }
+        static string Texto(byte[] b) { return Encoding.UTF8.GetString(b).TrimStart('\uFEFF'); }
+        static string Sha(byte[] b) { using (var h = SHA256.Create()) return string.Concat(h.ComputeHash(b).Select(x => x.ToString("x2"))); }
+        static void BajarArchivo(string url, string destino, Action<double> avance)
+        {
+            var q = (HttpWebRequest)WebRequest.Create(url); q.Timeout = 20000; q.ReadWriteTimeout = 30000; q.UserAgent = "RinconLauncher";
+            using (WebResponse a = q.GetResponse()) using (Stream s = a.GetResponseStream()) using (FileStream f = File.Create(destino))
+            {
+                var b = new byte[81920]; long n = 0, t = a.ContentLength; int k; var reloj = Stopwatch.StartNew();
+                while ((k = s.Read(b, 0, b.Length)) > 0) { f.Write(b, 0, k); n += k; if (t > 0 && reloj.ElapsedMilliseconds > 150) { avance((double)n / t); reloj.Restart(); } }
+                if (t > 0 && n != t) throw new IOException("descarga incompleta");
+            }
+        }
+
+        string RamaLauncher { get { return Repo + (Canal == "pruebas" ? "launcher-pruebas" : "launcher") + "/"; } }
+        string RamaPack(string perfil) { return Repo + Ramas[perfil] + (Canal == "pruebas" ? "-pruebas" : ""); }
+        string Perfil { get { string p = Rutas.Leer(r.Mc("erdm-perfil.txt")); return Ramas.ContainsKey(p) ? p : null; } }
+
+        // ---------------------------------------------------------------- interfaz (se actualiza sola)
+        /// <summary>Carpeta de la interfaz: la última descargada y verificada, o la que trae el .exe.</summary>
+        public string CarpetaInterfaz()
+        {
+            string mia = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+            string[] g = Rutas.Leer(r.Dato("interfaz.txt")).Split('|'); // "<versión de interfaz>|<versión del .exe que la bajó>"
+            if (g.Length == 2 && g[1] == mia && File.Exists(Path.Combine(r.Dato("ui-" + g[0]), "index.html"))) return r.Dato("ui-" + g[0]);
+            string dir = r.Dato("ui-base"); Directory.CreateDirectory(dir);
+            foreach (string n in Assembly.GetExecutingAssembly().GetManifestResourceNames().Where(x => x.StartsWith("ui/")))
+                File.WriteAllBytes(Path.Combine(dir, n.Substring(3)), Programa.Recurso(n));
+            return dir;
+        }
+
+        void ActualizarInterfaz(Dictionary<string, object> ui)
+        {
+            string v = Convert.ToString(ui["version"], CultureInfo.InvariantCulture), mia = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+            if (!Regex.IsMatch(v, "^[0-9]+$") || Rutas.Leer(r.Dato("interfaz.txt")) == v + "|" + mia) return;
+            string dir = r.Dato("ui-" + v); Directory.CreateDirectory(dir);
+            foreach (var a in (Dictionary<string, object>)ui["archivos"])
+            {
+                if (!Regex.IsMatch(a.Key, @"^[\w-]+\.\w+$")) throw new InvalidDataException("nombre raro: " + a.Key);
+                byte[] b = Bajar(RamaLauncher + "ui/" + a.Key);
+                if (Sha(b) != (string)a.Value) throw new InvalidDataException(a.Key + " no coincide con su huella");
+                File.WriteAllBytes(Path.Combine(dir, a.Key), b);
+            }
+            Rutas.Escribir(r.Dato("interfaz.txt"), v + "|" + mia);
+            r.Log("interfaz " + v + " lista para la próxima vez");
+        }
+
+        /// <summary>Cambia el propio .exe si hay uno más nuevo. Devuelve true si toca reiniciar.</summary>
+        bool ActualizarApp(Dictionary<string, object> app)
+        {
+            var nueva = new Version((string)app["version"]); Version mia = Assembly.GetExecutingAssembly().GetName().Version;
+            if (nueva <= new Version(mia.Major, mia.Minor, mia.Build)) return false;
+            string yo = Assembly.GetExecutingAssembly().Location, url = (string)app["url"];
+            if (!url.StartsWith("https://github.com/samuelvelero/erdm-launcherpack/")) throw new InvalidDataException("origen no permitido");
+            byte[] b = Bajar(url, 60000);
+            if (Sha(b) != (string)app["sha256"]) throw new InvalidDataException("el launcher nuevo no coincide con su huella");
+            string vieja = yo + ".anterior";
+            if (File.Exists(vieja)) File.Delete(vieja);
+            File.WriteAllBytes(yo + ".nuevo", b);
+            File.Move(yo, vieja);
+            try { File.Move(yo + ".nuevo", yo); } catch { File.Move(vieja, yo); throw; }
+            r.Log("launcher " + nueva + " instalado");
+            return true;
+        }
+
+        // ---------------------------------------------------------------- arranque y revisión
+        public void InterfazLista()
+        {
+            enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "cerrar", CerrarAlJugar)));
+            vigia.Change(0, 2500);
+            Revisar(false);
+        }
+
+        public void Revisar(bool forzar)
+        {
+            lock (candado) { if (ocupado || jugando) return; ocupado = true; }
+            Task.Run(() =>
+            {
+                try { HacerRevision(forzar); }
+                catch (Exception ex) { r.Log("ERROR " + ex); Estado("error", "error", Explicar(ex)); }
+                finally { ocupado = false; }
+            });
+        }
+
+        static string Explicar(Exception ex)
+        {
+            if (ex is Explicado) return ex.Message;
+            if (ex is WebException) return "Se cortó la conexión. Lo que ya bajó se conserva.";
+            if (ex is IOException) return "Windows no dejó escribir un archivo. Revisa el espacio libre.";
+            return "Algo falló. Mira el registro en Ajustes.";
+        }
+        class Explicado : Exception { public Explicado(string m) : base(m) { } }
+
+        void HacerRevision(bool forzar)
+        {
+            Estado("comprobando");
+            // 1) El propio launcher y las novedades. Si esto falla, se sigue: no impide jugar.
+            try
+            {
+                var l = json.Deserialize<Dictionary<string, object>>(Texto(Bajar(RamaLauncher + "launcher.json")));
+                object o;
+                if (l.TryGetValue("servidor", out o)) servidor = (string)o;
+                if (l.TryGetValue("novedades", out o)) enviar(M("novedades", o));
+                if (l.TryGetValue("app", out o) && ActualizarApp((Dictionary<string, object>)o)) { if (Reiniciar != null) Reiniciar(); return; }
+                if (l.TryGetValue("ui", out o)) ActualizarInterfaz((Dictionary<string, object>)o);
+            }
+            catch (Exception ex) { r.Log("launcher.json: " + ex.Message); }
+
+            // 2) El pack
+            string perfil = Perfil;
+            if (perfil == null) { enviar(M("pedirVersion", true)); return; }
+            string pack, logica = "";
+            try { pack = Texto(Bajar(RamaPack(perfil) + "/pack.toml")); }
+            catch (WebException ex)
+            {
+                r.Log("pack.toml: " + ex.Message);
+                if (Directory.Exists(r.Mc("mods")) && File.Exists(r.Dato("aplicado.txt"))) { Estado("sinred"); return; }
+                throw new Explicado("Hace falta internet para la primera instalación.");
+            }
+            try { logica = Sha(Bajar(Repo + "logica/logica.json")); } catch (WebException) { }
+
+            string mc = Valor(pack, "minecraft"), fabric = Valor(pack, "fabric");
+            string clave = Canal + "|" + perfil + "|" + Sha(Encoding.UTF8.GetBytes(pack)) + "|" + logica;
+            enviar(M("minecraft", mc, "fecha", Valor(pack, "version")));
+            bool falta = forzar || Rutas.Leer(r.Dato("aplicado.txt")) != clave || !File.Exists(r.Mc("packwiz.json")) || !Directory.Exists(r.Mc("mods")) || File.Exists(r.Mc("erdm-reset-config.flag"));
+            if (falta)
+            {
+                if (JuegoAbierto()) { jugando = true; Estado("jugando"); return; }
+                if (Mios("prismlauncher").Any()) throw new Explicado("Cierra la ventana de Prism para poder actualizar.");
+                Estado("actualizando", "progreso", 0, "hechos", 0, "total", 0, "archivo", "Preparando");
+                AsegurarJava();
+                AplicarVersiones(mc, fabric);
+                Sincronizar(perfil);
+                Rutas.Escribir(r.Dato("aplicado.txt"), clave);
+            }
+            Estado("listo", "progreso", 1);
+        }
+
+        /// <summary>Lee clave = "valor" de un pack.toml.</summary>
+        static string Valor(string toml, string clave) { Match m = Regex.Match(toml, "(?m)^" + clave + "\\s*=\\s*[\"']([^\"']+)[\"']"); return m.Success ? m.Groups[1].Value : null; }
+
+        void AsegurarJava()
+        {
+            string dir = Path.Combine(r.Raiz, "java");
+            if (Directory.Exists(dir) && Directory.GetDirectories(dir).Any(d => File.Exists(Path.Combine(d, "bin", "java.exe")))) return;
+            Directory.CreateDirectory(dir);
+            string zip = r.Dato("java.zip"), tmp = r.Dato("java-tmp");
+            enviar(M("archivo", "Bajando Java, solo esta vez"));
+            BajarArchivo(Java, zip, p => enviar(M("progreso", p * .25)));
+            if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+            ZipFile.ExtractToDirectory(zip, tmp);
+            Directory.Move(Directory.GetDirectories(tmp)[0], Path.Combine(dir, "jre-25"));
+            Directory.Delete(tmp, true); File.Delete(zip);
+        }
+
+        /// <summary>
+        /// Pone en la instancia la versión de Minecraft y Fabric que pide el pack. Antes esto exigía un
+        /// instalador nuevo. LWJGL e Intermediary se quitan: Prism vuelve a elegir los que tocan.
+        /// </summary>
+        void AplicarVersiones(string mc, string fabric)
+        {
+            if (mc == null || fabric == null) throw new Explicado("El pack no dice qué versión de Minecraft usa.");
+            string f = Path.Combine(r.DirInstancia, "mmc-pack.json");
+            string nuevo = PackDePrism(File.Exists(f) ? File.ReadAllText(f) : null, mc, fabric);
+            if (nuevo == null) return;
+            if (File.Exists(f)) File.Copy(f, f + ".anterior", true);
+            Rutas.Escribir(f, nuevo);
+            r.Log("versiones: Minecraft " + mc + ", Fabric " + fabric);
+        }
+
+        public static string PackDePrism(string actual, string mc, string fabric)
+        {
+            var js = new JavaScriptSerializer();
+            var viejos = new List<Dictionary<string, object>>();
+            if (actual != null)
+                foreach (object o in (System.Collections.IEnumerable)js.Deserialize<Dictionary<string, object>>(actual)["components"]) viejos.Add((Dictionary<string, object>)o);
+            Func<string, string> version = uid => viejos.Where(c => (string)c["uid"] == uid).Select(c => c.ContainsKey("version") ? c["version"] as string : null).FirstOrDefault();
+            if (version("net.minecraft") == mc && version("net.fabricmc.fabric-loader") == fabric) return null;
+            var nuevos = new List<object> { M("uid", "net.minecraft", "version", mc, "important", true), M("uid", "net.fabricmc.fabric-loader", "version", fabric) };
+            string[] fuera = { "net.minecraft", "net.fabricmc.fabric-loader", "net.fabricmc.intermediary", "org.lwjgl3", "org.lwjgl" };
+            nuevos.AddRange(viejos.Where(c => !fuera.Contains((string)c["uid"])));
+            return js.Serialize(M("components", nuevos, "formatVersion", 1));
+        }
+
+        void Sincronizar(string perfil)
+        {
+            ParcharBat();
+            var p = new Process
+            {
+                StartInfo = new ProcessStartInfo("cmd.exe", "/s /c \"\"" + r.Mc("packwiz-sync.bat") + "\"\"")
+                { WorkingDirectory = r.Minecraft, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8 }
+            };
+            Entorno(p.StartInfo, false);
+            // Sin ventana de Java: packwiz cuenta su avance por consola como "(3/166) Downloaded X"
+            p.StartInfo.EnvironmentVariables["JAVA_TOOL_OPTIONS"] = "-Djava.awt.headless=true -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8";
+            string fallo = null; double baseP = .02; DateTime ultima = DateTime.UtcNow;
+            DataReceivedEventHandler leer = (s, e) =>
+            {
+                if (string.IsNullOrWhiteSpace(e.Data)) return;
+                ultima = DateTime.UtcNow;
+                r.Log("  " + e.Data);
+                Match m = Regex.Match(e.Data, @"^\((\d+)/(\d+)\) (.*)$"); if (!m.Success) return;
+                int n = int.Parse(m.Groups[1].Value), t = int.Parse(m.Groups[2].Value);
+                Match f = Regex.Match(m.Groups[3].Value, "^Failed to download (.+?):"); if (f.Success && fallo == null) fallo = f.Groups[1].Value;
+                if (t > 1) enviar(M("hechos", n, "total", t, "progreso", baseP + (1 - baseP) * n / t));
+            };
+            p.OutputDataReceived += leer; p.ErrorDataReceived += leer;
+            p.Start(); p.BeginOutputReadLine(); p.BeginErrorReadLine();
+            // Sin noticias durante 10 minutos = colgado
+            while (!p.WaitForExit(5000))
+                if (DateTime.UtcNow - ultima > TimeSpan.FromMinutes(10))
+                {
+                    r.Log("sincronización colgada, se corta");
+                    using (Process k = Process.Start(new ProcessStartInfo("taskkill", "/t /f /pid " + p.Id) { UseShellExecute = false, CreateNoWindow = true })) k.WaitForExit(10000);
+                    throw new Explicado("La descarga se quedó sin respuesta. Lo que ya bajó se conserva.");
+                }
+            p.WaitForExit(); int codigo = p.ExitCode; p.Dispose();
+            if (codigo != 0) throw new Explicado(fallo != null ? "Se cortó la descarga de " + fallo + ". Lo que ya bajó se conserva." : "No se pudo bajar el pack. Revisa tu internet.");
+        }
+
+        void Entorno(ProcessStartInfo i, bool yaSincronizado)
+        {
+            if (Canal == "pruebas") foreach (var x in new[] { new[] { "ERDM_URL_ESENCIAL", "esencial" }, new[] { "ERDM_URL_SOFISTICADO", "graficos-sofisticados" } }) i.EnvironmentVariables[x[0]] = RamaPack(x[1]);
+            if (yaSincronizado) i.EnvironmentVariables["ERDM_SYNC_HECHO"] = "1";
+        }
+
+        /// <summary>El .bat que Prism llama antes del juego: si el launcher ya sincronizó, no lo repite (y así se puede jugar sin internet).</summary>
+        void ParcharBat()
+        {
+            string f = r.Mc("packwiz-sync.bat");
+            if (!File.Exists(f)) throw new Explicado("Falta una pieza del launcher. Vuelve a instalarlo.");
+            var enc = Encoding.GetEncoding(28591); string t = File.ReadAllText(f, enc);
+            if (t.Contains("ERDM_SYNC_HECHO")) return;
+            int i = t.IndexOf("setlocal", StringComparison.OrdinalIgnoreCase); if (i < 0) return;
+            i += "setlocal".Length;
+            Rutas.Escribir(f, enc.GetBytes(t.Substring(0, i) + "\r\nif \"%ERDM_SYNC_HECHO%\"==\"1\" exit /b 0" + t.Substring(i)));
+        }
+
+        // ---------------------------------------------------------------- jugar
+        public void Jugar()
+        {
+            lock (candado) { if (ocupado || jugando || abriendo) return; abriendo = true; }
+            Task.Run(() =>
+            {
+                try
+                {
+                    ParcharBat();
+                    var i = new ProcessStartInfo(r.Prism, "--launch \"" + Rutas.Instancia + "\"") { WorkingDirectory = r.Raiz, UseShellExecute = false };
+                    Entorno(i, true);
+                    Process.Start(i); abiertoEn = DateTime.UtcNow;
+                    Estado("abriendo");
+                }
+                catch (Exception ex) { abriendo = false; r.Log("ERROR " + ex); Estado("error", "error", "No se pudo abrir Prism. Vuelve a instalar el launcher."); }
+            });
+        }
+
+        IEnumerable<Process> Mios(string nombre)
+        {
+            foreach (Process p in Process.GetProcessesByName(nombre))
+            {
+                bool mio = false;
+                try { mio = p.MainModule.FileName.StartsWith(r.Raiz, StringComparison.OrdinalIgnoreCase); } catch (Exception) { }
+                if (mio) yield return p; else p.Dispose();
+            }
+        }
+        // El juego es javaw.exe; packwiz usa java.exe
+        bool JuegoAbierto() { return Mios("javaw").Any(); }
+
+        void Vigilar()
+        {
+            if (parado) return;
+            try
+            {
+                bool abierto = JuegoAbierto();
+                if (abierto != jugando && !(ocupado && !jugando))
+                {
+                    jugando = abierto; abriendo = false;
+                    if (abierto) Estado("jugando");
+                    if (JuegoCambio != null) JuegoCambio(abierto);
+                    if (!abierto) Revisar(false);
+                }
+                else if (abriendo && DateTime.UtcNow - abiertoEn > TimeSpan.FromSeconds(12) && !Mios("prismlauncher").Any())
+                { abriendo = false; Estado("listo", "progreso", 1); }
+                if (vueltas++ % 12 == 0 && !jugando) Ping();
+            }
+            catch (Exception ex) { r.Log("vigía: " + ex.Message); }
+        }
+
+        void Ping()
+        {
+            if (servidor == "") { vueltas = 0; return; }
+            try { enviar(M("server", Servidor.Preguntar(servidor))); }
+            catch (Exception) { enviar(M("server", M("encendido", false, "jugando", 0, "nombres", new string[0]))); }
+        }
+
+        // ---------------------------------------------------------------- ajustes
+        public void CambiarVersion(string v)
+        {
+            if (v == null || !Ramas.ContainsKey(v) || ocupado || jugando) return;
+            Rutas.Escribir(r.Mc("erdm-perfil.txt"), v); enviar(M("version", v)); Revisar(false);
+        }
+
+        string Cfg { get { return Path.Combine(r.DirInstancia, "instance.cfg"); } }
+        int Memoria
+        {
+            get
+            {
+                Match m = Regex.Match(Rutas.Leer(Cfg), @"(?m)^MaxMemAlloc=(\d+)"); return m.Success ? Math.Max(2, int.Parse(m.Groups[1].Value) / 1024) : 4;
+            }
+        }
+        static int MemoriaMax()
+        {
+            ulong b = new Microsoft.VisualBasic.Devices.ComputerInfo().TotalPhysicalMemory;
+            return Math.Max(4, Math.Min(24, (int)Math.Round(b / 1073741824.0) - 3));
+        }
+        public bool CerrarAlJugar { get { return File.Exists(r.Dato("cerrar.txt")); } }
+
+        public void Ajuste(string clave, object valor)
+        {
+            if (clave == "cerrar") { if (Equals(valor, true)) Rutas.Escribir(r.Dato("cerrar.txt"), "1"); else File.Delete(r.Dato("cerrar.txt")); return; }
+            if (clave != "memoria") return;
+            if (Mios("prismlauncher").Any()) { Aviso("No se guardó", "Cierra Prism y muévela otra vez.", "danger"); return; }
+            int gb = Math.Max(2, Math.Min(MemoriaMax(), Convert.ToInt32(valor)));
+            string t = File.ReadAllText(Cfg);
+            t = PonerCfg(PonerCfg(t, "MaxMemAlloc", (gb * 1024).ToString()), "OverrideMemory", "true");
+            Rutas.Escribir(Cfg, t);
+        }
+        /// <summary>Cambia una clave de la sección [General] sin tocar el resto (Prism es quisquilloso con las comillas).</summary>
+        public static string PonerCfg(string t, string clave, string valor)
+        {
+            var re = new Regex("(?m)^" + clave + "=[^\r\n]*");
+            if (re.IsMatch(t)) return re.Replace(t, clave + "=" + valor, 1);
+            int i = t.IndexOf("[General]", StringComparison.Ordinal);
+            return i < 0 ? "[General]\r\n" + clave + "=" + valor + "\r\n" + t : t.Insert(i + 9, "\r\n" + clave + "=" + valor);
+        }
+
+        public void Accion(string a)
+        {
+            if (a == "cuenta") Process.Start(new ProcessStartInfo(r.Prism) { WorkingDirectory = r.Raiz, UseShellExecute = false });
+            else if (a == "carpeta") Process.Start("explorer.exe", "\"" + r.Minecraft + "\"");
+            else if (a == "registro") Process.Start("notepad.exe", "\"" + r.Dato("rincon.log") + "\"");
+            else if (a == "reponer") { File.WriteAllText(r.Mc("erdm-reset-config.flag"), ""); Revisar(true); }
+        }
+
+        public static int RevisarSinVentana(Rutas r)
+        {
+            var m = new Motor(r, d => { });
+            try { m.HacerRevision(false); } catch (Exception ex) { r.Log("ERROR " + ex); return 1; }
+            return m.UltimoEstado == "listo" ? 0 : 2;
+        }
+    }
+}
