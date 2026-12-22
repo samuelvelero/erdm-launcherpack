@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Net;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
@@ -23,6 +24,8 @@ namespace Rincon
                 byte[] b = Recurso("dll/" + new AssemblyName(e.Name).Name + ".dll");
                 return b == null ? null : Assembly.Load(b);
             };
+            // --probar: el launcher que se está actualizando comprueba que este se deja abrir
+            if (Array.IndexOf(args, "--probar") >= 0) return Recurso("ui/index.html") == null ? 1 : 0;
             string raiz = Rutas.BuscarRaiz(args);
             if (raiz == null)
             {
@@ -42,15 +45,22 @@ namespace Rincon
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 CargarNativo(rutas);
-                var ventana = new Ventana(rutas);
-                RegisteredWaitHandle espera = ThreadPool.RegisterWaitForSingleObject(asomar, (e, t) =>
-                {
-                    try { ventana.BeginInvoke((Action)ventana.Asomar); } catch (InvalidOperationException) { } // aún sin crear, o cerrándose
-                }, null, Timeout.Infinite, false);
-                Application.Run(ventana);
-                espera.Unregister(null);
+                Mostrar(rutas, asomar);
             }
             return 0;
+        }
+
+        /// <summary>Aparte de Main: Ventana necesita las DLL incrustadas y Main todavía no sabe encontrarlas cuando empieza.</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Mostrar(Rutas rutas, WaitHandle asomar)
+        {
+            var ventana = new Ventana(rutas);
+            RegisteredWaitHandle espera = ThreadPool.RegisterWaitForSingleObject(asomar, (e, t) =>
+            {
+                try { ventana.BeginInvoke((Action)ventana.Asomar); } catch (InvalidOperationException) { } // aún sin crear, o cerrándose
+            }, null, Timeout.Infinite, false);
+            Application.Run(ventana);
+            espera.Unregister(null);
         }
 
         static void CargarNativo(Rutas r)

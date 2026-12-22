@@ -24,7 +24,7 @@ var ESTADOS = {
 function pintar() {
   var e = ESTADOS[S.estado] || ESTADOS.comprobando, b = $('b-jugar'), d = e.d || '';
   $('titulo').textContent = e.t;
-  if (S.estado === 'listo') d = 'Minecraft ' + (S.minecraft || '') + (S.fecha ? ', pack del ' + S.fecha : '');
+  if (S.estado === 'listo') d = 'Minecraft ' + (S.minecraft || '') + (!S.fecha ? '' : /^[\d.]+$/.test(S.fecha) ? ', pack ' + S.fecha : ', pack del ' + S.fecha);
   if (S.estado === 'actualizando') d = S.total ? S.hechos + ' de ' + S.total + ' archivos' + (S.mb ? ', faltan ' + S.mb + ' MB' : '') : (S.archivo || 'Preparando');
   if (S.estado === 'error') d = S.error || 'Revisa tu internet y vuelve a intentar.';
   $('detalle').textContent = d;
@@ -285,7 +285,7 @@ var Demo = {
     t = document.createElement('span'); t.textContent = 'Hora'; d.appendChild(t);
     [['amanecer', 'Amanecer'], ['dia', 'Día'], ['atardecer', 'Atardecer'], ['noche', 'Noche']].forEach(function (p) { var b = document.createElement('button'); b.className = 'ui-btn ui-btn--sm'; b.textContent = p[1]; b.onclick = function () { Isla.hora(p[0]); }; d.appendChild(b); });
     var mod = function (n, tuyo, off, pausa) { return { id: n, nombre: n, activo: !off, tuyo: !!tuyo, pausa: !!pausa }; };
-    recibir({ cuentas: [{ id: '1', nombre: 'Samukis', activa: true, microsoft: true, piel: Demo.piel() }, { id: '2', nombre: 'Invitado', activa: false, microsoft: false }], entrar: false,
+    recibir({ cuentas: [{ id: '1', nombre: 'Samukis', activa: true, microsoft: true, piel: Demo.piel() }, { id: '2', nombre: 'Invitado', activa: false, microsoft: false }], entrar: true,
       juego: { pantalla: false, distancia: 12, fov: 70, interfaz: 0, fps: 260, vsync: true, volumen: 80, musica: 40, sensibilidad: 100, idioma: 'es_mx' },
       mods: [mod('Mi minimapa', 1), mod('Mod antiguo', 1, 1, 1), mod('Iris'), mod('ItemSwapper'), mod('Mouse Tweaks'), mod('PingWheel'), mod('Sodium'), mod('Zoomify', 0, 1)],
       shaders: { actual: '', lista: [{ id: 'a', nombre: 'Shader de ejemplo' }] }, recursos: [{ id: 'r', nombre: 'Texturas de ejemplo', activo: true }] });

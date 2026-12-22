@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Net;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -42,10 +43,29 @@ namespace Rincon
                 else if (abierto) WindowState = FormWindowState.Minimized;
                 else { WindowState = FormWindowState.Normal; Activate(); }
             });
-            motor.Reiniciar += () => EnHilo(() =>
+            motor.Reiniciar += () => EnHilo(async () =>
             {
-                Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--reinicio --raiz \"" + rutas.Raiz.TrimEnd('\\') + "\"") { UseShellExecute = false });
+                Hide();
+                string exe = Application.ExecutablePath, raiz = " --raiz \"" + rutas.Raiz.TrimEnd('\\') + "\"";
+                // Este se queda atrás hasta que el nuevo muestre su ventana. Si no lo logra, vuelve el anterior
+                bool vive = await Task.Run(() =>
+                {
+                    using (var arranco = new EventWaitHandle(false, EventResetMode.ManualReset, Arranco))
+                    using (Process p = Process.Start(new ProcessStartInfo(exe, "--reinicio" + raiz) { UseShellExecute = false }))
+                    {
+                        for (int k = 0; k < 120; k++) { if (arranco.WaitOne(500)) return true; if (p.HasExited) return p.ExitCode == 0; }
+                        return true; // lento, pero vivo
+                    }
+                });
+                if (!vive)
+                    try { motor.VolverAtras(exe); Process.Start(new ProcessStartInfo(exe, "--reinicio" + raiz) { UseShellExecute = false }); }
+                    catch (Exception ex) { rutas.Log("no se pudo volver al launcher anterior: " + ex); }
                 Close();
+            });
+            motor.InterfazNueva += () => EnHilo(() =>
+            {
+                web.CoreWebView2.SetVirtualHostNameToFolderMapping(Host, motor.CarpetaInterfaz(), CoreWebView2HostResourceAccessKind.Deny);
+                web.CoreWebView2.Navigate("https://" + Host + "/index.html");
             });
             Load += async (s, e) => await Iniciar();
             FormClosing += (s, e) => motor.Parar();
@@ -102,6 +122,9 @@ namespace Rincon
             EnHilo(() => { if (web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(t); });
         }
 
+        const string Arranco = "Local\\RinconArranco";
+        static void AvisarQueArranco() { EventWaitHandle e; if (EventWaitHandle.TryOpenExisting(Arranco, out e)) using (e) e.Set(); }
+
         public void Asomar() { if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; TopMost = true; TopMost = false; Activate(); }
 
         void Recibir(string texto)
@@ -111,7 +134,7 @@ namespace Rincon
             switch (cmd as string)
             {
                 case "ventana": if ((v as string) == "cerrar") Close(); else WindowState = FormWindowState.Minimized; break;
-                case "listo": motor.InterfazLista(); break;
+                case "listo": AvisarQueArranco(); motor.InterfazLista(); break;
                 case "jugar": motor.Jugar(); break;
                 case "reintentar": motor.Revisar(true); break;
                 case "version": motor.CambiarVersion(v as string); break;

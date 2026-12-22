@@ -103,10 +103,11 @@ namespace Rincon
             return dir;
         }
 
-        void ActualizarInterfaz(Dictionary<string, object> ui)
+        /// <summary>Devuelve true si hay interfaz nueva que mostrar.</summary>
+        bool ActualizarInterfaz(Dictionary<string, object> ui)
         {
             string v = Convert.ToString(ui["version"], CultureInfo.InvariantCulture), mia = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
-            if (!Regex.IsMatch(v, "^[0-9]+$") || Rutas.Leer(r.Dato("interfaz.txt")) == v + "|" + mia) return;
+            if (!Regex.IsMatch(v, "^[0-9]+$") || Rutas.Leer(r.Dato("interfaz.txt")) == v + "|" + mia) return false;
             string dir = r.Dato("ui-" + v); Directory.CreateDirectory(dir);
             foreach (var a in (Dictionary<string, object>)ui["archivos"])
             {
@@ -116,7 +117,7 @@ namespace Rincon
                 File.WriteAllBytes(Path.Combine(dir, a.Key), b);
             }
             Rutas.Escribir(r.Dato("interfaz.txt"), v + "|" + mia);
-            r.Log("interfaz " + v + " lista para la próxima vez");
+            r.Log("interfaz " + v + " lista"); return true;
         }
 
         /// <summary>Cambia el propio .exe si hay uno más nuevo. Devuelve true si toca reiniciar.</summary>
@@ -126,15 +127,40 @@ namespace Rincon
             if (nueva <= new Version(mia.Major, mia.Minor, mia.Build)) return false;
             string yo = Assembly.GetExecutingAssembly().Location, url = (string)app["url"];
             if (!url.StartsWith("https://github.com/samuelvelero/erdm-launcherpack/")) throw new InvalidDataException("origen no permitido");
+            // "<versión>|<día>": Windows no la dejó abrir o no arrancó. Se vuelve a intentar al día siguiente
+            string rechazo = nueva + "|" + DateTime.Now.ToString("yyyy-MM-dd");
+            if (Rutas.Leer(r.Dato("app-rechazada.txt")) == rechazo) return false;
             byte[] b = Bajar(url, 60000);
             if (Sha(b) != (string)app["sha256"]) throw new InvalidDataException("el launcher nuevo no coincide con su huella");
-            string vieja = yo + ".anterior";
+            string vieja = yo + ".anterior", prueba = Path.Combine(Path.GetDirectoryName(yo), "Rincon-nuevo.exe");
+            // Se abre una vez antes de cambiarla: si el antivirus la frena o está rota, el jugador sigue con la que ya tiene
+            try
+            {
+                File.WriteAllBytes(prueba, b);
+                using (Process p = Process.Start(new ProcessStartInfo(prueba, "--probar") { UseShellExecute = false }))
+                    if (!p.WaitForExit(20000)) { p.Kill(); throw new IOException("no respondió"); } else if (p.ExitCode != 0) throw new IOException("salió con " + p.ExitCode);
+                if (Sha(File.ReadAllBytes(prueba)) != (string)app["sha256"]) throw new IOException("cambió en el disco");
+            }
+            catch (Exception ex)
+            {
+                r.Log("launcher " + nueva + " no se puede abrir aquí, sigue el de ahora: " + ex.Message);
+                Rutas.Escribir(r.Dato("app-rechazada.txt"), rechazo); try { File.Delete(prueba); } catch (Exception) { }
+                return false;
+            }
             if (File.Exists(vieja)) File.Delete(vieja);
-            File.WriteAllBytes(yo + ".nuevo", b);
             File.Move(yo, vieja);
-            try { File.Move(yo + ".nuevo", yo); } catch { File.Move(vieja, yo); throw; }
+            try { File.Move(prueba, yo); } catch { File.Move(vieja, yo); throw; }
             r.Log("launcher " + nueva + " instalado");
             return true;
+        }
+
+        /// <summary>El launcher nuevo no arrancó: vuelve el anterior y hoy no se insiste con esa versión.</summary>
+        public void VolverAtras(string yo)
+        {
+            string mala = System.Diagnostics.FileVersionInfo.GetVersionInfo(yo).ProductVersion ?? ""; Version v;
+            if (Version.TryParse(Regex.Match(mala, @"^\d+\.\d+\.\d+").Value, out v)) Rutas.Escribir(r.Dato("app-rechazada.txt"), v + "|" + DateTime.Now.ToString("yyyy-MM-dd"));
+            File.Delete(yo); File.Copy(yo + ".anterior", yo);
+            r.Log("el launcher " + mala + " no arrancó: vuelve el anterior");
         }
 
         // ---------------------------------------------------------------- arranque y revisión
@@ -142,7 +168,7 @@ namespace Rincon
         {
             enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "cerrar", CerrarAlJugar)));
             EnviarCuentas();
-            vigia.Change(0, 2500);
+            vueltas = 0; vigia.Change(0, 2500);
             Revisar(false);
         }
 
@@ -153,9 +179,12 @@ namespace Rincon
             {
                 try { HacerRevision(forzar); }
                 catch (Exception ex) { r.Log("ERROR " + ex); Estado("error", "error", Explicar(ex)); }
-                finally { ocupado = false; }
+                finally { ocupado = false; revisado = DateTime.UtcNow; }
+                if (recargar && !jugando && !abriendo) { recargar = false; if (InterfazNueva != null) InterfazNueva(); }
             });
         }
+        public event Action InterfazNueva;
+        volatile bool recargar; DateTime revisado = DateTime.UtcNow;
 
         static string Explicar(Exception ex)
         {
@@ -178,7 +207,7 @@ namespace Rincon
                 if (l.TryGetValue("repartidos", out o)) { repartidos = ((System.Collections.IEnumerable)o).Cast<string>().ToArray(); Rutas.Escribir(r.Dato("repartidos.txt"), string.Join("\n", repartidos)); }
                 if (l.TryGetValue("novedades", out o)) enviar(M("novedades", o));
                 if (l.TryGetValue("app", out o) && ActualizarApp((Dictionary<string, object>)o)) { if (Reiniciar != null) Reiniciar(); return; }
-                if (l.TryGetValue("ui", out o)) ActualizarInterfaz((Dictionary<string, object>)o);
+                if (l.TryGetValue("ui", out o)) recargar = ActualizarInterfaz((Dictionary<string, object>)o);
             }
             catch (Exception ex) { r.Log("launcher.json: " + ex.Message); }
 
@@ -399,6 +428,8 @@ namespace Rincon
                 { abriendo = false; Estado("listo", "progreso", 1); }
                 if (Cuentas.Cambio != cuentasVistas) { SkinEnEspera(); EnviarCuentas(); }
                 if (vueltas++ % 12 == 0 && !jugando) Ping();
+                // Con la ventana abierta mucho rato también se entera de lo nuevo
+                if (!jugando && !abriendo && !ocupado && DateTime.UtcNow - revisado > TimeSpan.FromMinutes(30)) Revisar(false);
             }
             catch (Exception ex) { r.Log("vigía: " + ex.Message); }
         }
@@ -479,7 +510,8 @@ namespace Rincon
 
         // ---------------------------------------------------------------- ajustes del juego
         ModsPropios Mods { get { return new ModsPropios(r.Minecraft, r.Datos, repartidos.Length > 0 ? repartidos : Rutas.Leer(r.Dato("repartidos.txt")).Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries), r.Log); } }
-        bool EntrarDirecto { get { return File.Exists(r.Dato("entrar.txt")); } }
+        /// <summary>Encendido salvo que el jugador lo apague.</summary>
+        bool EntrarDirecto { get { return !File.Exists(r.Dato("entrar-por-el-menu.txt")); } }
 
         /// <summary>Manda lo que muestra la ventana de Ajustes. Los mods van aparte: leerlos tarda un poco la primera vez.</summary>
         public void EnviarJuego()
@@ -502,7 +534,7 @@ namespace Rincon
             {
                 try
                 {
-                    if (que == "entrar") { if (Equals(valor, true)) Rutas.Escribir(r.Dato("entrar.txt"), "1"); else File.Delete(r.Dato("entrar.txt")); return; }
+                    if (que == "entrar") { if (Equals(valor, true)) File.Delete(r.Dato("entrar-por-el-menu.txt")); else Rutas.Escribir(r.Dato("entrar-por-el-menu.txt"), "1"); return; }
                     if (!Libre()) { EnviarJuego(); return; }
                     var o = new Opciones(r.Minecraft); bool bien = true;
                     if (que == "opcion") bien = o.Poner(id, valor);

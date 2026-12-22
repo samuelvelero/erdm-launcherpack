@@ -6,7 +6,7 @@ body{display:flex;flex-direction:column;overflow:hidden;user-select:none}
 #isla{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #nombres{position:absolute;inset:0;pointer-events:none}
 #nombres span{position:absolute;transform:translate(-50%,-100%);padding:0 6px 2px;background:var(--ink);color:var(--text-strong);line-height:20px;white-space:nowrap}
-header{position:relative;grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-4);padding:var(--space-4);-webkit-app-region:drag;app-region:drag}
+header{position:relative;grid-row:1;grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-4);padding:var(--space-4);-webkit-app-region:drag;app-region:drag}
 #logo{width:min(372px,40vw);height:auto;margin:4px 0 0 4px}
 #arriba{display:flex;gap:var(--space-2);-webkit-app-region:no-drag;app-region:no-drag}
 #marco{display:flex;gap:var(--px);margin-left:var(--space-2)}
@@ -18,7 +18,8 @@ header{position:relative;grid-column:1/-1;display:flex;justify-content:space-bet
 #lista h3{margin:0 0 4px;font-size:30px;line-height:30px;font-weight:400;color:var(--text-strong);text-wrap:balance}
 #lista p{margin:0}
 #lista time{display:block;margin-top:var(--space-2);color:var(--text-muted)}
-footer{position:relative;grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) 260px;align-items:center;gap:var(--space-5);padding:var(--space-4);background:var(--panel);border-top:var(--px) solid var(--ink);box-shadow:inset 0 2px 0 var(--panel-hi)}
+/* La fila va fija: sin novedades que mostrar, el pie se subía al centro */
+footer{position:relative;grid-row:3;grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) 260px;align-items:center;gap:var(--space-5);padding:var(--space-4);background:var(--panel);border-top:var(--px) solid var(--ink);box-shadow:inset 0 2px 0 var(--panel-hi)}
 #estado p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #titulo{font-size:30px;line-height:30px;color:var(--text-strong)}
 #barra{height:20px;margin-top:6px}
