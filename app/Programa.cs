@@ -54,6 +54,12 @@ namespace Rincon
         [MethodImpl(MethodImplOptions.NoInlining)]
         static void Mostrar(Rutas rutas, WaitHandle asomar)
         {
+            // Recién actualizado, un fallo termina el programa sin avisos y vuelve el launcher anterior
+            if (Ventana.Vigilado)
+            {
+                Application.ThreadException += (s, e) => { rutas.Log("ERROR " + e.Exception); if (Ventana.Vigilado) Environment.Exit(4); };
+                AppDomain.CurrentDomain.UnhandledException += (s, e) => { rutas.Log("ERROR " + e.ExceptionObject); if (Ventana.Vigilado) Environment.Exit(4); };
+            }
             var ventana = new Ventana(rutas);
             RegisteredWaitHandle espera = ThreadPool.RegisterWaitForSingleObject(asomar, (e, t) =>
             {

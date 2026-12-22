@@ -46,6 +46,7 @@ namespace Rincon
             motor.Reiniciar += () => EnHilo(async () =>
             {
                 Hide();
+                saliendo = true; web.Dispose(); // suelta la carpeta de WebView2: el nuevo puede necesitarla con otra configuración
                 string exe = Application.ExecutablePath, raiz = " --raiz \"" + rutas.Raiz.TrimEnd('\\') + "\"";
                 // Este se queda atrás hasta que el nuevo muestre su ventana. Si no lo logra, vuelve el anterior
                 bool vive = await Task.Run(() =>
@@ -53,8 +54,10 @@ namespace Rincon
                     using (var arranco = new EventWaitHandle(false, EventResetMode.ManualReset, Arranco))
                     using (Process p = Process.Start(new ProcessStartInfo(exe, "--reinicio" + raiz) { UseShellExecute = false }))
                     {
-                        for (int k = 0; k < 120; k++) { if (arranco.WaitOne(500)) return true; if (p.HasExited) return p.ExitCode == 0; }
-                        return true; // lento, pero vivo
+                        for (int k = 0; k < 180; k++) { if (arranco.WaitOne(500)) return true; if (p.HasExited) return p.ExitCode == 0; }
+                        // Minuto y medio abierto sin mostrar nada (o parado en un aviso): no sirve
+                        try { p.Kill(); p.WaitForExit(5000); } catch (Exception) { }
+                        return false;
                     }
                 });
                 if (!vive)
@@ -64,6 +67,7 @@ namespace Rincon
             });
             motor.InterfazNueva += () => EnHilo(() =>
             {
+                if (saliendo) return;
                 web.CoreWebView2.SetVirtualHostNameToFolderMapping(Host, motor.CarpetaInterfaz(), CoreWebView2HostResourceAccessKind.Deny);
                 web.CoreWebView2.Navigate("https://" + Host + "/index.html");
             });
@@ -90,6 +94,7 @@ namespace Rincon
             catch (Exception ex)
             {
                 rutas.Log("WebView2: " + ex);
+                if (Vigilado) Environment.Exit(3); // el launcher anterior está esperando: que vuelva él, sin avisos
                 MessageBox.Show(this, "A Windows le falta un componente para mostrar el launcher (WebView2) y no se pudo instalar.\n\nRevisa tu internet y vuelve a abrirlo.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 Close(); return;
             }
@@ -119,10 +124,13 @@ namespace Rincon
         void Enviar(Dictionary<string, object> m)
         {
             string t = json.Serialize(m);
-            EnHilo(() => { if (web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(t); });
+            EnHilo(() => { if (!saliendo && web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(t); });
         }
 
+        bool saliendo;
         const string Arranco = "Local\\RinconArranco";
+        /// <summary>Recién actualizado, con el launcher anterior esperando a ver si este arranca.</summary>
+        public static bool Vigilado { get { EventWaitHandle e; if (!EventWaitHandle.TryOpenExisting(Arranco, out e)) return false; using (e) return !e.WaitOne(0); } }
         static void AvisarQueArranco() { EventWaitHandle e; if (EventWaitHandle.TryOpenExisting(Arranco, out e)) using (e) e.Set(); }
 
         public void Asomar() { if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; TopMost = true; TopMost = false; Activate(); }

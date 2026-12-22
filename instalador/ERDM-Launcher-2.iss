@@ -33,7 +33,7 @@
 #else
   #define MarcaCorta "ERDM Launcher"
 #endif
-#define Version      "2.3.1"
+#define Version      "2.3.2"
 #define Autor        "Samukis"
 ; Rincon.exe es el launcher; Prism sigue debajo y gestiona las cuentas
 #define Ejecutable   "Rincon.exe"
