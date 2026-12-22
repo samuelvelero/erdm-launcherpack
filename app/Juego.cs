@@ -156,8 +156,16 @@ namespace Rincon
             return l.Where(c => Txt(Sub(c, "profile"), "id") != "").Select(c =>
             {
                 var p = Sub(c, "profile"); object on;
-                return new Dictionary<string, object> { { "id", Txt(p, "id") }, { "nombre", Txt(p, "name") }, { "activa", c.TryGetValue("active", out on) && Equals(on, true) }, { "piel", Txt(Sub(p, "skin"), "data") } };
+                return new Dictionary<string, object> { { "id", Txt(p, "id") }, { "nombre", Txt(p, "name") }, { "activa", c.TryGetValue("active", out on) && Equals(on, true) }, { "piel", Txt(Sub(p, "skin"), "data") },
+                    { "fino", Txt(Sub(p, "skin"), "variant").ToUpperInvariant() == "SLIM" }, { "microsoft", Txt(c, "type") == "MSA" }, { "skinUrl", Txt(Sub(p, "skin"), "url") } };
             }).ToList();
+        }
+
+        /// <summary>La llave de la cuenta para hablar con Mojang. No se guarda, no se registra y no va a la interfaz.</summary>
+        internal string Llave(string id)
+        {
+            List<Dictionary<string, object>> l; Abrir(out l);
+            return l.Where(c => Txt(Sub(c, "profile"), "id") == id && Txt(c, "type") == "MSA").Select(c => Txt(Sub(c, "ygg"), "token")).FirstOrDefault(x => x != "");
         }
 
         public bool Elegir(string id) { return Cambiar(id, (l, c) => { foreach (var x in l) x.Remove("active"); c["active"] = true; }); }

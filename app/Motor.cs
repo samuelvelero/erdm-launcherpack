@@ -397,7 +397,7 @@ namespace Rincon
                 }
                 else if (abriendo && DateTime.UtcNow - abiertoEn > TimeSpan.FromSeconds(12) && !Mios("prismlauncher").Any())
                 { abriendo = false; Estado("listo", "progreso", 1); }
-                if (Cuentas.Cambio != cuentasVistas) EnviarCuentas();
+                if (Cuentas.Cambio != cuentasVistas) { SkinEnEspera(); EnviarCuentas(); }
                 if (vueltas++ % 12 == 0 && !jugando) Ping();
             }
             catch (Exception ex) { r.Log("vigía: " + ex.Message); }
@@ -416,7 +416,7 @@ namespace Rincon
         void EnviarCuentas()
         {
             cuentasVistas = Cuentas.Cambio;
-            try { enviar(M("cuentas", Cuentas.Lista())); } catch (Exception ex) { r.Log("cuentas: " + ex.Message); }
+            try { enviar(M("cuentas", Skins.Completar(Cuentas.Lista()))); } catch (Exception ex) { r.Log("cuentas: " + ex.Message); }
         }
 
         /// <summary>Con Prism o el juego abiertos no se puede: al cerrarse reescriben sus archivos y se perdería el cambio.</summary>
@@ -433,6 +433,48 @@ namespace Rincon
             if (que == "agregar") { Accion("cuenta"); return; }
             if (Libre()) { if (que == "elegir") Cuentas.Elegir(id); else if (que == "quitar") Cuentas.Quitar(id); }
             EnviarCuentas();
+        }
+
+        // ---------------------------------------------------------------- skin
+        Skins Skins { get { return new Skins(r.Datos, Cuentas); } }
+
+        /// <summary>Prism acaba de guardar sus cuentas: si renovó la llave, sube la skin que esperaba.</summary>
+        void SkinEnEspera()
+        {
+            try
+            {
+                foreach (var c in Cuentas.Lista())
+                    if (Skins.Pendiente((string)c["id"]) == true) { r.Log("skin subida (estaba en espera)"); Aviso("Skin cambiada", "Ya la llevas puesta en el Rincón.", "success"); }
+            }
+            catch (Exception ex) { r.Log("skin: " + ex.Message); }
+        }
+
+        public void Skin(string que, string id, string valor, bool fino)
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    if (que == "buscar")
+                    {
+                        bool f; byte[] b = Skins.Buscar(valor, out f);
+                        enviar(M("skinBuscada", b == null ? M("error", "No hay una cuenta con ese nombre.") : M("png", Convert.ToBase64String(b), "fino", f)));
+                        return;
+                    }
+                    if (que != "guardar") return;
+                    var c = Cuentas.Lista().FirstOrDefault(x => (string)x["id"] == id && (bool)x["microsoft"]); if (c == null) return;
+                    bool ya = Skins.Guardar(id, Convert.FromBase64String(valor), fino, (string)c["skinUrl"]);
+                    r.Log("skin: " + (ya ? "subida" : "en espera de que Prism renueve la cuenta"));
+                    if (ya) Aviso("Skin guardada", "Se verá la próxima vez que entres al Rincón.", "success"); else Aviso("Skin lista", "Se aplica cuando pulses Jugar.", "info");
+                }
+                catch (Exception ex)
+                {
+                    r.Log("skin: " + ex.Message);
+                    if (que == "buscar") enviar(M("skinBuscada", M("error", "No se pudo buscar. Revisa tu internet y prueba otra vez.")));
+                    else Aviso("No se cambió la skin", "Mojang no la aceptó o no hay internet. Prueba en un minuto.", "danger");
+                }
+                if (que == "guardar") EnviarCuentas();
+            });
         }
 
         // ---------------------------------------------------------------- ajustes del juego

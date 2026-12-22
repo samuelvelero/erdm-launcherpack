@@ -48,6 +48,11 @@ footer{position:relative;grid-column:1/-1;display:grid;grid-template-columns:aut
 .perfil__elegir span{flex:1;overflow:hidden;text-overflow:ellipsis}.perfil__elegir .cara{width:40px;height:40px}
 .perfil__elegir:hover,.perfil__elegir:focus-visible{border-color:var(--focus)}
 .perfil__elegir[aria-pressed=true]{background:var(--panel-deep);box-shadow:inset 0 0 0 4px var(--primary)}
+.skin{display:grid;grid-template-columns:230px minmax(0,1fr);gap:var(--space-4)}
+#muneco{width:100%;height:330px;background:linear-gradient(#5fb3e8,#a9d8f2);border:var(--px) solid var(--ink);cursor:grab;outline:none;touch-action:none}
+#muneco:active{cursor:grabbing}#muneco:focus-visible,#elegir-img:focus-visible{border-color:var(--focus)}
+.skin__lado{display:flex;flex-direction:column;gap:var(--space-4);min-width:0}.skin__lado p{margin:0}
+#buscar .fila{gap:var(--space-2)}#buscar input{flex:1;min-width:0;user-select:text}
 .pasos{margin:0;padding-left:1.4em;display:grid;gap:var(--space-2)}
 .ajustes .ui-window__body{display:block}
 #hoja{height:min(380px,calc(100vh - 260px));overflow-y:auto;outline:none;scrollbar-width:thin;scrollbar-color:var(--secondary) var(--well)}
@@ -69,6 +74,7 @@ footer{position:relative;grid-column:1/-1;display:grid;grid-template-columns:aut
   #estado p{white-space:normal}
   #novedades{grid-area:4/1;margin:0;max-height:none;box-shadow:none;border-width:2px 0}
   .ajustes .ui-tabs{overflow-x:auto}.ajustes .ui-tab{flex:none;padding:0 var(--space-2) var(--px)}
+  .skin{grid-template-columns:1fr}#muneco{height:260px}
   .packs{grid-template-columns:1fr}.pack canvas{display:none}
   #demo{position:sticky;bottom:0;z-index:2}
 }

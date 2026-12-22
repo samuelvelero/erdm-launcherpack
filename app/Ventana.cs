@@ -116,6 +116,7 @@ namespace Rincon
                 case "ajuste": motor.Ajuste(m["clave"] as string, v); break;
                 case "ajustes": motor.EnviarJuego(); break;
                 case "juego": object que; m.TryGetValue("que", out que); motor.CambiarJuego(que as string, k as string, v); break;
+                case "skin": object quien, fino; m.TryGetValue("id", out quien); m.TryGetValue("fino", out fino); motor.Skin(k as string, quien as string, v as string, Equals(fino, true)); break;
                 case "cuenta": motor.Cuenta(k as string, v as string); break;
                 case "accion": motor.Accion(v as string); break;
             }

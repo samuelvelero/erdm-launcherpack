@@ -1,6 +1,6 @@
 /* Interfaz del launcher. Habla con la app de Windows por mensajes:
-     UI  -> app : {cmd:'listo'|'jugar'|'reintentar'|'version'|'ajuste'|'accion'|'ventana'|'cuenta'|'ajustes'|'juego', ...}
-     app -> UI  : {estado?, progreso?, archivo?, hechos?, total?, mb?, error?, minecraft?, fecha?, version?, ajustes?, server?, novedades?, cuentas?, juego?, recursos?, shaders?, mods?, entrar?}
+     UI  -> app : {cmd:'listo'|'jugar'|'reintentar'|'version'|'ajuste'|'accion'|'ventana'|'cuenta'|'ajustes'|'juego'|'skin', ...}
+     app -> UI  : {estado?, progreso?, archivo?, hechos?, total?, mb?, error?, minecraft?, fecha?, version?, ajustes?, server?, novedades?, cuentas?, juego?, recursos?, shaders?, mods?, entrar?, skinBuscada?}
    Sin app (en un navegador) corre una demostración con datos de ejemplo. */
 (function () {
 'use strict';
@@ -54,6 +54,7 @@ function recibir(m) {
   if (m.cuentas) { perfil(); if (abierta === 'perfiles') listaPerfiles(); }
   if (abierta === 'ajustes' && ('juego' in m || m.mods || (m.estado && m.estado !== antesE))) hoja();
   if (m.pedirCuenta) perfiles(true);
+  if (m.skinBuscada && abierta === 'skin') $('velo').firstElementChild.poner(m.skinBuscada);
   if (S.novedades !== antesN) novedades();
   if (m.server && JSON.stringify(S.server) !== antesS) Isla.jugadores(S.server.nombres || []);
   if (m.aviso) ERDMUI.avisar(m.aviso);
@@ -112,6 +113,36 @@ function perfiles(jugar) {
   abierta = 'perfiles'; w.dataset.jugar = jugar ? '1' : '';
   $('agregar').onclick = agregar; listaPerfiles();
 }
+// ---------- Skin ----------
+var muneco = null;
+function skin(c) {
+  var w = abrir('Tu skin', '<div class="skin"><canvas id="muneco" tabindex="0" aria-label="Tu skin en 3D. Gírala con las flechas o arrastrando"></canvas><div class="skin__lado">' +
+    '<label class="ui-btn ui-btn--block" id="elegir-img" tabindex="0" role="button">Elegir una imagen<input type="file" accept="image/png" hidden></label>' +
+    '<form class="ui-field" id="buscar"><label for="quien">Copiar la skin de un jugador</label><div class="fila"><input class="ui-field__input" id="quien" maxlength="16" placeholder="Nombre" autocomplete="off" spellcheck="false"><button class="ui-btn">Buscar</button></div></form>' +
+    '<div id="s-finos"></div><p class="nota" id="s-nota" role="status"></p></div></div>',
+    '<button class="ui-btn ui-btn--primary ui-btn--lg" id="guardar" disabled>Guardar skin</button><button class="ui-btn" id="no">Volver</button>', true);
+  abierta = 'skin'; w.dataset.id = c.id;
+  muneco = window.Avatar && Avatar($('muneco')); var finos, nota = $('s-nota');
+  if (!muneco) { nota.textContent = 'Tu equipo no puede mostrar 3D aquí.'; return; }
+  function decir(t) { nota.textContent = t; }
+  function poner(src, fino, nueva) {
+    var i = new Image(); i.onload = function () {
+      if (!muneco.skin(i, fino)) return decir('Esa imagen no es una skin: tiene que medir 64×64 o 64×32.');
+      $('s-finos').textContent = ''; finos = interruptor($('s-finos'), 'Brazos finos', muneco.esFino, function (v) { muneco.fino(v); $('guardar').disabled = !c.microsoft; });
+      if (nueva) { muneco.gesto(); $('guardar').disabled = !c.microsoft; if (c.microsoft) decir('Así te verán en el Rincón.'); }
+    }; i.onerror = function () { decir('No se pudo leer esa imagen.'); }; i.src = src;
+  }
+  w.poner = function (m) { if (m.error) decir(m.error); else poner('data:image/png;base64,' + m.png, m.fino, true); };
+  function archivo(f) { if (f) { var l = new FileReader(); l.onload = function () { poner(l.result, null, true); }; l.readAsDataURL(f); } }
+  decir(!c.microsoft ? 'Para usar una imagen propia necesitas una cuenta de Microsoft. En el server puedes escribir /skin set y un nombre.' : c.skinPendiente ? 'Tu skin nueva se aplica cuando pulses Jugar.' : 'Arrastra para girar. También puedes soltar una imagen aquí.');
+  if (c.piel) poner('data:image/png;base64,' + c.piel, c.fino);
+  var el = $('elegir-img'); el.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.querySelector('input').click(); } };
+  el.querySelector('input').onchange = function () { archivo(this.files[0]); this.value = ''; };
+  w.addEventListener('dragover', function (e) { e.preventDefault(); }); w.addEventListener('drop', function (e) { e.preventDefault(); archivo(e.dataTransfer.files[0]); });
+  $('buscar').onsubmit = function (e) { e.preventDefault(); var q = $('quien').value.trim(); if (!/^\w{2,16}$/.test(q)) return decir('Escribe el nombre exacto del jugador.'); decir('Buscando a ' + q); enviar({ cmd: 'skin', clave: 'buscar', valor: q }); };
+  $('guardar').onclick = function () { enviar({ cmd: 'skin', clave: 'guardar', id: c.id, valor: muneco.png(), fino: muneco.esFino }); perfiles(); };
+  $('no').onclick = function () { perfiles(); };
+}
 function listaPerfiles() {
   var l = $('perfiles'), act = activa(); if (!l) return; l.textContent = '';
   if (!S.cuentas.length) { l.appendChild(nuevo('p', '', 'Para jugar necesitas entrar una vez con tu cuenta de Microsoft. Después eliges tu perfil aquí.')); return; }
@@ -124,6 +155,7 @@ function listaPerfiles() {
     q.innerHTML = svg('close'); q.setAttribute('aria-label', 'Quitar ' + c.nombre); q.title = 'Quitar'; q.onclick = function () { quitar(c); };
     f.appendChild(b); f.appendChild(q); l.appendChild(f);
   });
+  if (act && !jugar) { if (act.skinPendiente) l.appendChild(nuevo('p', 'nota', 'Tu skin nueva se aplica cuando pulses Jugar.')); boton(l, 'Cambiar skin', function () { skin(act); }); }
 }
 function agregar() {
   abrir('Agregar cuenta', '<ol class="pasos"><li>Se abre Prism, el programa que guarda tu cuenta.</li><li>Arriba a la derecha entra a Cuentas y luego a Administrar cuentas.</li><li>Pulsa Agregar Microsoft y sigue los pasos.</li><li>Cierra Prism. Tu perfil aparece aquí solo.</li></ol>', '<button class="ui-btn ui-btn--primary" id="si">Abrir Prism</button><button class="ui-btn" id="no">Volver</button>');
@@ -220,6 +252,16 @@ $('b-min').onclick = function () { enviar({ cmd: 'ventana', valor: 'minimizar' }
 
 // ---------- Demostración (solo en navegador) ----------
 var Demo = {
+  piel: function () { // una skin inventada, sin arte de nadie
+    var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 64;
+    function r(k, a, b, w, h) { x.fillStyle = k; x.fillRect(a, b, w, h); }
+    r('#c98f68', 0, 0, 32, 16); r('#3a2418', 8, 0, 8, 8); r('#3a2418', 0, 8, 32, 3); r('#3a2418', 24, 8, 8, 6); r('#fff', 9, 12, 1, 1); r('#fff', 14, 12, 1, 1); r('#2f6f4f', 10, 12, 1, 1); r('#2f6f4f', 13, 12, 1, 1); r('#8f5a3d', 11, 14, 2, 1);
+    r('#2b8f86', 16, 16, 24, 16); r('#1f6d66', 16, 29, 24, 3); r('#f2b01e', 23, 20, 2, 9);
+    [[40, 16], [32, 48]].forEach(function (p) { r('#2b8f86', p[0], p[1], 16, 10); r('#c98f68', p[0], p[1] + 10, 16, 6); r('#c98f68', p[0] + 8, p[1], 4, 4); });
+    [[0, 16], [16, 48]].forEach(function (p) { r('#35415f', p[0], p[1], 16, 13); r('#23242b', p[0], p[1] + 13, 16, 3); r('#23242b', p[0] + 8, p[1], 4, 4); });
+    r('#e2574c', 32, 8, 32, 2); r('#e2574c', 40, 0, 8, 8); r('#b8433a', 40, 9, 8, 1);
+    return c.toDataURL().split(',')[1];
+  },
   reloj: 0,
   ir: function (k) {
     clearInterval(Demo.reloj); if (!$('velo').hidden) cerrar();
@@ -232,7 +274,9 @@ var Demo = {
     if (m.cmd === 'jugar') { Demo.ir('abriendo'); Demo.reloj = setTimeout(function () { Demo.ir('jugando'); }, 2200); }
     else if (m.cmd === 'reintentar') Demo.ir('actualizando');
     else if (m.cmd === 'version') { recibir({ version: m.valor }); Demo.ir('actualizando'); }
-    else if (m.cmd === 'cuenta' && m.clave !== 'agregar') recibir({ cuentas: S.cuentas.filter(function (c) { return m.clave !== 'quitar' || c.id !== m.valor; }).map(function (c) { return { id: c.id, nombre: c.nombre, piel: c.piel, activa: m.clave === 'elegir' ? c.id === m.valor : c.activa }; }) });
+    else if (m.cmd === 'skin' && m.clave === 'buscar') recibir({ skinBuscada: { error: 'Buscar jugadores solo funciona en la app.' } });
+    else if (m.cmd === 'skin') recibir({ cuentas: S.cuentas.map(function (c) { return c.id === m.id ? Object.assign({}, c, { piel: m.valor, fino: m.fino }) : c; }), aviso: { titulo: 'Skin guardada', texto: 'Se verá la próxima vez que entres.', icono: 'check', tono: 'success' } });
+    else if (m.cmd === 'cuenta' && m.clave !== 'agregar') recibir({ cuentas: S.cuentas.filter(function (c) { return m.clave !== 'quitar' || c.id !== m.valor; }).map(function (c) { return { id: c.id, nombre: c.nombre, piel: c.piel, fino: c.fino, microsoft: c.microsoft, activa: m.clave === 'elegir' ? c.id === m.valor : c.activa }; }) });
     else if (m.cmd === 'accion' || m.cmd === 'cuenta') ERDMUI.avisar({ titulo: 'Solo en la app', texto: 'Aquí es una demostración.', icono: 'info', tono: 'info' });
   },
   iniciar: function () {
@@ -241,7 +285,7 @@ var Demo = {
     t = document.createElement('span'); t.textContent = 'Hora'; d.appendChild(t);
     [['amanecer', 'Amanecer'], ['dia', 'Día'], ['atardecer', 'Atardecer'], ['noche', 'Noche']].forEach(function (p) { var b = document.createElement('button'); b.className = 'ui-btn ui-btn--sm'; b.textContent = p[1]; b.onclick = function () { Isla.hora(p[0]); }; d.appendChild(b); });
     var mod = function (n, tuyo, off, pausa) { return { id: n, nombre: n, activo: !off, tuyo: !!tuyo, pausa: !!pausa }; };
-    recibir({ cuentas: [{ id: '1', nombre: 'Samukis', activa: true }, { id: '2', nombre: 'Invitado', activa: false }], entrar: false,
+    recibir({ cuentas: [{ id: '1', nombre: 'Samukis', activa: true, microsoft: true, piel: Demo.piel() }, { id: '2', nombre: 'Invitado', activa: false, microsoft: false }], entrar: false,
       juego: { pantalla: false, distancia: 12, fov: 70, interfaz: 0, fps: 260, vsync: true, volumen: 80, musica: 40, sensibilidad: 100, idioma: 'es_mx' },
       mods: [mod('Mi minimapa', 1), mod('Mod antiguo', 1, 1, 1), mod('Iris'), mod('ItemSwapper'), mod('Mouse Tweaks'), mod('PingWheel'), mod('Sodium'), mod('Zoomify', 0, 1)],
       shaders: { actual: '', lista: [{ id: 'a', nombre: 'Shader de ejemplo' }] }, recursos: [{ id: 'r', nombre: 'Texturas de ejemplo', activo: true }] });
