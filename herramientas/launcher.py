@@ -32,7 +32,7 @@ def main(orden, *a):
             d["ui"] = {"version": d.get("ui", {}).get("version", 0) + 1, "archivos": archivos}
     elif orden == "app":
         exe = Path(a[0]).read_bytes()
-        version = re.findall(rb"P\x00r\x00o\x00d\x00u\x00c\x00t\x00V\x00e\x00r\x00s\x00i\x00o\x00n\x00\x00\x00(?:\x00\x00)?((?:[\d.]\x00)+)", exe))
+        version = re.findall(rb"P\x00r\x00o\x00d\x00u\x00c\x00t\x00V\x00e\x00r\x00s\x00i\x00o\x00n\x00\x00\x00(?:\x00\x00)?((?:[\d.]\x00)+)", exe)
         if not version:
             sys.exit("ERROR: no encuentro la versión dentro del .exe")
         if not a[1].startswith("https://github.com/samuelvelero/erdm-launcherpack/"):
