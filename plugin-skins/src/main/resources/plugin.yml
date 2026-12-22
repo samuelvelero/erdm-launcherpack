@@ -1,0 +1,18 @@
+name: ERDM_Skins
+version: '${version}'
+main: dev.erdm.skins.SkinsPlugin
+api-version: '1.21'
+author: ERDM
+description: Pone en el server la skin que el jugador acaba de cambiar en el launcher o en Minecraft.
+depend: [SkinsRestorer]
+
+commands:
+  miskin:
+    description: Usa en el server la skin de tu cuenta de Minecraft
+    usage: /miskin
+    permission: erdm.skins.usar
+
+permissions:
+  erdm.skins.usar:
+    description: Volver a la skin de la cuenta de Minecraft
+    default: true
