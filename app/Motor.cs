@@ -136,8 +136,12 @@ namespace Rincon
             // Se abre una vez antes de cambiarla: si el antivirus la frena o está rota, el jugador sigue con la que ya tiene
             try
             {
+                // Un archivo cortado o que no es un programa no se llega a abrir: Windows le mostraría un aviso al jugador
+                if (!Programas.EsValido(b)) throw new InvalidDataException("no es un programa de Windows completo");
                 File.WriteAllBytes(prueba, b);
-                using (Process p = Process.Start(new ProcessStartInfo(prueba, "--probar") { UseShellExecute = false }))
+                Version trae; string dice = System.Diagnostics.FileVersionInfo.GetVersionInfo(prueba).FileVersion;
+                if (!Version.TryParse(dice, out trae) || new Version(trae.Major, trae.Minor, Math.Max(0, trae.Build)) != nueva) throw new InvalidDataException("dice ser la versión " + dice);
+                using (Process p = Programas.AbrirSinAvisos(prueba, "--probar"))
                     if (!p.WaitForExit(20000)) { p.Kill(); throw new IOException("no respondió"); } else if (p.ExitCode != 0) throw new IOException("salió con " + p.ExitCode);
                 if (Sha(File.ReadAllBytes(prueba)) != (string)app["sha256"]) throw new IOException("cambió en el disco");
             }
