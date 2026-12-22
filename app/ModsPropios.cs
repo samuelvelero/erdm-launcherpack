@@ -213,6 +213,90 @@ namespace Rincon
             return avisos;
         }
 
+        // ---------------------------------------------------------------- encender y apagar desde Ajustes
+        class Detalle { public string Id, Nombre; public HashSet<string> Trae = new HashSet<string>(), Pide = new HashSet<string>(); }
+        static readonly Dictionary<string, Detalle> detalles = new Dictionary<string, Detalle>();
+
+        /// <summary>Lo que un jar trae (contando los mods que lleva dentro) y lo que pide.</summary>
+        Detalle Detallar(string f)
+        {
+            string clave = SinPausa(f) + "|" + new FileInfo(f).Length; Detalle d;
+            lock (detalles) if (detalles.TryGetValue(clave, out d)) return d;
+            d = new Detalle();
+            try { using (Stream s = File.OpenRead(f)) Hurgar(s, d, true); } catch (Exception ex) { log("no se pudo leer " + Path.GetFileName(f) + ": " + ex.Message); }
+            lock (detalles) detalles[clave] = d;
+            return d;
+        }
+
+        void Hurgar(Stream s, Detalle d, bool afuera)
+        {
+            using (var z = new ZipArchive(s, ZipArchiveMode.Read))
+            {
+                ZipArchiveEntry e = z.GetEntry("fabric.mod.json"); if (e == null) return;
+                string t; using (var r = new StreamReader(e.Open(), Encoding.UTF8)) t = r.ReadToEnd();
+                var j = js.Deserialize<Dictionary<string, object>>(t); object o;
+                d.Trae.Add((string)j["id"]);
+                if (j.TryGetValue("provides", out o)) foreach (string p in ((IEnumerable)o).Cast<string>()) d.Trae.Add(p);
+                if (afuera)
+                {
+                    d.Id = (string)j["id"]; d.Nombre = j.TryGetValue("name", out o) && o is string ? (string)o : d.Id;
+                    if (j.TryGetValue("depends", out o) && o is Dictionary<string, object>) foreach (string k in ((Dictionary<string, object>)o).Keys) d.Pide.Add(k);
+                }
+                if (j.TryGetValue("jars", out o))
+                    foreach (var n in ((IEnumerable)o).Cast<Dictionary<string, object>>())
+                    {
+                        ZipArchiveEntry i = z.GetEntry((string)n["file"]); if (i == null) continue;
+                        var m = new MemoryStream(); using (Stream q = i.Open()) q.CopyTo(m); m.Position = 0; Hurgar(m, d, false);
+                    }
+            }
+        }
+
+        /// <summary>Los mods que el jugador puede encender y apagar. Las librerías y las piezas propias del pack no salen.</summary>
+        public List<Dictionary<string, object>> Lista()
+        {
+            var l = new List<Dictionary<string, object>>();
+            var enPausa = new HashSet<string>(File.Exists(pausados) ? File.ReadAllLines(pausados) : new string[0], StringComparer.OrdinalIgnoreCase);
+            Action<string, bool> meter = (f, tuyo) =>
+            {
+                Detalle d = Detallar(f); if (d.Id == null) return; string n = SinPausa(f);
+                l.Add(new Dictionary<string, object> { { "id", n }, { "nombre", d.Nombre }, { "activo", !f.EndsWith(Pausa, StringComparison.OrdinalIgnoreCase) }, { "tuyo", tuyo }, { "pausa", tuyo && enPausa.Contains(n) } });
+            };
+            foreach (var e in Manifiesto())
+            {
+                if (!e.Key.StartsWith("mods/") || !e.Key.EndsWith(".pw.toml") || Protegidos.Contains(Path.GetFileName(e.Key).Replace(".pw.toml", ""))) continue;
+                string f = Path.Combine(mc, Lugar(e).Replace('/', Path.DirectorySeparatorChar));
+                if (File.Exists(f)) meter(f, false); else if (File.Exists(f + Pausa)) meter(f + Pausa, false);
+            }
+            foreach (string f in Suyos()) if (SinPausa(f).EndsWith(".jar", StringComparison.OrdinalIgnoreCase)) meter(f, true);
+            return l.OrderByDescending(x => (bool)x["tuyo"]).ThenBy(x => (string)x["nombre"], StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
+        /// <summary>Enciende o apaga un mod. Si dejaría el juego sin abrir, no lo hace y devuelve por qué; null es que salió bien.</summary>
+        public string Cambiar(string id, bool activo)
+        {
+            var x = Lista().FirstOrDefault(m => (string)m["id"] == id); if (x == null) return "Ese mod ya no está.";
+            if ((bool)x["pausa"]) return "Está en pausa: no sirve en esta versión o ya viene en el pack.";
+            if ((bool)x["activo"] == activo) return null;
+            string f = Path.Combine(mods, id); Detalle d = Detallar(activo ? f + Pausa : f);
+            List<Detalle> otros = Directory.GetFiles(mods, "*.jar").Where(o => !string.Equals(Path.GetFileName(o), id, StringComparison.OrdinalIgnoreCase)).Select(Detallar).ToList();
+            var hay = new HashSet<string>(otros.SelectMany(o => o.Trae));
+            if (activo)
+            {
+                // Solo se avisa de lo que está apagado aquí mismo: lo demás (Java, Minecraft, Fabric) no es un mod de la lista
+                var falta = Directory.GetFiles(mods, "*.jar" + Pausa).Where(o => o != f + Pausa).Select(Detallar).Where(o => o.Trae.Any(t => d.Pide.Contains(t) && !hay.Contains(t) && !d.Trae.Contains(t))).Select(o => o.Nombre).ToList();
+                if (falta.Count > 0) return "Enciende primero " + string.Join(" y ", falta) + ".";
+                File.Move(f + Pausa, f);
+            }
+            else
+            {
+                var usan = otros.Where(o => o.Pide.Any(t => d.Trae.Contains(t) && !hay.Contains(t))).Select(o => o.Nombre).ToList();
+                if (usan.Count > 0) return "Lo necesita " + string.Join(", ", usan) + ". Apágalo primero.";
+                if (File.Exists(f + Pausa)) File.Delete(f + Pausa); // la misma copia, que ya estaba apagada
+                File.Move(f, f + Pausa);
+            }
+            return null;
+        }
+
         static string Sha512(string f) { using (var h = SHA512.Create()) using (var s = File.OpenRead(f)) return string.Concat(h.ComputeHash(s).Select(b => b.ToString("x2"))); }
 
         // ---------------------------------------------------------------- versiones como las compara Fabric

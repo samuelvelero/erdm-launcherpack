@@ -105,7 +105,7 @@ namespace Rincon
         void Recibir(string texto)
         {
             var m = json.Deserialize<Dictionary<string, object>>(texto);
-            object cmd, v; m.TryGetValue("cmd", out cmd); m.TryGetValue("valor", out v);
+            object cmd, v, k; m.TryGetValue("cmd", out cmd); m.TryGetValue("valor", out v); m.TryGetValue("clave", out k);
             switch (cmd as string)
             {
                 case "ventana": if ((v as string) == "cerrar") Close(); else WindowState = FormWindowState.Minimized; break;
@@ -114,6 +114,9 @@ namespace Rincon
                 case "reintentar": motor.Revisar(true); break;
                 case "version": motor.CambiarVersion(v as string); break;
                 case "ajuste": motor.Ajuste(m["clave"] as string, v); break;
+                case "ajustes": motor.EnviarJuego(); break;
+                case "juego": object que; m.TryGetValue("que", out que); motor.CambiarJuego(que as string, k as string, v); break;
+                case "cuenta": motor.Cuenta(k as string, v as string); break;
                 case "accion": motor.Accion(v as string); break;
             }
         }

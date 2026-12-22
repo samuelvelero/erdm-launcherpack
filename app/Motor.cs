@@ -141,6 +141,7 @@ namespace Rincon
         public void InterfazLista()
         {
             enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "cerrar", CerrarAlJugar)));
+            EnviarCuentas();
             vigia.Change(0, 2500);
             Revisar(false);
         }
@@ -344,13 +345,23 @@ namespace Rincon
         // ---------------------------------------------------------------- jugar
         public void Jugar()
         {
+            string cuenta = null;
+            try
+            {
+                var l = Cuentas.Lista(); var activa = l.FirstOrDefault(x => (bool)x["activa"]) ?? (l.Count == 1 ? l[0] : null);
+                if (activa == null) { EnviarCuentas(); enviar(M("pedirCuenta", true)); return; }
+                cuenta = (string)activa["nombre"];
+            }
+            catch (Exception ex) { r.Log("cuentas: " + ex.Message); } // que decida Prism
             lock (candado) { if (ocupado || jugando || abriendo) return; abriendo = true; }
             Task.Run(() =>
             {
                 try
                 {
                     ParcharBat();
-                    var i = new ProcessStartInfo(r.Prism, "--launch \"" + Rutas.Instancia + "\"") { WorkingDirectory = r.Raiz, UseShellExecute = false };
+                    string mas = cuenta != null && Regex.IsMatch(cuenta, "^\\w+$") ? " --profile " + cuenta : "";
+                    if (EntrarDirecto && Regex.IsMatch(servidor, @"^[\w.-]+(:\d+)?$")) mas += " --server " + servidor;
+                    var i = new ProcessStartInfo(r.Prism, "--launch \"" + Rutas.Instancia + "\"" + mas) { WorkingDirectory = r.Raiz, UseShellExecute = false };
                     Entorno(i, true);
                     Process.Start(i); abiertoEn = DateTime.UtcNow;
                     Estado("abriendo");
@@ -386,6 +397,7 @@ namespace Rincon
                 }
                 else if (abriendo && DateTime.UtcNow - abiertoEn > TimeSpan.FromSeconds(12) && !Mios("prismlauncher").Any())
                 { abriendo = false; Estado("listo", "progreso", 1); }
+                if (Cuentas.Cambio != cuentasVistas) EnviarCuentas();
                 if (vueltas++ % 12 == 0 && !jugando) Ping();
             }
             catch (Exception ex) { r.Log("vigía: " + ex.Message); }
@@ -396,6 +408,69 @@ namespace Rincon
             if (servidor == "") { vueltas = 0; return; }
             try { enviar(M("server", Servidor.Preguntar(servidor))); }
             catch (Exception) { enviar(M("server", M("encendido", false, "jugando", 0, "nombres", new string[0]))); }
+        }
+
+        // ---------------------------------------------------------------- perfiles
+        Cuentas Cuentas { get { return new Cuentas(r.Raiz); } }
+        DateTime cuentasVistas = DateTime.MaxValue;
+        void EnviarCuentas()
+        {
+            cuentasVistas = Cuentas.Cambio;
+            try { enviar(M("cuentas", Cuentas.Lista())); } catch (Exception ex) { r.Log("cuentas: " + ex.Message); }
+        }
+
+        /// <summary>Con Prism o el juego abiertos no se puede: al cerrarse reescriben sus archivos y se perdería el cambio.</summary>
+        bool Libre()
+        {
+            string que = JuegoAbierto() ? "Minecraft" : Mios("prismlauncher").Any() ? "la ventana de Prism" : null;
+            if (que == null && !ocupado) return true;
+            Aviso("No se guardó", que == null ? "Espera a que termine la actualización." : "Cierra " + que + " y vuelve a intentarlo.", "danger");
+            return false;
+        }
+
+        public void Cuenta(string que, string id)
+        {
+            if (que == "agregar") { Accion("cuenta"); return; }
+            if (Libre()) { if (que == "elegir") Cuentas.Elegir(id); else if (que == "quitar") Cuentas.Quitar(id); }
+            EnviarCuentas();
+        }
+
+        // ---------------------------------------------------------------- ajustes del juego
+        ModsPropios Mods { get { return new ModsPropios(r.Minecraft, r.Datos, repartidos.Length > 0 ? repartidos : Rutas.Leer(r.Dato("repartidos.txt")).Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries), r.Log); } }
+        bool EntrarDirecto { get { return File.Exists(r.Dato("entrar.txt")); } }
+
+        /// <summary>Manda lo que muestra la ventana de Ajustes. Los mods van aparte: leerlos tarda un poco la primera vez.</summary>
+        public void EnviarJuego()
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    var o = new Opciones(r.Minecraft);
+                    enviar(M("juego", o.Todo(), "recursos", o.Recursos(), "shaders", o.Shaders(), "entrar", EntrarDirecto));
+                    if (!ocupado) enviar(M("mods", Mods.Lista()));
+                }
+                catch (Exception ex) { r.Log("ajustes: " + ex); }
+            });
+        }
+
+        public void CambiarJuego(string que, string id, object valor)
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    if (que == "entrar") { if (Equals(valor, true)) Rutas.Escribir(r.Dato("entrar.txt"), "1"); else File.Delete(r.Dato("entrar.txt")); return; }
+                    if (!Libre()) { EnviarJuego(); return; }
+                    var o = new Opciones(r.Minecraft); bool bien = true;
+                    if (que == "opcion") bien = o.Poner(id, valor);
+                    else if (que == "recurso") bien = o.Recurso(id, Equals(valor, true));
+                    else if (que == "shader") bien = o.Shader(id ?? "");
+                    else if (que == "mod") { string e = Mods.Cambiar(id, Equals(valor, true)); if (e != null) { Aviso("No se cambió", e, "danger"); enviar(M("mods", Mods.Lista())); } }
+                    if (!bien) { Aviso("No se guardó", "Abre Minecraft una vez y vuelve a intentarlo.", "danger"); EnviarJuego(); }
+                }
+                catch (Exception ex) { r.Log("ajustes: " + ex); Aviso("No se guardó", Explicar(ex), "danger"); EnviarJuego(); }
+            });
         }
 
         // ---------------------------------------------------------------- ajustes
@@ -444,7 +519,24 @@ namespace Rincon
             if (a == "cuenta") Process.Start(new ProcessStartInfo(r.Prism) { WorkingDirectory = r.Raiz, UseShellExecute = false });
             else if (a == "carpeta") Process.Start("explorer.exe", "\"" + r.Minecraft + "\"");
             else if (a == "registro") Process.Start("notepad.exe", "\"" + r.Dato("rincon.log") + "\"");
+            else if (a == "capturas") { Directory.CreateDirectory(r.Mc("screenshots")); Process.Start("explorer.exe", "\"" + r.Mc("screenshots") + "\""); }
+            else if (a == "respaldo") Task.Run(() => Respaldar());
             else if (a == "reponer") { File.WriteAllText(r.Mc("erdm-reset-config.flag"), ""); Revisar(true); }
+        }
+
+        /// <summary>Guarda los mundos de un jugador en un .zip con fecha. Los respaldos anteriores se quedan.</summary>
+        void Respaldar()
+        {
+            string saves = r.Mc("saves"), dir = Path.Combine(r.Raiz, "respaldos"), zip = Path.Combine(dir, "mundos " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss") + ".zip");
+            if (!Directory.Exists(saves) || !Directory.GetDirectories(saves).Any()) { Aviso("Nada que respaldar", "No tienes mundos de un jugador.", "info"); return; }
+            if (JuegoAbierto()) { Aviso("No se respaldó", "Cierra Minecraft y vuelve a intentarlo.", "danger"); return; }
+            try
+            {
+                Aviso("Respaldando tus mundos", "Te aviso al terminar.", "info");
+                Directory.CreateDirectory(dir); ZipFile.CreateFromDirectory(saves, zip + ".parte", CompressionLevel.Fastest, false); File.Move(zip + ".parte", zip);
+                Aviso("Mundos respaldados", Path.GetFileName(zip), "success"); Process.Start("explorer.exe", "/select,\"" + zip + "\"");
+            }
+            catch (Exception ex) { r.Log("respaldo: " + ex); try { File.Delete(zip + ".parte"); } catch (Exception) { } Aviso("No se respaldó", Explicar(ex), "danger"); }
         }
 
         public static int RevisarSinVentana(Rutas r)
