@@ -35,12 +35,20 @@ namespace Rincon
 
             bool primero;
             using (new Mutex(true, "Local\\RinconLauncher", out primero))
+            using (var asomar = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\RinconAsomar"))
             {
-                if (!primero && Array.IndexOf(args, "--reinicio") < 0) return 0;
+                // Ya hay uno abierto: que se ponga delante, en vez de cerrarse este sin decir nada
+                if (!primero && Array.IndexOf(args, "--reinicio") < 0) { asomar.Set(); return 0; }
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 CargarNativo(rutas);
-                Application.Run(new Ventana(rutas));
+                var ventana = new Ventana(rutas);
+                RegisteredWaitHandle espera = ThreadPool.RegisterWaitForSingleObject(asomar, (e, t) =>
+                {
+                    try { ventana.BeginInvoke((Action)ventana.Asomar); } catch (InvalidOperationException) { } // aún sin crear, o cerrándose
+                }, null, Timeout.Infinite, false);
+                Application.Run(ventana);
+                espera.Unregister(null);
             }
             return 0;
         }

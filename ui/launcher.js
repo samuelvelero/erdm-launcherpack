@@ -51,7 +51,7 @@ function recibir(m) {
   var antesE = S.estado, antesS = JSON.stringify(S.server), antesN = S.novedades;
   Object.assign(S, m);
   if (m.pedirVersion) elegirVersion(true);
-  if (m.cuentas) { perfil(); if (abierta === 'perfiles') listaPerfiles(); }
+  if (m.cuentas) { perfil(); if (abierta === 'perfiles') perfiles(!!$('velo').firstElementChild.dataset.jugar); }
   if (abierta === 'ajustes' && ('juego' in m || m.mods || (m.estado && m.estado !== antesE))) hoja();
   if (m.pedirCuenta) perfiles(true);
   if (m.skinBuscada && abierta === 'skin') $('velo').firstElementChild.poner(m.skinBuscada);

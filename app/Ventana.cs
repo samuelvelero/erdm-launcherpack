@@ -102,6 +102,8 @@ namespace Rincon
             EnHilo(() => { if (web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(t); });
         }
 
+        public void Asomar() { if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; TopMost = true; TopMost = false; Activate(); }
+
         void Recibir(string texto)
         {
             var m = json.Deserialize<Dictionary<string, object>>(texto);
