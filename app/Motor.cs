@@ -36,6 +36,7 @@ namespace Rincon
         DateTime abiertoEn;
         int vueltas;
         string servidor = "";
+        string[] repartidos = new string[0];
 
         public event Action<bool> JuegoCambio;
         public event Action Reiniciar;
@@ -173,11 +174,15 @@ namespace Rincon
                 var l = json.Deserialize<Dictionary<string, object>>(Texto(Bajar(RamaLauncher + "launcher.json")));
                 object o;
                 if (l.TryGetValue("servidor", out o)) servidor = (string)o;
+                if (l.TryGetValue("repartidos", out o)) { repartidos = ((System.Collections.IEnumerable)o).Cast<string>().ToArray(); Rutas.Escribir(r.Dato("repartidos.txt"), string.Join("\n", repartidos)); }
                 if (l.TryGetValue("novedades", out o)) enviar(M("novedades", o));
                 if (l.TryGetValue("app", out o) && ActualizarApp((Dictionary<string, object>)o)) { if (Reiniciar != null) Reiniciar(); return; }
                 if (l.TryGetValue("ui", out o)) ActualizarInterfaz((Dictionary<string, object>)o);
             }
             catch (Exception ex) { r.Log("launcher.json: " + ex.Message); }
+
+            if (repartidos.Length == 0) repartidos = Rutas.Leer(r.Dato("repartidos.txt")).Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            var suyos = new ModsPropios(r.Minecraft, r.Datos, repartidos, r.Log);
 
             // 2) El pack
             string perfil = Perfil;
@@ -195,7 +200,7 @@ namespace Rincon
             string mc = Valor(pack, "minecraft"), fabric = Valor(pack, "fabric");
             string clave = Canal + "|" + perfil + "|" + Sha(Encoding.UTF8.GetBytes(pack)) + "|" + logica;
             enviar(M("minecraft", mc, "fecha", Valor(pack, "version")));
-            bool falta = forzar || Rutas.Leer(r.Dato("aplicado.txt")) != clave || !File.Exists(r.Mc("packwiz.json")) || !Directory.Exists(r.Mc("mods")) || File.Exists(r.Mc("erdm-reset-config.flag"));
+            bool falta = forzar || Rutas.Leer(r.Dato("aplicado.txt")) != clave || !File.Exists(r.Mc("packwiz.json")) || !Directory.Exists(r.Mc("mods")) || File.Exists(r.Mc("erdm-reset-config.flag")) || suyos.HayApartados;
             if (falta)
             {
                 if (JuegoAbierto()) { jugando = true; Estado("jugando"); return; }
@@ -203,10 +208,37 @@ namespace Rincon
                 Estado("actualizando", "progreso", 0, "hechos", 0, "total", 0, "archivo", "Preparando");
                 AsegurarJava();
                 AplicarVersiones(mc, fabric);
-                Sincronizar(perfil);
+                // La lógica del pack borra mods/ al cambiar de Esencial a Gráficos Sofisticados (o al revés)
+                if (Rutas.Leer(r.Mc("erdm-pack-aplicado.txt")) != perfil) suyos.Apartar();
+                try { Sincronizar(perfil); } finally { suyos.Devolver(); }
                 Rutas.Escribir(r.Dato("aplicado.txt"), clave);
             }
+            if (!JuegoAbierto())
+            {
+                List<string> avisos = suyos.Revisar(mc, BuscarMod);
+                if (avisos.Count > 0) Aviso("Tus mods", string.Join(". ", avisos) + ".", "info");
+            }
             Estado("listo", "progreso", 1);
+        }
+
+        /// <summary>Busca en Modrinth la versión de un mod del jugador para otro Minecraft, a partir de la huella de su archivo.</summary>
+        KeyValuePair<string, byte[]>? BuscarMod(string sha512, string mc)
+        {
+            var q = (HttpWebRequest)WebRequest.Create("https://api.modrinth.com/v2/version_file/" + sha512 + "/update?algorithm=sha512");
+            q.Method = "POST"; q.ContentType = "application/json"; q.UserAgent = "RinconLauncher"; q.Timeout = 12000;
+            byte[] c = Encoding.UTF8.GetBytes(json.Serialize(M("loaders", new[] { "fabric" }, "game_versions", new[] { mc })));
+            using (Stream s = q.GetRequestStream()) s.Write(c, 0, c.Length);
+            string t;
+            try { using (WebResponse a = q.GetResponse()) using (var l = new StreamReader(a.GetResponseStream(), Encoding.UTF8)) t = l.ReadToEnd(); }
+            catch (WebException ex) { var h = ex.Response as HttpWebResponse; if (h != null && h.StatusCode == HttpStatusCode.NotFound) return null; throw; }
+            var archivos = ((System.Collections.IEnumerable)json.Deserialize<Dictionary<string, object>>(t)["files"]).Cast<Dictionary<string, object>>().ToList();
+            Dictionary<string, object> f = archivos.FirstOrDefault(x => Equals(x["primary"], true)) ?? archivos[0];
+            string nombre = Path.GetFileName((string)f["filename"]), url = (string)f["url"];
+            if (!nombre.EndsWith(".jar") || !url.StartsWith("https://cdn.modrinth.com/")) return null;
+            byte[] b = Bajar(url, 60000);
+            using (var h = SHA512.Create())
+                if (string.Concat(h.ComputeHash(b).Select(x => x.ToString("x2"))) != (string)((Dictionary<string, object>)f["hashes"])["sha512"]) throw new InvalidDataException(nombre + " no coincide con su huella");
+            return new KeyValuePair<string, byte[]>(nombre, b);
         }
 
         /// <summary>Lee clave = "valor" de un pack.toml.</summary>
@@ -261,7 +293,7 @@ namespace Rincon
             var p = new Process
             {
                 StartInfo = new ProcessStartInfo("cmd.exe", "/s /c \"\"" + r.Mc("packwiz-sync.bat") + "\"\"")
-                { WorkingDirectory = r.Minecraft, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8 }
+                { WorkingDirectory = r.Minecraft, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 }
             };
             Entorno(p.StartInfo, false);
             // Sin ventana de Java: packwiz cuenta su avance por consola como "(3/166) Downloaded X"

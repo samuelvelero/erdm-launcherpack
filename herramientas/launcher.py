@@ -3,11 +3,13 @@
 
   launcher.py novedad "Título" "Texto"   añade una novedad (se guardan las 6 últimas)
   launcher.py ui                         publica los cambios de ui/ (sube su número de versión)
-  launcher.py app Rincon.exe URL         anuncia un Rincon.exe nuevo, ya subido como release
+  launcher.py app Rincon.exe URL         anuncia un Rincon.exe nuevo, ya puesto en exe/ con su versión en el nombre
+  launcher.py repartidos REPO            apunta todos los mods que el pack repartió alguna vez (así se
+                                         distinguen de los que puso el jugador); correr tras cambiar mods
   launcher.py servidor IP:PUERTO         dirección del server para saber quién está jugando
 Después: git commit y push. El launcher de cada jugador lo recoge al abrirse.
 """
-import datetime, hashlib, json, re, sys
+import datetime, hashlib, json, re, subprocess, sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -34,14 +36,21 @@ def main(orden, *a):
         if not version:
             sys.exit("ERROR: no encuentro la versión dentro del .exe")
         if not a[1].startswith("https://github.com/samuelvelero/erdm-launcherpack/"):
-            sys.exit("ERROR: el launcher solo acepta releases de erdm-launcherpack")
+            sys.exit("ERROR: el launcher solo acepta archivos de erdm-launcherpack")
         d["app"] = {"version": version[1].decode("utf-16-le"), "url": a[1], "sha256": sha(exe)}
+    elif orden == "repartidos":
+        def git(*x):
+            return subprocess.run(["git", "-c", "core.quotepath=false", *x], cwd=a[0], capture_output=True, check=True).stdout.decode("utf-8", "replace")
+        nombres = set(d.get("repartidos", []))
+        nombres |= {l.split("/")[-1] for l in git("log", "--all", "--format=", "--name-only", "--", "mods").splitlines() if l.endswith(".jar")}
+        nombres |= set(re.findall(r"^[+]filename\s*=\s*['\"](.+?\.jar)['\"]\s*$", git("log", "--all", "-p", "--format=", "--", "mods/*.pw.toml"), re.M))
+        d["repartidos"] = sorted(nombres)
     elif orden == "servidor":
         d["servidor"] = a[0]
     else:
         sys.exit(__doc__)
     ARCHIVO.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", "utf-8", newline="\n")
-    print(json.dumps({k: v for k, v in d.items() if k != "ui"}, ensure_ascii=False, indent=1), "\nui:", d.get("ui", {}).get("version"))
+    print(json.dumps({k: v for k, v in d.items() if k not in ("ui", "repartidos")}, ensure_ascii=False, indent=1), "\nui:", d.get("ui", {}).get("version"), " repartidos:", len(d.get("repartidos", [])))
 
 
 if __name__ == "__main__":
