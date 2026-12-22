@@ -184,6 +184,7 @@ Type: filesandordirs; Name: "{app}\rincon\webview"
 Type: filesandordirs; Name: "{app}\rincon\ui-*"
 Type: files;          Name: "{app}\rincon\*.*"
 Type: files;          Name: "{app}\Rincon.exe.anterior"
+Type: files;          Name: "{app}\Rincon-nuevo.exe"
 ; Al desinstalar se borra lo que Prism y los mods generan en tiempo de
 ; ejecución. Se deja intacto instances\...\saves: si el jugador tiene mundos
 ; de un solo jugador, no se los borramos por sorpresa.
