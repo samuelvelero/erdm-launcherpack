@@ -68,7 +68,11 @@ VersionInfoDescription={#Marca}
 ; obligaría a elevar y podría chocar con la virtualización de Windows.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
+#ifdef Prueba
+DefaultDirName={localappdata}\RinconPrueba
+#else
 DefaultDirName={localappdata}\{#InstanceID}
+#endif
 DefaultGroupName={#Marca}
 
 ; --- Instalación limpia, sin preguntas de más ---
@@ -133,7 +137,7 @@ Source: "{#Payload}\instances\{#InstanceID}\minecraft\erdm-logica\*"; DestDir: "
 ; Los mods, packs de recursos y shaders no viajan: Rincon.exe baja los de hoy al abrirse.
 ; Es del jugador: desinstalar no la borra. Fuera quedan el historial de videos y el enderchest del PC donde se arma
 Source: "{#Payload}\instances\*"; DestDir: "{app}\instances"; Check: EsNueva; \
-    Excludes: "\{#InstanceID}\minecraft\mods,\{#InstanceID}\minecraft\resourcepacks,\{#InstanceID}\minecraft\shaderpacks,\{#InstanceID}\minecraft\erdm-defaults,\{#InstanceID}\minecraft\packwiz.json,\{#InstanceID}\minecraft\pack.toml,\{#InstanceID}\minecraft\index.toml,watched-videos.json,shulkerboxtooltip_mp_ender_chest_cache.dat"; \
+    Excludes: "\{#InstanceID}\minecraft\mods,\{#InstanceID}\minecraft\resourcepacks,\{#InstanceID}\minecraft\shaderpacks,\{#InstanceID}\minecraft\erdm-defaults,\{#InstanceID}\minecraft\packwiz.json,\{#InstanceID}\minecraft\pack.toml,\{#InstanceID}\minecraft\index.toml,\{#InstanceID}\minecraft\data\surveyor,watched-videos.json,shulkerboxtooltip_mp_ender_chest_cache.dat"; \
     Flags: recursesubdirs createallsubdirs onlyifdoesntexist uninsneveruninstall
 
 ; --- Icono para los accesos directos ---
