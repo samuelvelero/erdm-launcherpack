@@ -1,14 +1,14 @@
 {
   "novedades": [
     {
-      "titulo": "Minecraft 26.3",
-      "texto": "Tu juego se actualiza solo. No tienes que instalar nada.",
+      "titulo": "Launcher nuevo",
+      "texto": "Tu cuenta, tu skin y los ajustes del juego ahora se cambian desde aquí. Se actualiza solo.",
       "fecha": "21 dic"
     }
   ],
   "servidor": "185.83.153.50:25597",
   "ui": {
-    "version": 5,
+    "version": 1,
     "archivos": {
       "avatar.js": "0783bbd9346fb5d8127fe243befc671ecbff373eda10341eaa215591c07a7a7c",
       "index.html": "f8976a734db6ab462eac570e07f67b7f7e4957607ac46bafc6b765352ef7f864",
@@ -195,7 +195,7 @@
   ],
   "app": {
     "version": "2.3.2",
-    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.3.2.exe",
+    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher/exe/Rincon-2.3.2.exe",
     "sha256": "95920c14c4f0355ec6ba9fc7c2f2716b87b150a83ef61752a428bcca56fbe102"
   }
 }
