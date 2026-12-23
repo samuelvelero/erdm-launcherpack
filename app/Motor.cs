@@ -46,11 +46,17 @@ namespace Rincon
         public Motor(Rutas rutas, Action<Dictionary<string, object>> alEnviar)
         {
             r = rutas; enviar = alEnviar;
+            servidor = Rutas.Leer(r.Dato("servidor.txt")); // el de la última vez, por si hoy no se llega a GitHub
             Canal = Rutas.Leer(r.Dato("canal.txt")) == "pruebas" ? "pruebas" : "estable";
             vigia = new System.Threading.Timer(_ => Vigilar(), null, Timeout.Infinite, Timeout.Infinite);
         }
 
-        public void Parar() { parado = true; vigia.Dispose(); }
+        /// <summary>Se cierra la ventana: la descarga se corta con cuidado, para no dejar procesos sueltos ni mods apartados.</summary>
+        public void Parar()
+        {
+            parado = true; vigia.Dispose(); if (!ocupado) return;
+            Cancelar(); for (int i = 0; i < 50 && ocupado; i++) Thread.Sleep(100);
+        }
 
         // ---------------------------------------------------------------- mensajes
         static Dictionary<string, object> M(params object[] kv)
@@ -64,7 +70,7 @@ namespace Rincon
             UltimoEstado = e; r.Log("estado: " + e + (kv.Length > 0 ? " " + json.Serialize(M(kv)) : ""));
             var d = M(kv); d["estado"] = e; enviar(d);
         }
-        void Aviso(string titulo, string texto, string tono) { enviar(M("aviso", M("titulo", titulo, "texto", texto, "icono", "info", "tono", tono))); }
+        public void Aviso(string titulo, string texto, string tono) { enviar(M("aviso", M("titulo", titulo, "texto", texto, "icono", "info", "tono", tono))); }
 
         // ---------------------------------------------------------------- red
         static byte[] Bajar(string url, int ms = 12000)
@@ -170,7 +176,7 @@ namespace Rincon
         // ---------------------------------------------------------------- arranque y revisión
         public void InterfazLista()
         {
-            enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "cerrar", CerrarAlJugar)));
+            enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "memoriaIdeal", MemoriaIdeal(Ram()), "cerrar", CerrarAlJugar)));
             EnviarCuentas();
             vueltas = 0; vigia.Change(0, 2500);
             Revisar(false);
@@ -179,10 +185,16 @@ namespace Rincon
         public void Revisar(bool forzar)
         {
             lock (candado) { if (ocupado || jugando) return; ocupado = true; }
+            cancelar = pausada = sinRed = false;
             Task.Run(() =>
             {
                 try { HacerRevision(forzar); }
-                catch (Exception ex) { r.Log("ERROR " + ex); Estado("error", "error", Explicar(ex)); }
+                catch (Cancelado) { r.Log("actualización cancelada"); pausada = true; Estado("pausada"); }
+                catch (Exception ex)
+                {
+                    if (cancelar) { pausada = true; Estado("pausada"); } // el corte también puede llegar como un fallo de red o de disco
+                    else { r.Log("ERROR " + ex); sinRed = ex is SinRed; Estado("error", "error", Explicar(ex)); }
+                }
                 finally { ocupado = false; revisado = DateTime.UtcNow; }
                 if (recargar && !jugando && !abriendo) { recargar = false; if (InterfazNueva != null) InterfazNueva(); }
             });
@@ -190,14 +202,52 @@ namespace Rincon
         public event Action InterfazNueva;
         volatile bool recargar; DateTime revisado = DateTime.UtcNow;
 
-        static string Explicar(Exception ex)
+        public static string Explicar(Exception ex)
         {
             if (ex is Explicado) return ex.Message;
             if (ex is WebException) return "Se cortó la conexión. Lo que ya bajó se conserva.";
+            if (ex is UnauthorizedAccessException) return "Windows no deja cambiar ese archivo. Puede estar en solo lectura o frenarlo el antivirus.";
             if (ex is IOException) return "Windows no dejó escribir un archivo. Revisa el espacio libre.";
-            return "Algo falló. Mira el registro en Ajustes.";
+            return "Algo falló. Copia el resumen y pide ayuda en Discord.";
         }
         class Explicado : Exception { public Explicado(string m) : base(m) { } }
+        /// <summary>Falló por no haber red: se vuelve a probar sin que nadie toque nada.</summary>
+        class SinRed : Explicado { public SinRed(string m) : base(m) { } }
+        class Cancelado : Exception { }
+
+        // ---------------------------------------------------------------- cancelar y volver a probar
+        volatile bool cancelar, pausada, sinRed; Process sync; int probando;
+        public void Cancelar()
+        {
+            cancelar = true; Process p = sync; if (p == null) return;
+            try { using (Process k = Process.Start(new ProcessStartInfo("taskkill", "/t /f /pid " + p.Id) { UseShellExecute = false, CreateNoWindow = true })) k.WaitForExit(5000); } catch (Exception ex) { r.Log("cancelar: " + ex.Message); }
+        }
+
+        /// <summary>Sin red, pregunta cada poco en silencio y solo revisa cuando ya se llega: así el botón Jugar no parpadea.</summary>
+        void ProbarRed()
+        {
+            if (!sinRed || ocupado || Interlocked.Exchange(ref probando, 1) == 1) return;
+            Task.Run(() =>
+            {
+                try { Bajar(RamaPack(Perfil ?? "esencial") + "/pack.toml", 6000); if (sinRed) { r.Log("volvió la conexión"); Revisar(false); } }
+                catch (Exception) { Thread.Sleep(20000); }
+                finally { probando = 0; }
+            });
+        }
+
+        /// <summary>Distingue estar sin internet de que algo (VPN, antivirus, el propio GitHub) no deje llegar a los archivos.</summary>
+        static bool HayInternet()
+        {
+            try { return Texto(Bajar("http://www.msftconnecttest.com/connecttest.txt", 5000)) == "Microsoft Connect Test"; } catch (Exception) { return false; }
+        }
+        const string SinGitHub = "Hay internet, pero no se llega a los archivos del Rincón. Si usas VPN, apágala.";
+
+        void HayEspacio()
+        {
+            long libre; try { libre = new DriveInfo(Path.GetPathRoot(r.Raiz)).AvailableFreeSpace >> 20; } catch (Exception) { return; }
+            long pide = File.Exists(r.Dato("aplicado.txt")) ? 500 : 2500;
+            if (libre < pide) throw new Explicado("Quedan " + libre + " MB libres en el disco y hacen falta " + (pide < 1000 ? pide + " MB" : "2,5 GB") + ". Libera espacio y reintenta.");
+        }
 
         void HacerRevision(bool forzar)
         {
@@ -207,7 +257,7 @@ namespace Rincon
             {
                 var l = json.Deserialize<Dictionary<string, object>>(Texto(Bajar(RamaLauncher + "launcher.json")));
                 object o;
-                if (l.TryGetValue("servidor", out o)) servidor = (string)o;
+                if (l.TryGetValue("servidor", out o)) { servidor = (string)o; Rutas.Escribir(r.Dato("servidor.txt"), servidor); }
                 if (l.TryGetValue("repartidos", out o)) { repartidos = ((System.Collections.IEnumerable)o).Cast<string>().ToArray(); Rutas.Escribir(r.Dato("repartidos.txt"), string.Join("\n", repartidos)); }
                 if (l.TryGetValue("novedades", out o)) enviar(M("novedades", o));
                 if (l.TryGetValue("app", out o) && ActualizarApp((Dictionary<string, object>)o)) { if (Reiniciar != null) Reiniciar(); return; }
@@ -226,8 +276,8 @@ namespace Rincon
             catch (WebException ex)
             {
                 r.Log("pack.toml: " + ex.Message);
-                if (Directory.Exists(r.Mc("mods")) && File.Exists(r.Dato("aplicado.txt"))) { Estado("sinred"); return; }
-                throw new Explicado("Hace falta internet para la primera instalación.");
+                if (Directory.Exists(r.Mc("mods")) && File.Exists(r.Dato("aplicado.txt"))) { sinRed = true; Estado("sinred", "error", HayInternet() ? SinGitHub : null); return; }
+                throw new SinRed(HayInternet() ? SinGitHub : "Hace falta internet para la primera instalación. Sigo probando.");
             }
             try { logica = Sha(Bajar(Repo + "logica/logica.json")); } catch (WebException) { }
 
@@ -235,18 +285,39 @@ namespace Rincon
             string clave = Canal + "|" + perfil + "|" + Sha(Encoding.UTF8.GetBytes(pack)) + "|" + logica;
             enviar(M("minecraft", mc, "fecha", Valor(pack, "version")));
             bool falta = forzar || Rutas.Leer(r.Dato("aplicado.txt")) != clave || !File.Exists(r.Mc("packwiz.json")) || !Directory.Exists(r.Mc("mods")) || File.Exists(r.Mc("erdm-reset-config.flag")) || suyos.HayApartados;
+            if (!JuegoAbierto())
+            {
+                // Sin los archivos rotos, packwiz los vuelve a bajar
+                List<string> malos = Salud.Danados(r.Minecraft, suyos.Manifiesto(), reparar); reparar = false;
+                if (malos.Count > 0)
+                {
+                    r.Log("mods que faltan o están dañados: " + string.Join(", ", malos.Select(Path.GetFileName))); reparados = malos.Count; falta = true;
+                    if (!Mios("prismlauncher").Any()) foreach (string f in malos) if (File.Exists(f)) File.Delete(f);
+                }
+            }
             if (falta)
             {
                 if (JuegoAbierto()) { jugando = true; Estado("jugando"); return; }
                 if (Mios("prismlauncher").Any()) throw new Explicado("Cierra la ventana de Prism para poder actualizar.");
                 Estado("actualizando", "progreso", 0, "hechos", 0, "total", 0, "archivo", "Preparando");
+                HayEspacio();
                 AsegurarJava();
                 AplicarVersiones(mc, fabric);
                 // La lógica del pack borra mods/ al cambiar de Esencial a Gráficos Sofisticados (o al revés)
                 if (Rutas.Leer(r.Mc("erdm-pack-aplicado.txt")) != perfil) suyos.Apartar();
                 try { Sincronizar(perfil); } finally { suyos.Devolver(); }
                 Rutas.Escribir(r.Dato("aplicado.txt"), clave);
+                List<string> siguen = Salud.Danados(r.Minecraft, suyos.Manifiesto(), false);
+                if (siguen.Count > 0)
+                {
+                    r.Log("siguen faltando: " + string.Join(", ", siguen.Select(Path.GetFileName)));
+                    // No se le impide jugar: puede que el mod no haga falta para abrir
+                    enviar(M("caida", M("titulo", "Algo está borrando mods", "texto", "Se volvió a bajar " + Path.GetFileName(siguen[0]) + (siguen.Count > 1 ? " y " + (siguen.Count - 1) + " más" : "") + ", pero desapareció. Suele ser el antivirus: mira su historial. Minecraft podría no abrir.", "ayuda", "")));
+                }
+                else if (reparados > 0) Aviso("Juego reparado", reparados == 1 ? "Se volvió a bajar 1 mod." : "Se volvieron a bajar " + reparados + " mods.", "success");
+                else if (avisarSano) Aviso("Todo en orden", "No encontramos mods dañados.", "success");
             }
+            reparados = 0; avisarSano = false;
             if (!JuegoAbierto())
             {
                 List<string> avisos = suyos.Revisar(mc, BuscarMod);
@@ -255,6 +326,7 @@ namespace Rincon
             Estado("listo", "progreso", 1);
         }
 
+        bool reparar, avisarSano; int reparados;
         /// <summary>Busca en Modrinth la versión de un mod del jugador para otro Minecraft, a partir de la huella de su archivo.</summary>
         KeyValuePair<string, byte[]>? BuscarMod(string sha512, string mc)
         {
@@ -285,7 +357,7 @@ namespace Rincon
             Directory.CreateDirectory(dir);
             string zip = r.Dato("java.zip"), tmp = r.Dato("java-tmp");
             enviar(M("archivo", "Bajando Java, solo esta vez"));
-            BajarArchivo(Java, zip, p => enviar(M("progreso", p * .25)));
+            BajarArchivo(Java, zip, p => { if (cancelar) throw new Cancelado(); enviar(M("progreso", p * .25)); });
             if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
             ZipFile.ExtractToDirectory(zip, tmp);
             Directory.Move(Directory.GetDirectories(tmp)[0], Path.Combine(dir, "jre-25"));
@@ -324,6 +396,9 @@ namespace Rincon
         void Sincronizar(string perfil)
         {
             ParcharBat();
+            // Si el launcher se cerró de golpe, su descarga pudo quedar andando: dos a la vez se pisan
+            foreach (Process viejo in Mios("java")) using (viejo) try { viejo.Kill(); viejo.WaitForExit(5000); r.Log("había otra descarga a medias, se corta"); } catch (Exception) { }
+            if (cancelar) throw new Cancelado();
             var p = new Process
             {
                 StartInfo = new ProcessStartInfo("cmd.exe", "/s /c \"\"" + r.Mc("packwiz-sync.bat") + "\"\"")
@@ -332,7 +407,7 @@ namespace Rincon
             Entorno(p.StartInfo, false);
             // Sin ventana de Java: packwiz cuenta su avance por consola como "(3/166) Downloaded X"
             p.StartInfo.EnvironmentVariables["JAVA_TOOL_OPTIONS"] = "-Djava.awt.headless=true -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8";
-            string fallo = null; double baseP = .02; DateTime ultima = DateTime.UtcNow;
+            string fallo = null; double baseP = .02; DateTime ultima = DateTime.UtcNow; var reloj = Stopwatch.StartNew();
             DataReceivedEventHandler leer = (s, e) =>
             {
                 if (string.IsNullOrWhiteSpace(e.Data)) return;
@@ -341,19 +416,21 @@ namespace Rincon
                 Match m = Regex.Match(e.Data, @"^\((\d+)/(\d+)\) (.*)$"); if (!m.Success) return;
                 int n = int.Parse(m.Groups[1].Value), t = int.Parse(m.Groups[2].Value);
                 Match f = Regex.Match(m.Groups[3].Value, "^Failed to download (.+?):"); if (f.Success && fallo == null) fallo = f.Groups[1].Value;
-                if (t > 1) enviar(M("hechos", n, "total", t, "progreso", baseP + (1 - baseP) * n / t));
+                double s1 = reloj.Elapsed.TotalSeconds;
+                if (t > 1) enviar(M("hechos", n, "total", t, "progreso", baseP + (1 - baseP) * n / t, "queda", n >= 8 && s1 > 4 ? (int)(s1 * (t - n) / n) : -1));
             };
             p.OutputDataReceived += leer; p.ErrorDataReceived += leer;
-            p.Start(); p.BeginOutputReadLine(); p.BeginErrorReadLine();
+            p.Start(); sync = p; if (cancelar) Cancelar(); p.BeginOutputReadLine(); p.BeginErrorReadLine();
             // Sin noticias durante 10 minutos = colgado
             while (!p.WaitForExit(5000))
                 if (DateTime.UtcNow - ultima > TimeSpan.FromMinutes(10))
                 {
-                    r.Log("sincronización colgada, se corta");
+                    sync = null; r.Log("sincronización colgada, se corta");
                     using (Process k = Process.Start(new ProcessStartInfo("taskkill", "/t /f /pid " + p.Id) { UseShellExecute = false, CreateNoWindow = true })) k.WaitForExit(10000);
                     throw new Explicado("La descarga se quedó sin respuesta. Lo que ya bajó se conserva.");
                 }
-            p.WaitForExit(); int codigo = p.ExitCode; p.Dispose();
+            p.WaitForExit(); int codigo = p.ExitCode; sync = null; p.Dispose();
+            if (cancelar) throw new Cancelado();
             if (codigo != 0) throw new Explicado(fallo != null ? "Se cortó la descarga de " + fallo + ". Lo que ya bajó se conserva." : "No se pudo bajar el pack. Revisa tu internet.");
         }
 
@@ -376,7 +453,7 @@ namespace Rincon
         }
 
         // ---------------------------------------------------------------- jugar
-        public void Jugar()
+        public void Jugar(bool alServer)
         {
             string cuenta = null;
             try
@@ -391,12 +468,13 @@ namespace Rincon
             {
                 try
                 {
+                    if (Memoria > MemoriaMax() && !Mios("prismlauncher").Any()) { r.Log("memoria: " + Memoria + " GB no caben, queda en " + MemoriaMax()); PonerMemoria(MemoriaMax()); }
                     ParcharBat();
                     string mas = cuenta != null && Regex.IsMatch(cuenta, "^\\w+$") ? " --profile " + cuenta : "";
-                    if (EntrarDirecto && Regex.IsMatch(servidor, @"^[\w.-]+(:\d+)?$")) mas += " --server " + servidor;
+                    if (alServer && EntrarDirecto && Regex.IsMatch(servidor, @"^[\w.-]+(:\d+)?$")) mas += " --server " + servidor;
                     var i = new ProcessStartInfo(r.Prism, "--launch \"" + Rutas.Instancia + "\"" + mas) { WorkingDirectory = r.Raiz, UseShellExecute = false };
                     Entorno(i, true);
-                    Process.Start(i); abiertoEn = DateTime.UtcNow;
+                    Process.Start(i); abiertoEn = DateTime.UtcNow; lento = false;
                     Estado("abriendo");
                 }
                 catch (Exception ex) { abriendo = false; r.Log("ERROR " + ex); Estado("error", "error", "No se pudo abrir Prism. Vuelve a instalar el launcher."); }
@@ -421,21 +499,76 @@ namespace Rincon
             try
             {
                 bool abierto = JuegoAbierto();
+                if (abierto && juego == null) try { juego = Mios("javaw").FirstOrDefault(); if (juego != null) { IntPtr h = juego.Handle; juegoDesde = juego.StartTime.ToUniversalTime().AddSeconds(-2); } } catch (Exception ex) { r.Log("juego: " + ex.Message); }
                 if (abierto != jugando && !(ocupado && !jugando))
                 {
                     jugando = abierto; abriendo = false;
                     if (abierto) Estado("jugando");
                     if (JuegoCambio != null) JuegoCambio(abierto);
-                    if (!abierto) Revisar(false);
+                    if (!abierto) { Cerrado(); Revisar(false); }
                 }
                 else if (abriendo && DateTime.UtcNow - abiertoEn > TimeSpan.FromSeconds(12) && !Mios("prismlauncher").Any())
                 { abriendo = false; Estado("listo", "progreso", 1); }
-                if (Cuentas.Cambio != cuentasVistas) { SkinEnEspera(); EnviarCuentas(); }
+                else if (abriendo && !lento && DateTime.UtcNow - abiertoEn > TimeSpan.FromSeconds(90)) { lento = true; Estado("abriendo", "lento", true); }
+                if (Cuentas.Cambio != cuentasVistas) { SkinEnEspera(); EnviarCuentas(); CuentaNueva(); }
+                ProbarRed();
                 if (vueltas++ % 12 == 0 && !jugando) Ping();
                 // Con la ventana abierta mucho rato también se entera de lo nuevo
-                if (!jugando && !abriendo && !ocupado && DateTime.UtcNow - revisado > TimeSpan.FromMinutes(30)) Revisar(false);
+                if (!jugando && !abriendo && !ocupado && !pausada && !sinRed && DateTime.UtcNow - revisado > TimeSpan.FromMinutes(30)) Revisar(false);
             }
             catch (Exception ex) { r.Log("vigía: " + ex.Message); }
+        }
+
+        // ---------------------------------------------------------------- cómo terminó el juego
+        Process juego; DateTime juegoDesde; bool lento; Salud.Caida caida;
+        public event Action<string> Copiar;
+        void Cerrado()
+        {
+            int? codigo = null; Process p = juego; juego = null;
+            if (p == null) return;
+            try { if (p.WaitForExit(3000)) codigo = p.ExitCode; } catch (Exception ex) { r.Log("juego: " + ex.Message); } finally { p.Dispose(); }
+            caida = Salud.PorQue(r.Minecraft, juegoDesde, codigo);
+            r.Log("Minecraft se cerró, código " + (codigo.HasValue ? codigo.Value.ToString() : "?") + (caida == null ? "" : ": " + caida.Texto));
+            if (caida != null) enviar(M("caida", M("titulo", caida.Titulo, "texto", caida.Texto, "ayuda", caida.Ayuda)));
+        }
+
+        /// <summary>Al portapapeles, listo para pegar en Discord.</summary>
+        void CopiarResumen()
+        {
+            var d = new List<string>();
+            Action<string, Func<string>> dato = (k, f) => { string v; try { v = f(); } catch (Exception) { v = "?"; } d.Add(k + ": " + v); };
+            dato("Launcher", () => Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + (Canal == "pruebas" ? " (pruebas)" : "") + ", " + (Perfil ?? "sin elegir versión"));
+            dato("Estado", () => UltimoEstado);
+            dato("Windows", () => { using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion")) return (string)k.GetValue("ProductName") + " " + k.GetValue("CurrentBuild"); });
+            dato("Memoria", () => Memoria + " GB para Minecraft de " + Ram() + " GB");
+            dato("Video", () => { using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}")) return string.Join(" + ", k.GetSubKeyNames().Where(n => Regex.IsMatch(n, @"^\d{4}$")).Select(n => { using (var s = k.OpenSubKey(n)) return s.GetValue("DriverDesc") as string; }).Where(x => x != null).Distinct().Take(3)); });
+            dato("Disco libre", () => (new DriveInfo(Path.GetPathRoot(r.Raiz)).AvailableFreeSpace >> 30) + " GB");
+            dato("Mods propios", () => { var l = Mods.Lista().Where(x => (bool)x["tuyo"] && (bool)x["activo"]).Select(x => (string)x["nombre"]).ToList(); return l.Count == 0 ? "ninguno" : string.Join(", ", l.Take(8)) + (l.Count > 8 ? " y " + (l.Count - 8) + " más" : ""); });
+            string casa = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), yo = Environment.UserName;
+            string t = Salud.Resumen(d.Select(x => Salud.Limpio(x, casa, yo)), caida == null ? "" : Salud.Limpio(caida.Texto + "\n" + caida.Detalle, casa, yo), Salud.Limpio(Salud.UltimasLineas(r.Dato("rincon.log"), 25), casa, yo));
+            if (Copiar != null) Copiar(t);
+        }
+
+        // ---------------------------------------------------------------- cuenta nueva
+        HashSet<string> cuentasAntes;
+        /// <summary>Prism acaba de guardar una cuenta que no estaba: se cierra Prism y se vuelve al launcher.</summary>
+        void CuentaNueva()
+        {
+            if (cuentasAntes == null) return;
+            var c = Cuentas.Lista().FirstOrDefault(x => !cuentasAntes.Contains((string)x["id"])); if (c == null) return;
+            cuentasAntes = null; r.Log("cuenta nueva");
+            foreach (Process p in Mios("prismlauncher")) using (p) try { p.CloseMainWindow(); } catch (Exception) { }
+            enviar(M("cuentaNueva", c["nombre"])); if (AlFrente != null) AlFrente();
+        }
+        public event Action AlFrente;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr v);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ShowWindow(IntPtr v, int como);
+        void VerPrism()
+        {
+            foreach (Process p in Mios("prismlauncher")) using (p)
+                if (p.MainWindowHandle != IntPtr.Zero) { ShowWindow(p.MainWindowHandle, 9); SetForegroundWindow(p.MainWindowHandle); return; }
+            Aviso("No hay ventanas de Prism", "Espera un poco más, o cierra Prism desde el Administrador de tareas.", "info");
         }
 
         void Ping()
@@ -465,7 +598,7 @@ namespace Rincon
 
         public void Cuenta(string que, string id)
         {
-            if (que == "agregar") { Accion("cuenta"); return; }
+            if (que == "agregar") { try { cuentasAntes = new HashSet<string>(Cuentas.Lista().Select(x => (string)x["id"])); } catch (Exception) { cuentasAntes = new HashSet<string>(); } Accion("cuenta"); return; }
             if (Libre()) { if (que == "elegir") Cuentas.Elegir(id); else if (que == "quitar") Cuentas.Quitar(id); }
             EnviarCuentas();
         }
@@ -566,11 +699,11 @@ namespace Rincon
                 Match m = Regex.Match(Rutas.Leer(Cfg), @"(?m)^MaxMemAlloc=(\d+)"); return m.Success ? Math.Max(2, int.Parse(m.Groups[1].Value) / 1024) : 4;
             }
         }
-        static int MemoriaMax()
-        {
-            ulong b = new Microsoft.VisualBasic.Devices.ComputerInfo().TotalPhysicalMemory;
-            return Math.Max(4, Math.Min(24, (int)Math.Round(b / 1073741824.0) - 3));
-        }
+        static int Ram() { return (int)Math.Round(new Microsoft.VisualBasic.Devices.ComputerInfo().TotalPhysicalMemory / 1073741824.0); }
+        // Windows y lo demás necesitan su parte: 3 GB, o 1 en las PC más justas
+        public static int MemoriaMax(int ram) { return Math.Max(Math.Min(3, Math.Max(2, ram - 1)), Math.Min(24, ram - 3)); }
+        public static int MemoriaIdeal(int ram) { return ram <= 4 ? 2 : ram <= 6 ? 3 : ram <= 10 ? 4 : 6; }
+        static int MemoriaMax() { return MemoriaMax(Ram()); }
         public bool CerrarAlJugar { get { return File.Exists(r.Dato("cerrar.txt")); } }
 
         public void Ajuste(string clave, object valor)
@@ -578,7 +711,11 @@ namespace Rincon
             if (clave == "cerrar") { if (Equals(valor, true)) Rutas.Escribir(r.Dato("cerrar.txt"), "1"); else File.Delete(r.Dato("cerrar.txt")); return; }
             if (clave != "memoria") return;
             if (Mios("prismlauncher").Any()) { Aviso("No se guardó", "Cierra Prism y muévela otra vez.", "danger"); return; }
-            int gb = Math.Max(2, Math.Min(MemoriaMax(), Convert.ToInt32(valor)));
+            PonerMemoria(Math.Max(2, Math.Min(MemoriaMax(), Convert.ToInt32(valor))));
+        }
+        void PonerMemoria(int gb)
+        {
+            if (!File.Exists(Cfg)) throw new Explicado("Falta una pieza del juego. Vuelve a instalar el launcher.");
             string t = File.ReadAllText(Cfg);
             t = PonerCfg(PonerCfg(t, "MaxMemAlloc", (gb * 1024).ToString()), "OverrideMemory", "true");
             Rutas.Escribir(Cfg, t);
@@ -599,6 +736,14 @@ namespace Rincon
             else if (a == "registro") Process.Start("notepad.exe", "\"" + r.Dato("rincon.log") + "\"");
             else if (a == "capturas") { Directory.CreateDirectory(r.Mc("screenshots")); Process.Start("explorer.exe", "\"" + r.Mc("screenshots") + "\""); }
             else if (a == "respaldo") Task.Run(() => Respaldar());
+            else if (a == "resumen") Task.Run(() => { try { CopiarResumen(); } catch (Exception ex) { r.Log("resumen: " + ex); Aviso("No se copió", Explicar(ex), "danger"); } });
+            else if (a == "cancelar") Task.Run(() => Cancelar());
+            else if (a == "prism") VerPrism();
+            else if (a == "reparar")
+            {
+                if (JuegoAbierto()) { Aviso("No se reparó", "Cierra Minecraft y vuelve a intentarlo.", "danger"); return; }
+                reparar = avisarSano = true; Revisar(true);
+            }
             else if (a == "reponer") { File.WriteAllText(r.Mc("erdm-reset-config.flag"), ""); Revisar(true); }
         }
 

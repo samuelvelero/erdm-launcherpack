@@ -44,7 +44,7 @@ namespace Rincon
         }
 
         // ---------------------------------------------------------------- de quién es cada archivo
-        Dictionary<string, object> Manifiesto()
+        internal Dictionary<string, object> Manifiesto()
         {
             string f = Path.Combine(mc, "packwiz.json");
             if (!File.Exists(f)) return new Dictionary<string, object>();
@@ -55,7 +55,7 @@ namespace Rincon
             catch (Exception ex) { log("packwiz.json: " + ex.Message); return new Dictionary<string, object>(); }
         }
 
-        static string Lugar(KeyValuePair<string, object> e)
+        internal static string Lugar(KeyValuePair<string, object> e)
         {
             object l; return ((Dictionary<string, object>)e.Value).TryGetValue("cachedLocation", out l) && l is string ? (string)l : e.Key;
         }

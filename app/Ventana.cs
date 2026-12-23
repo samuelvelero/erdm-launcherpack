@@ -65,7 +65,15 @@ namespace Rincon
                     catch (Exception ex) { rutas.Log("no se pudo volver al launcher anterior: " + ex); }
                 Close();
             });
-            motor.InterfazNueva += () => EnHilo(() =>
+            motor.AlFrente += () => EnHilo(Asomar);
+            motor.Copiar += t => EnHilo(() =>
+            {
+                try { Clipboard.SetDataObject(t, true, 8, 120); Enviar(new Dictionary<string, object> { { "copiado", true } }); }
+                catch (Exception ex) { rutas.Log("portapapeles: " + ex.Message); Enviar(new Dictionary<string, object> { { "copiado", false }, { "resumen", t } }); }
+            });
+            // La interfaz pide recargarse cuando no tiene ninguna ventana abierta: así no se pierde lo que el jugador está haciendo
+            motor.InterfazNueva += () => Enviar(new Dictionary<string, object> { { "recargar", true } });
+            recargar = () => EnHilo(() =>
             {
                 if (saliendo) return;
                 web.CoreWebView2.SetVirtualHostNameToFolderMapping(Host, motor.CarpetaInterfaz(), CoreWebView2HostResourceAccessKind.Deny);
@@ -105,11 +113,20 @@ namespace Rincon
             c.Settings.AreBrowserAcceleratorKeysEnabled = false;
             c.Settings.IsNonClientRegionSupportEnabled = true;
             c.Settings.AreDevToolsEnabled = motor.Canal == "pruebas";
+            AjustarZoom(); ClientSizeChanged += (s, e) => AjustarZoom();
             c.NewWindowRequested += (s, e) => e.Handled = true;
             c.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith("https://" + Host + "/")) e.Cancel = true; };
-            c.WebMessageReceived += (s, e) => { if (e.Source.StartsWith("https://" + Host + "/")) Recibir(e.WebMessageAsJson); };
+            c.WebMessageReceived += (s, e) => { if (e.Source.StartsWith("https://" + Host + "/")) try { Recibir(e.WebMessageAsJson); } catch (Exception ex) { rutas.Log("orden: " + ex); motor.Aviso("No se pudo", Motor.Explicar(ex), "danger"); } };
             c.SetVirtualHostNameToFolderMapping(Host, motor.CarpetaInterfaz(), CoreWebView2HostResourceAccessKind.Deny);
             c.Navigate("https://" + Host + "/index.html");
+        }
+
+        /// <summary>En pantallas pequeñas o con mucha escala de Windows, la interfaz se encoge para caber entera.</summary>
+        void AjustarZoom()
+        {
+            if (saliendo || WindowState == FormWindowState.Minimized || ClientSize.Width == 0) return;
+            double escala = DeviceDpi / 96.0, z = Math.Min(1, Math.Min(ClientSize.Width / escala / 940, ClientSize.Height / escala / 580));
+            if (Math.Abs(web.ZoomFactor - z) > .005) web.ZoomFactor = Math.Max(.5, z);
         }
 
         async Task AsegurarWebView2()
@@ -127,7 +144,7 @@ namespace Rincon
             EnHilo(() => { if (!saliendo && web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(t); });
         }
 
-        bool saliendo;
+        bool saliendo; readonly Action recargar;
         const string Arranco = "Local\\RinconArranco";
         /// <summary>Recién actualizado, con el launcher anterior esperando a ver si este arranca.</summary>
         public static bool Vigilado { get { EventWaitHandle e; if (!EventWaitHandle.TryOpenExisting(Arranco, out e)) return false; using (e) return !e.WaitOne(0); } }
@@ -143,8 +160,9 @@ namespace Rincon
             {
                 case "ventana": if ((v as string) == "cerrar") Close(); else WindowState = FormWindowState.Minimized; break;
                 case "listo": AvisarQueArranco(); motor.InterfazLista(); break;
-                case "jugar": motor.Jugar(); break;
-                case "reintentar": motor.Revisar(true); break;
+                case "jugar": motor.Jugar(!Equals(v, "sin-server")); break;
+                case "recargar": recargar(); break;
+                case "reintentar": motor.Revisar(!Equals(v, "suave")); break;
                 case "version": motor.CambiarVersion(v as string); break;
                 case "ajuste": motor.Ajuste(m["clave"] as string, v); break;
                 case "ajustes": motor.EnviarJuego(); break;
