@@ -109,6 +109,13 @@ namespace Rincon
             return dir;
         }
 
+        /// <summary>Este .exe es más nuevo que lo anunciado (recién instalado): su interfaz propia es la buena, no la publicada.</summary>
+        static bool Adelantado(Dictionary<string, object> l)
+        {
+            object a; Version v, mia = Assembly.GetExecutingAssembly().GetName().Version;
+            return l.TryGetValue("app", out a) && Version.TryParse(((Dictionary<string, object>)a)["version"] as string, out v) && v < new Version(mia.Major, mia.Minor, mia.Build);
+        }
+
         /// <summary>Devuelve true si hay interfaz nueva que mostrar.</summary>
         bool ActualizarInterfaz(Dictionary<string, object> ui)
         {
@@ -176,11 +183,14 @@ namespace Rincon
         // ---------------------------------------------------------------- arranque y revisión
         public void InterfazLista()
         {
-            enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "memoriaIdeal", MemoriaIdeal(Ram()), "cerrar", CerrarAlJugar)));
+            EnviarAjustes();
             EnviarCuentas();
             vueltas = 0; vigia.Change(0, 2500);
-            Revisar(false);
+            // Tras recargarse con una interfaz nueva, lo que el jugador pausó sigue en pausa
+            if (pausada) { if (novedades != null) enviar(M("novedades", novedades)); Estado("pausada"); } else Revisar(false);
         }
+        object novedades;
+        void EnviarAjustes() { enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "memoriaIdeal", MemoriaIdeal(Ram()), "cerrar", CerrarAlJugar))); }
 
         public void Revisar(bool forzar)
         {
@@ -259,9 +269,9 @@ namespace Rincon
                 object o;
                 if (l.TryGetValue("servidor", out o)) { servidor = (string)o; Rutas.Escribir(r.Dato("servidor.txt"), servidor); }
                 if (l.TryGetValue("repartidos", out o)) { repartidos = ((System.Collections.IEnumerable)o).Cast<string>().ToArray(); Rutas.Escribir(r.Dato("repartidos.txt"), string.Join("\n", repartidos)); }
-                if (l.TryGetValue("novedades", out o)) enviar(M("novedades", o));
+                if (l.TryGetValue("novedades", out o)) enviar(M("novedades", novedades = o));
                 if (l.TryGetValue("app", out o) && ActualizarApp((Dictionary<string, object>)o)) { if (Reiniciar != null) Reiniciar(); return; }
-                if (l.TryGetValue("ui", out o)) recargar = ActualizarInterfaz((Dictionary<string, object>)o);
+                if (l.TryGetValue("ui", out o) && !Adelantado(l)) recargar = ActualizarInterfaz((Dictionary<string, object>)o);
             }
             catch (Exception ex) { r.Log("launcher.json: " + ex.Message); }
 
@@ -462,7 +472,14 @@ namespace Rincon
                 if (activa == null) { EnviarCuentas(); enviar(M("pedirCuenta", true)); return; }
                 cuenta = (string)activa["nombre"];
             }
-            catch (Exception ex) { r.Log("cuentas: " + ex.Message); } // que decida Prism
+            catch (IOException ex) { r.Log("cuentas: " + ex.Message); } // en uso: que decida Prism
+            catch (Exception ex)
+            {
+                // El archivo de cuentas está roto. Se aparta (no se borra) para que Prism empiece uno limpio
+                r.Log("cuentas dañadas: " + ex.GetType().Name);
+                if (!Mios("prismlauncher").Any()) try { string f = Path.Combine(r.Raiz, "accounts.json"), g = f + ".danado"; if (File.Exists(g)) File.Delete(g); File.Move(f, g); } catch (Exception e) { r.Log("cuentas: " + e.Message); }
+                EnviarCuentas(); enviar(M("caida", M("titulo", "Entra otra vez con tu cuenta", "texto", "El archivo que guardaba tu cuenta se dañó. Tus mundos y tu progreso en el server siguen igual.", "ayuda", "cuenta"))); return;
+            }
             lock (candado) { if (ocupado || jugando || abriendo) return; abriendo = true; }
             Task.Run(() =>
             {
@@ -710,8 +727,9 @@ namespace Rincon
         {
             if (clave == "cerrar") { if (Equals(valor, true)) Rutas.Escribir(r.Dato("cerrar.txt"), "1"); else File.Delete(r.Dato("cerrar.txt")); return; }
             if (clave != "memoria") return;
-            if (Mios("prismlauncher").Any()) { Aviso("No se guardó", "Cierra Prism y muévela otra vez.", "danger"); return; }
-            PonerMemoria(Math.Max(2, Math.Min(MemoriaMax(), Convert.ToInt32(valor))));
+            if (Mios("prismlauncher").Any()) { Aviso("No se guardó", "Cierra Prism y muévela otra vez.", "danger"); EnviarAjustes(); EnviarJuego(); return; }
+            // Si no se pudo guardar, la barra vuelve a su sitio
+            try { PonerMemoria(Math.Max(2, Math.Min(MemoriaMax(), Convert.ToInt32(valor)))); } catch (Exception) { EnviarAjustes(); EnviarJuego(); throw; }
         }
         void PonerMemoria(int gb)
         {

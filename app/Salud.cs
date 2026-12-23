@@ -121,8 +121,9 @@ namespace Rincon
             t = Regex.Replace(t, @"(?i)(\w*token|session(?:\s?id)?|bearer|authorization)(""?(?:\s+is)?\s*[:=]?\s*""?)[\w.+/=:-]{8,}", "$1$2[llave]");
             t = Regex.Replace(t, @"[\w.+-]+@[\w-]+\.[\w.-]+", "[correo]");
             t = Regex.Replace(t, @"\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b", "[dirección]");
+            t = Regex.Replace(t, @"(?i)(?<![\w:])([0-9a-f]{1,4}(:[0-9a-f]{0,4}){3,7}|[0-9a-f]{1,4}::[0-9a-f]{1,4}|::1)(?![\w:])", "[dirección]");
             if (!string.IsNullOrEmpty(carpetaPersonal)) t = Regex.Replace(t, Regex.Escape(carpetaPersonal), "~", RegexOptions.IgnoreCase);
-            if (!string.IsNullOrEmpty(usuario) && usuario.Length > 2) t = Regex.Replace(t, @"(?<=[\\/])" + Regex.Escape(usuario) + @"(?=[\\/])", "[usuario]", RegexOptions.IgnoreCase);
+            if (!string.IsNullOrEmpty(usuario) && usuario.Length > 2) t = Regex.Replace(t, @"(?<!\w)" + Regex.Escape(usuario) + @"(?!\w)", "[usuario]", RegexOptions.IgnoreCase);
             return t;
         }
 

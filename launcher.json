@@ -8,7 +8,7 @@
   ],
   "servidor": "185.83.153.50:25597",
   "ui": {
-    "version": 7,
+    "version": 8,
     "archivos": {
       "avatar.js": "0783bbd9346fb5d8127fe243befc671ecbff373eda10341eaa215591c07a7a7c",
       "index.html": "1fefb192fadea8fcba9b95b77f1382d6bb6681975f2019d4b7a6e0106bf78b3d",
@@ -16,8 +16,8 @@
       "jersey10.woff2": "a606eb9b440abe7386c0e8aa2c081fb40d4a241758e2b0e49fdd963741ac4590",
       "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
       "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
-      "launcher.css": "a9b7c41bad1a6c322e8a72c791342471c9e843721dbc0e800ef733d6403f5bcf",
-      "launcher.js": "6d3cc1768730fdc59d80ede5e7e2622e2831436126ad8d141116b5c5937f3218",
+      "launcher.css": "cee0578d699e41f028e52546ef77b31cbf57c872e0a7e98093791f174350c250",
+      "launcher.js": "3574d5e019d3b23516ee106dd6cc61b69b3c8316dce7359aedda4b5d54f53447",
       "logo.png": "55931dbd7525d647fd07a99eb9aabd860946793128a7cc5b19e19e21b7e6c114"
     }
   },
@@ -194,8 +194,8 @@
     "zoomify-2.16.1+26.2.jar"
   ],
   "app": {
-    "version": "2.4.0",
-    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.4.0.exe",
-    "sha256": "f0a22453cdcf3997ed4f7fb63f87525d1f6b0433566bab6413c764f90331ce90"
+    "version": "2.4.1",
+    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.4.1.exe",
+    "sha256": "59af15f16793049446d9b37b2bae01af8c18e9ece8987c5155be6e09d911f6e6"
   }
 }

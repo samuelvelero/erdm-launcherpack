@@ -23,6 +23,7 @@ static int Main(){string mc="/tmp/x/mc";if(Directory.Exists(mc))Directory.Delete
  lim();File.WriteAllText(L,"org.spongepowered.asm.mixin.transformer.throwables.MixinApplyError: Mixin [a.json:B from mod zoomify] from phase");r=Salud.PorQue(mc,ya,1);Es("mixin: "+r.Texto,r.Texto.Contains("zoomify"));
  string s=Salud.Limpio("C:\\Users\\José Pérez\\AppData\\x accessToken: abcdef123456789 eyJhbGciOi.eyJzdWIiOi.sig-na ana@correo.com 10.0.0.5:25565 D:\\juegos\\jperez\\a session id is abcdefghijkl123","C:\\Users\\José Pérez","jperez");Console.WriteLine(s);
  Es("limpio",!s.Contains("José")&&!s.Contains("abcdef")&&!s.Contains("eyJ")&&!s.Contains("ana@")&&!s.Contains("10.0")&&!s.Contains("jperez")&&!s.Contains("abcdefghijkl123"));
+ var s6=Salud.Limpio("2026-12-23 18:20:31 desde 2800:200:e8f0:1a::5 y fe80::1 o ::1 con [0:0:0:0:0:0:0:1]; owner jperez, jperezoso; Foo::bar","C:\\Users\\jperez","jperez");Console.WriteLine(s6);Es("ipv6 y usuario suelto",s6.Contains("18:20:31")&&!s6.Contains("2800")&&!s6.Contains("fe80")&&!s6.Contains("0:0:0")&&!s6.Contains("jperez,")&&s6.Contains("jperezoso")&&s6.Contains("Foo::bar"));
  var res=Salud.Resumen(new[]{"Launcher: 2.4.0"},new string('e',4000),string.Join("\n",Enumerable.Range(0,300).Select(i=>"linea "+i+" ``` ")));Es("cabe en Discord "+res.Length,res.Length<=1905&&res.EndsWith("```")&&res.Contains("linea 299")&&System.Text.RegularExpressions.Regex.Matches(res,"```").Count==2);
  foreach(int g in new[]{2,4,6,8,16,32,64})Console.Write(g+"GB:"+Mem.Max(g)+"/"+Mem.Id(g)+"  ");Console.WriteLine();
  return mal;}}
