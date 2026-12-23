@@ -8,16 +8,16 @@
   ],
   "servidor": "185.83.153.50:25597",
   "ui": {
-    "version": 5,
+    "version": 6,
     "archivos": {
       "avatar.js": "0783bbd9346fb5d8127fe243befc671ecbff373eda10341eaa215591c07a7a7c",
-      "index.html": "f8976a734db6ab462eac570e07f67b7f7e4957607ac46bafc6b765352ef7f864",
-      "isla.js": "71376063bc43a89e369b5a21421dbd200d6a2bc762377f22b1a0ecc9c86d9ef7",
+      "index.html": "0954d6319c410a1e0f347c798614a6871f72450201136b46bd52d8a7a03934bb",
+      "isla.js": "5140fba53c676b3d731364ffcf0b6a1365ad8ba43340c7c81705d330eed76d70",
       "jersey10.woff2": "a606eb9b440abe7386c0e8aa2c081fb40d4a241758e2b0e49fdd963741ac4590",
-      "kit.css": "6194207fac1a363975db2e174f347a5bb18cca4543487b939dc209b5a784f9ed",
+      "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
       "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
-      "launcher.css": "99051bd86794c1b21c0e1a3585888e80ae4c53152f1882b3afa6424a12bfd998",
-      "launcher.js": "a14c43f8aa452fcd224d516258bccc96f4621d96772b5dbb68ff6563bb712511",
+      "launcher.css": "d73469ac1d655435bef826db075211e23ecb2d1e64495ce08656d3a252d45a45",
+      "launcher.js": "9e4dd2817fa089f20870788213afe98ae76ad127737c5d840a287e45b4b05320",
       "logo.png": "55931dbd7525d647fd07a99eb9aabd860946793128a7cc5b19e19e21b7e6c114"
     }
   },

@@ -136,11 +136,11 @@ function especial(c, v, x, y, t, noche) { // x,y = esquina del sprite de 16x16
   var i, j;
   switch (v.t) {
     case 'portal':
-      for (i = 0; i < 8; i++) for (j = 0; j < 8; j++) { var q = Math.sin((i + v.x * 8) * .8 + (j - v.z * 8) * .5 + t * .22) + Math.sin((j + v.z * 8) * .9 - t * .15); r(c, q > .8 ? '#d9a2ff' : q > -.3 ? '#9a45e0' : '#6a22b8', x + i, y + 5 + (i >> 1) + j, 1, 1); }
+      for (i = 0; i < 8; i++) for (j = 0; j < 8; j++) { var q = Math.sin((i + v.x * 8) * .8 + (j - v.z * 8) * .5 + t * .22) + Math.sin((j + v.z * 8) * .9 - t * .15); r(c, q > .8 ? '#c8fdff' : q > -.3 ? '#00e0ff' : '#0a4dff', x + i, y + 5 + (i >> 1) + j, 1, 1); }
       break;
     case 'fogata': r(c, '#5c3f23', x + 4, y + 10, 8, 2); r(c, '#472f1a', x + 5, y + 12, 6, 1); var f = t % 6 < 3 ? 1 : 0;
-      r(c, '#ef7b2e', x + 5, y + 5 + f, 6, 5 - f); r(c, '#ffc93d', x + 6, y + 3 + f, 3 + f, 6 - f); r(c, '#fff3b8', x + 7, y + 7, 2, 2); break;
-    case 'poste': r(c, '#523820', x + 7, y + 2, 2, 9); r(c, '#1e1e1f', x + 5, y - 4, 6, 6); r(c, noche ? '#ffe08a' : '#e8a94a', x + 6, y - 3, 4, 4); break;
+      r(c, '#0a6cff', x + 5, y + 5 + f, 6, 5 - f); r(c, '#00e0ff', x + 6, y + 3 + f, 3 + f, 6 - f); r(c, '#e6fcff', x + 7, y + 7, 2, 2); break;
+    case 'poste': r(c, '#523820', x + 7, y + 2, 2, 9); r(c, '#1e1e1f', x + 5, y - 4, 6, 6); r(c, noche ? '#8ff6ff' : '#00e0ff', x + 6, y - 3, 4, 4); break;
     case 'lampara': c.drawImage(bloque('heno', 0), x, y); r(c, noche ? '#fff1b0' : '#f7d774', x + 2, y + 8, 4, 4); r(c, noche ? '#ffd866' : '#dcb648', x + 10, y + 8, 4, 4); break;
     case 'trigo': for (i = 0; i < 4; i++) { r(c, '#8aa83a', x + 3 + i * 3, y + 7 + (i % 2) * 2, 1, 4); r(c, '#e5c13b', x + 2 + i * 3, y + 4 + (i % 2) * 2, 2, 4); } break;
     case 'hierba': r(c, '#5f9c38', x + 5, y + 8, 1, 4); r(c, '#6fb045', x + 7, y + 6, 1, 6); r(c, '#5f9c38', x + 9, y + 8, 1, 4); break;
@@ -193,7 +193,8 @@ function dibujar() {
     if (v.t === 'portal') return;
     var R = v.t === 'fogata' ? 34 : v.t === 'lampara' ? 30 : v.e === 'farol' ? 18 : 9, px = l[1] + 8, py = l[2] + (v.e === 'farol' ? 0 : 9);
     cx.globalCompositeOperation = 'lighter';
-    for (var q = 3; q; q--) { cx.fillStyle = 'rgba(255,150,50,.09)'; var rr = R * q / 3 | 0; var ry = Math.round(rr * .7); for (var yy = -ry; yy <= ry; yy++) { var w = Math.round(rr * 1.4 * Math.sqrt(1 - yy * yy / (ry * ry + 1))); cx.fillRect(px - w, py + yy, w * 2, 1); } }
+    // Fuego de almas en fogata y postes; las casas y el faro siguen cálidos
+    for (var q = 3; q; q--) { cx.fillStyle = v.t !== 'lampara' && !(v.e && v.e[0] === 'v') ? 'rgba(0,150,255,.12)' : 'rgba(255,150,50,.09)'; var rr = R * q / 3 | 0; var ry = Math.round(rr * .7); for (var yy = -ry; yy <= ry; yy++) { var w = Math.round(rr * 1.4 * Math.sqrt(1 - yy * yy / (ry * ry + 1))); cx.fillRect(px - w, py + yy, w * 2, 1); } }
     cx.globalCompositeOperation = 'source-over';
   });
   ctx.drawImage(capa, 0, 0);

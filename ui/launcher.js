@@ -21,6 +21,10 @@ var ESTADOS = {
   sinred: { t: 'Sin conexión', d: 'Puedes abrir el juego con lo que ya tienes.', b: 'Jugar', i: 'play' },
   error: { t: 'La actualización no terminó', b: 'Reintentar' }
 };
+// Fuego de alma, 8×8 en tres tonos: marca a quien está en el server
+var ALMA = '<svg class="ui-icon" viewBox="0 0 8 8" width="24" height="24" aria-hidden="true" shape-rendering="crispEdges">' + ['...a....', '..aa..a.', '..aba.a.', '.abbbaa.', '.abccba.', 'abcccba.', 'abcccba.', '.abbba..'].map(function (f, y) {
+  return f.split('').map(function (c, x) { return c === '.' ? '' : '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="var(--' + { a: 'hilo-2', b: 'alma', c: 'alma-luz' }[c] + ')"/>'; }).join('');
+}).join('') + '</svg>';
 function pintar() {
   var e = ESTADOS[S.estado] || ESTADOS.comprobando, b = $('b-jugar'), d = e.d || '';
   $('titulo').textContent = e.t;
@@ -36,7 +40,7 @@ function pintar() {
   var t = $('t-version'); t.textContent = ''; var s = document.createElement('small'); s.textContent = 'Versión'; t.appendChild(s); t.appendChild(document.createTextNode(PACKS[S.version].nombre));
   $('b-version').disabled = S.estado === 'actualizando' || S.estado === 'abriendo' || S.estado === 'jugando';
   var o = $('online'), sv = S.server; o.hidden = !sv;
-  if (sv) { o.className = 'ui-stat ui-stat--' + (sv.encendido ? 'success' : 'danger'); o.textContent = !sv.encendido ? 'Server apagado' : sv.jugando === 1 ? '1 en la isla' : sv.jugando + ' en la isla'; }
+  if (sv) { o.className = 'ui-stat' + (sv.encendido ? '' : ' ui-stat--danger'); o.innerHTML = sv.encendido ? ALMA : ''; o.appendChild(document.createTextNode(!sv.encendido ? 'Server apagado' : sv.jugando === 1 ? '1 alma en la isla' : sv.jugando + ' almas en la isla')); }
 }
 function novedades() {
   var l = $('lista'); l.textContent = '';
