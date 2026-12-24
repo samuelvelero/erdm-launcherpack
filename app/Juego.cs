@@ -98,10 +98,28 @@ namespace Rincon
             {
                 List<string> l = Lista(clave); l.RemoveAll(x => x == "file/" + id);
                 if (activo) { if (clave == "resourcePacks" && l.Count == 0) l.Add("vanilla"); l.Add("file/" + id); }
-                Escribir(clave, "[" + string.Join(",", l.Select(x => "\"" + x.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"")) + "]");
+                Escribir(clave, Json(l));
             }
             return true;
         }
+
+        /// <summary>
+        /// El pack de ItemSwapper que viene dentro del mod va siempre activado: sin él la rueda sale vacía. Se llama antes de abrir
+        /// el juego. Va justo encima de vanilla, así los packs del jugador mandan sobre él.
+        /// </summary>
+        public bool Obligatorios()
+        {
+            const string Id = "itemswapper:default";
+            string mods = Path.Combine(mc, "mods");
+            if (!Hay || !Directory.Exists(mods) || !Directory.GetFiles(mods, "itemswapper*.jar").Any()) return false;
+            string v = Leer(File.ReadAllText(archivo), "resourcePacks");
+            List<string> l = Lista("resourcePacks");
+            if (l.Contains(Id) || (l.Count == 0 && v != null && v.Trim() != "[]")) return false; // una lista que no se entiende no se pisa
+            if (l.Count == 0) l.Add("vanilla");
+            l.Insert(l.FindLastIndex(x => x == "vanilla" || x == "fabric") + 1, Id);
+            return Escribir("resourcePacks", Json(l));
+        }
+        static string Json(List<string> l) { return "[" + string.Join(",", l.Select(x => "\"" + x.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"")) + "]"; }
 
         // ---------------------------------------------------------------- shaders (Iris)
         string Iris { get { return Path.Combine(mc, "config", "iris.properties"); } }
