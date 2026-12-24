@@ -1,12 +1,12 @@
 name = "ERDM Esencial"
 author = "Samukis"
-version = "21 dic 2026"
+version = "23 dic 2026"
 pack-format = "packwiz:1.1.0"
 
 [index]
 file = "index.toml"
 hash-format = "sha256"
-hash = "0fc6316a1a1942ce1918157a381fc79a5b59f317246a84993c2db45f9cdc309b"
+hash = "868afc4e86fb23a7cbb3ee53160e2a38b85a48a556e9dc0e6f898540435d1133"
 
 [versions]
 fabric = "0.20.1"
