@@ -506,11 +506,6 @@ hash = "5159be2ba4b1fd00a92e158790e524077b0b5c43c0323140a5d6e9c278d3e090"
 metafile = true
 
 [[files]]
-file = "mods/controlify.pw.toml"
-hash = "5f74008438e406c77bf852e87f6519481566c24f92219a00a0eedd4dc92b9da5"
-metafile = true
-
-[[files]]
 file = "mods/controlling.pw.toml"
 hash = "84aab199277da3f578288609ed927d8848e1014206c0413fe24c868be47e67f1"
 metafile = true
