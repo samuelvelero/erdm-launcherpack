@@ -1,33 +1,43 @@
 /* Interfaz del launcher. Habla con la app de Windows por mensajes:
      UI  -> app : {cmd:'listo'|'jugar'|'reintentar'|'version'|'ajuste'|'accion'|'ventana'|'cuenta'|'ajustes'|'juego'|'skin', ...}
-     app -> UI  : {estado?, progreso?, archivo?, hechos?, total?, mb?, error?, minecraft?, fecha?, version?, ajustes?, server?, novedades?, cuentas?, juego?, recursos?, shaders?, mods?, entrar?, skinBuscada?}
+     app -> UI  : {estado?, progreso?, archivo?, hechos?, total?, mb?, error?, minecraft?, fecha?, version?, ajustes?, server?, novedades?, cuentas?, juego?, recursos?, shaders?, mods?, entrar?, skinBuscada?,
+                    queda?, lento?, caida?, cuentaNueva?, copiado?, resumen?, recargar?}
    Sin app (en un navegador) corre una demostración con datos de ejemplo. */
 (function () {
 'use strict';
 var $ = function (id) { return document.getElementById(id); }, svg = ERDMUI.svg;
 var host = window.chrome && window.chrome.webview;
 function enviar(m) { if (host) host.postMessage(m); else Demo.recibir(m); }
-var S = { estado: 'comprobando', progreso: 0, version: 'esencial', ajustes: { memoria: 4, memoriaMax: 16, cerrar: false }, server: null, novedades: [], cuentas: [], juego: null, mods: null };
+var S = { estado: 'comprobando', progreso: 0, version: 'esencial', ajustes: { memoria: 4, memoriaMax: 16, memoriaIdeal: 4, cerrar: false, app: '2.4.3' }, server: null, novedades: [], cuentas: [], juego: null, mods: null };
 var PACKS = {
   'esencial': { nombre: 'Esencial', texto: 'Ligera y fluida. Para laptops o si juegas mucho rato.' },
   'graficos-sofisticados': { nombre: 'Gráficos sofisticados', texto: 'Sombras, animaciones y sonido ambiente. Pide tarjeta de video.' }
 };
 var ESTADOS = {
   comprobando: { t: 'Buscando novedades', b: 'Un momento', off: 1 },
-  actualizando: { t: 'Construyendo la actualización', b: 'Actualizando', off: 1, barra: 1 },
+  actualizando: { t: 'Construyendo la actualización', b: 'Actualizando', off: 1, barra: 1, x: ['Cancelar', { cmd: 'accion', valor: 'cancelar' }] },
   listo: { t: 'Todo al día', b: 'Jugar', i: 'play' },
   abriendo: { t: 'Abriendo Minecraft', d: 'La primera vez tarda unos minutos.', b: 'Abriendo', off: 1 },
   jugando: { t: 'Estás en el Rincón', d: 'Esta ventana descansa mientras juegas.', b: 'Jugando', off: 1 },
-  sinred: { t: 'Sin conexión', d: 'Puedes abrir el juego con lo que ya tienes.', b: 'Jugar', i: 'play' },
-  error: { t: 'La actualización no terminó', b: 'Reintentar' }
+  sinred: { t: 'Sin conexión', d: 'Puedes abrir el juego con lo que ya tienes. Sigo probando.', b: 'Jugar', i: 'play', x: ['Reintentar', { cmd: 'reintentar', valor: 'suave' }] },
+  pausada: { t: 'Actualización en pausa', d: 'Lo que ya bajó se conserva.', b: 'Continuar' },
+  error: { t: 'La actualización no terminó', b: 'Reintentar', x: ['Pedir ayuda', { cmd: 'accion', valor: 'resumen' }] }
 };
+// Fuego de alma, 8×8 en tres tonos: marca a quien está en el server
+var ALMA = '<svg class="ui-icon" viewBox="0 0 8 8" width="24" height="24" aria-hidden="true" shape-rendering="crispEdges">' + ['...a....', '..aa..a.', '..aba.a.', '.abbbaa.', '.abccba.', 'abcccba.', 'abcccba.', '.abbba..'].map(function (f, y) {
+  return f.split('').map(function (c, x) { return c === '.' ? '' : '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="var(--' + { a: 'hilo-2', b: 'alma', c: 'alma-luz' }[c] + ')"/>'; }).join('');
+}).join('') + '</svg>';
+function falta(s) { return s < 50 ? 'queda menos de 1 min' : s < 3600 ? 'quedan cerca de ' + Math.max(1, Math.round(s / 60)) + ' min' : 'queda más de 1 hora'; }
 function pintar() {
   var e = ESTADOS[S.estado] || ESTADOS.comprobando, b = $('b-jugar'), d = e.d || '';
   $('titulo').textContent = e.t;
   if (S.estado === 'listo') d = 'Minecraft ' + (S.minecraft || '') + (!S.fecha ? '' : /^[\d.]+$/.test(S.fecha) ? ', pack ' + S.fecha : ', pack del ' + S.fecha);
-  if (S.estado === 'actualizando') d = S.total ? S.hechos + ' de ' + S.total + ' archivos' + (S.mb ? ', faltan ' + S.mb + ' MB' : '') : (S.archivo || 'Preparando');
+  if (S.estado === 'actualizando') d = S.total ? S.hechos + ' de ' + S.total + ' archivos' + (S.queda > 0 ? ', ' + falta(S.queda) : '') : (S.archivo || 'Preparando');
   if (S.estado === 'error') d = S.error || 'Revisa tu internet y vuelve a intentar.';
-  $('detalle').textContent = d;
+  if (S.estado === 'sinred' && S.error) d = S.error;
+  var x = e.x; if (S.estado === 'abriendo' && S.lento) { d = 'Está tardando. Quizá Prism baja Minecraft o te pide algo.'; x = ['Ver Prism', { cmd: 'accion', valor: 'prism' }]; }
+  $('b-extra').hidden = !x; if (x) { $('b-extra').textContent = x[0]; $('b-extra').onclick = function () { enviar(x[1]); }; }
+  $('detalle').textContent = d; $('detalle').className = S.estado === 'error' || S.estado === 'sinred' || S.lento ? 'largo' : '';
   $('barra').hidden = !e.barra; $('detalle').hidden = !d;
   var v = Math.round(S.progreso * 100); $('barra').firstElementChild.style.setProperty('--v', S.progreso); $('barra').setAttribute('aria-valuenow', v);
   b.innerHTML = e.i ? svg(e.i, 32) : ''; b.appendChild(document.createTextNode(e.b)); b.disabled = !!e.off;
@@ -36,7 +46,7 @@ function pintar() {
   var t = $('t-version'); t.textContent = ''; var s = document.createElement('small'); s.textContent = 'Versión'; t.appendChild(s); t.appendChild(document.createTextNode(PACKS[S.version].nombre));
   $('b-version').disabled = S.estado === 'actualizando' || S.estado === 'abriendo' || S.estado === 'jugando';
   var o = $('online'), sv = S.server; o.hidden = !sv;
-  if (sv) { o.className = 'ui-stat ui-stat--' + (sv.encendido ? 'success' : 'danger'); o.textContent = !sv.encendido ? 'Server apagado' : sv.jugando === 1 ? '1 en la isla' : sv.jugando + ' en la isla'; }
+  if (sv) { o.className = 'ui-stat' + (sv.encendido ? '' : ' ui-stat--danger'); o.innerHTML = sv.encendido ? ALMA : ''; o.appendChild(document.createTextNode(!sv.encendido ? 'Server apagado' : sv.jugando === 1 ? '1 alma en la isla' : sv.jugando + ' almas en la isla')); }
 }
 function novedades() {
   var l = $('lista'); l.textContent = '';
@@ -49,6 +59,7 @@ function novedades() {
 }
 function recibir(m) {
   var antesE = S.estado, antesS = JSON.stringify(S.server), antesN = S.novedades;
+  if (m.estado) { S.lento = false; if (m.estado !== antesE) { S.queda = -1; if (m.estado !== 'error') S.error = null; } }
   Object.assign(S, m);
   if (m.pedirVersion) elegirVersion(true);
   if (m.cuentas) { perfil(); if (abierta === 'perfiles') perfiles(!!$('velo').firstElementChild.dataset.jugar); }
@@ -57,8 +68,43 @@ function recibir(m) {
   if (m.skinBuscada && abierta === 'skin') $('velo').firstElementChild.poner(m.skinBuscada);
   if (S.novedades !== antesN) novedades();
   if (m.server && JSON.stringify(S.server) !== antesS) Isla.jugadores(S.server.nombres || []);
-  if (m.aviso) ERDMUI.avisar(m.aviso);
+  if (m.aviso) avisar(m.aviso);
+  if (m.caida) caida(m.caida);
+  if (m.cuentaNueva) bienvenida(m.cuentaNueva);
+  if ('copiado' in m) copiado(m);
+  if (m.recargar) { S.recargar = true; if ($('velo').hidden) enviar({ cmd: 'recargar' }); }
   pintar();
+}
+
+// El mismo aviso no se repite mientras se ve, y nunca hay más de tres
+function avisar(a) {
+  var v = Array.prototype.slice.call(document.querySelectorAll('.ui-toast')), k = a.titulo + '|' + a.texto;
+  v.forEach(function (t) { if (t.dataset.k === k) t.remove(); });
+  v = document.querySelectorAll('.ui-toast'); if (v.length > 2) v[0].remove();
+  ERDMUI.avisar(Object.assign({ ms: a.tono === 'danger' ? 7000 : 4500 }, a)).dataset.k = k;
+}
+
+// ---------- Cuando algo sale mal ----------
+function caida(c) {
+  var otra = { memoria: ['Ver memoria', function () { tab = 'juego'; ajustes(); }], mods: ['Ver mis mods', function () { tab = 'mods'; ajustes(); }], cuenta: ['Agregar cuenta', agregar] }[c.ayuda], reparar = c.ayuda === 'reparar' || c.ayuda === 'mods';
+  abrir(c.titulo, '<p id="q"></p>', (otra ? '<button class="ui-btn ui-btn--primary" id="otra"></button>' : '') + (reparar ? '<button class="ui-btn' + (otra ? '' : ' ui-btn--primary') + '" id="reparar">Reparar el juego</button>' : '') + '<button class="ui-btn" id="ayuda">Copiar resumen para Discord</button>');
+  $('q').textContent = c.texto; if (otra) { $('otra').textContent = otra[0]; $('otra').onclick = otra[1]; }
+  if (reparar) $('reparar').onclick = function () { cerrar(); enviar({ cmd: 'accion', valor: 'reparar' }); };
+  $('ayuda').onclick = function () { enviar({ cmd: 'accion', valor: 'resumen' }); };
+}
+function copiado(m) {
+  if (m.copiado) return avisar({ titulo: 'Resumen copiado', texto: 'Pégalo en el Discord del Rincón.', icono: 'check', tono: 'success' });
+  // El portapapeles estaba ocupado: que lo copie a mano
+  abrir('Copia este resumen', '<textarea id="resumen" class="ui-field__input" readonly></textarea>', '<button class="ui-btn" id="no">Cerrar</button>', true); $('resumen').value = m.resumen; $('resumen').select(); $('no').onclick = cerrar;
+}
+function bienvenida(n) {
+  abrir('Hola, ' + n, '<p>Tu cuenta ya está en el launcher. No tendrás que repetir esto.</p>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="si">Jugar</button><button class="ui-btn" id="no">Ahora no</button>');
+  $('si').disabled = S.estado !== 'listo' && S.estado !== 'sinred'; $('si').onclick = function () { cerrar(); jugar(); }; $('no').onclick = cerrar;
+}
+function jugar() {
+  if (!S.server || S.server.encendido || S.entrar === false) return enviar({ cmd: 'jugar' });
+  abrir('El server está apagado', '<p>Puedes abrir Minecraft igual y entrar cuando vuelva.</p>', '<button class="ui-btn ui-btn--primary" id="si">Abrir Minecraft</button><button class="ui-btn" id="no">Mejor espero</button>');
+  $('si').onclick = function () { cerrar(); enviar({ cmd: 'jugar', valor: 'sin-server' }); }; $('no').onclick = cerrar;
 }
 
 // ---------- Ventanas ----------
@@ -73,7 +119,7 @@ function abrir(titulo, cuerpo, acciones, ancha, fija) {
   ERDMUI.mejorar(w); (w.querySelector('.ui-window__body button, .ui-window__body input') || w.querySelector('button')).focus({ preventScroll: true });
   return w;
 }
-function cerrar() { abierta = null; $('velo').hidden = true; $('velo').textContent = ''; if (foco) foco.focus({ preventScroll: true }); }
+function cerrar() { abierta = null; $('velo').hidden = true; $('velo').textContent = ''; if (foco) foco.focus({ preventScroll: true }); if (S.recargar) setTimeout(function () { if ($('velo').hidden) enviar({ cmd: 'recargar' }); }, 400); }
 addEventListener('keydown', function (e) {
   if ($('velo').hidden) return;
   if (e.key === 'Escape' && !$('velo').dataset.fija) cerrar();
@@ -146,19 +192,19 @@ function skin(c) {
 function listaPerfiles() {
   var l = $('perfiles'), act = activa(); if (!l) return; l.textContent = '';
   if (!S.cuentas.length) { l.appendChild(nuevo('p', '', 'Para jugar necesitas entrar una vez con tu cuenta de Microsoft. Después eliges tu perfil aquí.')); return; }
-  var jugar = l.closest('.ui-window').dataset.jugar;
-  if (jugar && !act) l.appendChild(nuevo('p', '', '¿Con cuál juegas?'));
+  var deJugar = l.closest('.ui-window').dataset.jugar;
+  if (deJugar && !act) l.appendChild(nuevo('p', '', '¿Con cuál juegas?'));
   S.cuentas.forEach(function (c) {
     var f = nuevo('div', 'perfil'), b = nuevo('button', 'perfil__elegir'), q = nuevo('button', 'ui-btn ui-btn--icon ui-btn--sm');
     b.setAttribute('aria-pressed', c === act); b.appendChild(cara(c)); b.appendChild(nuevo('span', '', c.nombre)); if (c === act) b.insertAdjacentHTML('beforeend', svg('check'));
-    b.onclick = function () { if (c !== act) enviar({ cmd: 'cuenta', clave: 'elegir', valor: c.id }); if (jugar) { cerrar(); enviar({ cmd: 'jugar' }); } };
+    b.onclick = function () { if (c !== act) enviar({ cmd: 'cuenta', clave: 'elegir', valor: c.id }); if (deJugar) { cerrar(); jugar(); } };
     q.innerHTML = svg('close'); q.setAttribute('aria-label', 'Quitar ' + c.nombre); q.title = 'Quitar'; q.onclick = function () { quitar(c); };
     f.appendChild(b); f.appendChild(q); l.appendChild(f);
   });
-  if (act && !jugar) { if (act.skinPendiente) l.appendChild(nuevo('p', 'nota', 'Tu skin nueva se aplica cuando pulses Jugar.')); boton(l, 'Cambiar skin', function () { skin(act); }); }
+  if (act && !deJugar) { if (act.skinPendiente) l.appendChild(nuevo('p', 'nota', 'Tu skin nueva se aplica cuando pulses Jugar.')); boton(l, 'Cambiar skin', function () { skin(act); }); }
 }
 function agregar() {
-  abrir('Agregar cuenta', '<ol class="pasos"><li>Se abre Prism, el programa que guarda tu cuenta.</li><li>Arriba a la derecha entra a Cuentas y luego a Administrar cuentas.</li><li>Pulsa Agregar Microsoft y sigue los pasos.</li><li>Cierra Prism. Tu perfil aparece aquí solo.</li></ol>', '<button class="ui-btn ui-btn--primary" id="si">Abrir Prism</button><button class="ui-btn" id="no">Volver</button>');
+  abrir('Agregar cuenta', '<ol class="pasos"><li>Se abre Prism, el programa que guarda tu cuenta. Arriba a la derecha entra a Cuentas y luego a Administrar cuentas.</li><li>Pulsa Agregar Microsoft y entra con tu cuenta.</li></ol><p>Al terminar, vuelves aquí solo.</p>', '<button class="ui-btn ui-btn--primary" id="si">Abrir Prism</button><button class="ui-btn" id="no">Volver</button>');
   $('si').onclick = function () { enviar({ cmd: 'cuenta', clave: 'agregar' }); perfiles(); }; $('no').onclick = function () { perfiles(); };
 }
 function quitar(c) {
@@ -196,6 +242,16 @@ function ajustes() {
   w.classList.add('ajustes'); abierta = 'ajustes'; w.querySelector('.ui-tabs').addEventListener('ui-cambio', function (e) { tab = e.detail; hoja(); $('hoja').scrollTop = 0; });
   hoja(); enviar({ cmd: 'ajustes' });
 }
+var buscado = '';
+function filtro(padre) {
+  var i = nuevo('input', 'ui-field__input'); i.id = 'filtro'; i.placeholder = 'Buscar un mod'; i.setAttribute('aria-label', 'Buscar un mod'); i.autocomplete = 'off'; i.spellcheck = false; i.value = buscado;
+  i.oninput = function () { buscado = i.value; filtrar(); }; padre.appendChild(i);
+}
+function filtrar() {
+  var limpio = function (t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }, q = limpio(buscado.trim());
+  document.querySelectorAll('.hoja .fila').forEach(function (f) { f.hidden = q !== '' && limpio(f.firstChild.textContent).indexOf(q) < 0; });
+  document.querySelectorAll('.hoja h3').forEach(function (h) { var n = h.nextElementSibling, hay = false; while (n && n.classList.contains('fila')) { hay = hay || !n.hidden; n = n.nextElementSibling; } h.hidden = !hay; });
+}
 function hoja() {
   var p = $('hoja'); if (!p) return; var y = p.scrollTop, a = S.ajustes, j = S.juego, dentro, libre = S.estado !== 'jugando' && S.estado !== 'abriendo' && S.estado !== 'actualizando'; p.textContent = '';
   function opcion(id) { return function (v) { j[id] = v; juego('opcion', id, v); }; }
@@ -205,6 +261,7 @@ function hoja() {
   dentro = nuevo('div', 'hoja'); dentro.inert = tab !== 'launcher' && !libre; p.appendChild(dentro);
   if (tab === 'juego') {
     slider(dentro, 'Memoria para Minecraft', 'memoria', 2, a.memoriaMax, 1, ' GB', a.memoria, function (v) { a.memoria = v; enviar({ cmd: 'ajuste', clave: 'memoria', valor: v }); });
+    if (a.memoriaIdeal) dentro.lastChild.appendChild(nuevo('small', 'nota', 'Para tu PC recomendamos ' + a.memoriaIdeal + ' GB. Más no siempre va mejor.'));
     interruptor(dentro, 'Entrar directo al server', S.entrar, function (v) { S.entrar = v; juego('entrar', '', v); }, 'Sin pasar por el menú de Minecraft');
     if (j) { slider(dentro, 'Sensibilidad del mouse', 'sensibilidad', 0, 200, 5, ' %', j.sensibilidad, opcion('sensibilidad')); ciclo(dentro, 'Idioma', IDIOMAS, j.idioma, opcion('idioma')); }
   }
@@ -218,10 +275,10 @@ function hoja() {
   }
   if (tab === 'sonido' && j) { slider(dentro, 'Volumen general', 'volumen', 0, 100, 5, ' %', j.volumen, opcion('volumen')); slider(dentro, 'Música', 'musica', 0, 100, 5, ' %', j.musica, opcion('musica')); }
   if (tab === 'mods') {
-    if (!S.mods) dentro.appendChild(nuevo('p', 'nota', 'Leyendo tus mods')); else [[true, 'Tuyos'], [false, 'Del pack']].forEach(function (g) {
+    if (!S.mods) dentro.appendChild(nuevo('p', 'nota', 'Leyendo tus mods')); else { if (S.mods.length > 12) filtro(dentro); [[true, 'Tuyos'], [false, 'Del pack']].forEach(function (g) {
       var l = S.mods.filter(function (m) { return m.tuyo === g[0]; }); if (!l.length) return; dentro.appendChild(nuevo('h3', '', g[1]));
       l.forEach(function (m) { var b = interruptor(dentro, m.nombre, m.activo, function (v) { m.activo = v; juego('mod', m.id, v); }, m.pausa ? 'En pausa: no sirve en esta versión o ya viene en el pack' : ''); b.disabled = !!m.pausa; });
-    });
+    }); if (S.mods.length > 12) filtrar(); }
   }
   if (tab === 'packs') {
     var sh = S.shaders || { lista: [] }, ops = { '': 'Ninguno' }; sh.lista.forEach(function (x) { ops[x.id] = x.nombre; });
@@ -232,8 +289,14 @@ function hoja() {
     else S.recursos.forEach(function (x) { interruptor(dentro, x.nombre, x.activo, function (v) { x.activo = v; juego('recurso', x.id, v); }); });
   }
   if (tab === 'launcher') {
+    if (a.app) { var nota = document.createElement('p'); nota.className = 'nota'; nota.textContent = 'Launcher ' + a.app + '. Se actualiza solo.'; dentro.appendChild(nota); }
+    boton(dentro, 'Buscar actualizaciones', function () { cerrar(); enviar({ cmd: 'accion', valor: 'buscar' }); });
     interruptor(dentro, 'Cerrar al abrir el juego', a.cerrar, function (v) { a.cerrar = v; enviar({ cmd: 'ajuste', clave: 'cerrar', valor: v }); });
-    [['capturas', 'Ver mis capturas'], ['respaldo', 'Respaldar mis mundos'], ['carpeta', 'Abrir la carpeta del juego'], ['registro', 'Ver el registro de errores']].forEach(function (x) { boton(dentro, x[1], function () { enviar({ cmd: 'accion', valor: x[0] }); }); });
+    var accion = function (x) { boton(dentro, x[1], function () { enviar({ cmd: 'accion', valor: x[0] }); }); };
+    [['capturas', 'Ver mis capturas'], ['respaldo', 'Respaldar mis mundos'], ['carpeta', 'Abrir la carpeta del juego']].forEach(accion);
+    dentro.appendChild(nuevo('h3', '', 'Si algo falla'));
+    boton(dentro, 'Reparar el juego', function () { cerrar(); enviar({ cmd: 'accion', valor: 'reparar' }); });
+    [['resumen', 'Copiar resumen para pedir ayuda'], ['registro', 'Ver el registro completo']].forEach(accion);
     boton(dentro, 'Reponer la configuración del pack', reponer, true);
   }
   p.scrollTop = y;
@@ -247,7 +310,7 @@ function reponer() {
 $('b-ajustes').innerHTML = '<svg class="ui-icon" viewBox="0 0 8 8" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 1h8v1h-8zM0 6h8v1h-8zM2 0h1v3h-1zM5 5h1v3h-1zM1 0h1v3h-1zM4 5h1v3h-1z"/></svg>';
 $('b-min').innerHTML = svg('minus'); $('b-cerrar').innerHTML = svg('close');
 $('b-ajustes').onclick = ajustes; $('b-perfil').onclick = function () { perfiles(); }; $('b-version').onclick = function () { elegirVersion(false); };
-$('b-jugar').onclick = function () { enviar({ cmd: S.estado === 'error' ? 'reintentar' : 'jugar' }); };
+$('b-jugar').onclick = function () { if (S.estado === 'error' || S.estado === 'pausada') enviar({ cmd: 'reintentar' }); else jugar(); };
 $('b-min').onclick = function () { enviar({ cmd: 'ventana', valor: 'minimizar' }); }; $('b-cerrar').onclick = function () { enviar({ cmd: 'ventana', valor: 'cerrar' }); };
 
 // ---------- Demostración (solo en navegador) ----------
@@ -267,21 +330,25 @@ var Demo = {
     clearInterval(Demo.reloj); if (!$('velo').hidden) cerrar();
     if (k === 'primera') { recibir({ estado: 'comprobando' }); Isla.progreso(0, true); return elegirVersion(true); }
     if (k !== 'actualizando') { recibir({ estado: k, progreso: k === 'error' ? .62 : 1, error: 'Se cortó la descarga de Sodium. Lo que ya bajó se conserva.' }); return; }
-    var n = 0, T = 166; Isla.progreso(0, true); recibir({ estado: k, progreso: 0, hechos: 0, total: T, mb: 118 });
-    Demo.reloj = setInterval(function () { n = Math.min(T, n + 1 + Math.floor(Math.random() * 4)); if (n >= T) { clearInterval(Demo.reloj); return recibir({ estado: 'listo', progreso: 1 }); } recibir({ progreso: n / T, hechos: n, mb: Math.ceil(118 * (1 - n / T)) }); }, 130);
+    var n = 0, T = 166; Isla.progreso(0, true); recibir({ estado: k, progreso: 0, hechos: 0, total: T, queda: 150 });
+    Demo.reloj = setInterval(function () { n = Math.min(T, n + 1 + Math.floor(Math.random() * 4)); if (n >= T) { clearInterval(Demo.reloj); return recibir({ estado: 'listo', progreso: 1 }); } recibir({ progreso: n / T, hechos: n, queda: Math.ceil(150 * (1 - n / T)) }); }, 130);
   },
   recibir: function (m) {
     if (m.cmd === 'jugar') { Demo.ir('abriendo'); Demo.reloj = setTimeout(function () { Demo.ir('jugando'); }, 2200); }
     else if (m.cmd === 'reintentar') Demo.ir('actualizando');
+    else if (m.cmd === 'accion' && m.valor === 'cancelar') { clearInterval(Demo.reloj); recibir({ estado: 'pausada' }); }
+    else if (m.cmd === 'accion' && m.valor === 'buscar') Demo.ir('comprobando');
+    else if (m.cmd === 'accion' && m.valor === 'reparar') Demo.ir('actualizando');
+    else if (m.cmd === 'accion' && m.valor === 'resumen') recibir({ copiado: true });
     else if (m.cmd === 'version') { recibir({ version: m.valor }); Demo.ir('actualizando'); }
     else if (m.cmd === 'skin' && m.clave === 'buscar') recibir({ skinBuscada: { error: 'Buscar jugadores solo funciona en la app.' } });
     else if (m.cmd === 'skin') recibir({ cuentas: S.cuentas.map(function (c) { return c.id === m.id ? Object.assign({}, c, { piel: m.valor, fino: m.fino }) : c; }), aviso: { titulo: 'Skin guardada', texto: 'Se verá la próxima vez que entres.', icono: 'check', tono: 'success' } });
     else if (m.cmd === 'cuenta' && m.clave !== 'agregar') recibir({ cuentas: S.cuentas.filter(function (c) { return m.clave !== 'quitar' || c.id !== m.valor; }).map(function (c) { return { id: c.id, nombre: c.nombre, piel: c.piel, fino: c.fino, microsoft: c.microsoft, activa: m.clave === 'elegir' ? c.id === m.valor : c.activa }; }) });
-    else if (m.cmd === 'accion' || m.cmd === 'cuenta') ERDMUI.avisar({ titulo: 'Solo en la app', texto: 'Aquí es una demostración.', icono: 'info', tono: 'info' });
+    else if (m.cmd === 'accion' || m.cmd === 'cuenta') avisar({ titulo: 'Solo en la app', texto: 'Aquí es una demostración.', icono: 'info', tono: 'info' });
   },
   iniciar: function () {
     var d = $('demo'); d.hidden = false; var t = document.createElement('span'); t.textContent = 'Ver estado'; d.appendChild(t);
-    [['actualizando', 'Actualizando'], ['listo', 'Listo'], ['primera', 'Primera vez'], ['sinred', 'Sin internet'], ['error', 'Error'], ['jugando', 'Jugando']].forEach(function (p) { var b = document.createElement('button'); b.className = 'ui-btn ui-btn--sm'; b.textContent = p[1]; b.onclick = function () { Demo.ir(p[0]); }; d.appendChild(b); });
+    [['actualizando', 'Actualizando'], ['listo', 'Listo'], ['primera', 'Primera vez'], ['sinred', 'Sin internet'], ['error', 'Error'], ['jugando', 'Jugando'], ['caida', 'Se cerró']].forEach(function (p) { var b = document.createElement('button'); b.className = 'ui-btn ui-btn--sm'; b.textContent = p[1]; b.onclick = function () { if (p[0] !== 'caida') return Demo.ir(p[0]); Demo.ir('listo'); recibir({ caida: { titulo: 'Minecraft se cerró solo', texto: 'Minecraft se quedó sin memoria. Súbela un poco en Ajustes, o baja la distancia de visión.', ayuda: 'memoria' } }); }; d.appendChild(b); });
     t = document.createElement('span'); t.textContent = 'Hora'; d.appendChild(t);
     [['amanecer', 'Amanecer'], ['dia', 'Día'], ['atardecer', 'Atardecer'], ['noche', 'Noche']].forEach(function (p) { var b = document.createElement('button'); b.className = 'ui-btn ui-btn--sm'; b.textContent = p[1]; b.onclick = function () { Isla.hora(p[0]); }; d.appendChild(b); });
     var mod = function (n, tuyo, off, pausa) { return { id: n, nombre: n, activo: !off, tuyo: !!tuyo, pausa: !!pausa }; };
@@ -295,7 +362,7 @@ var Demo = {
   }
 };
 Isla.iniciar($('isla'), $('nombres')); pintar(); novedades(); perfil();
-if (host) { host.addEventListener('message', function (e) { recibir(e.data); }); enviar({ cmd: 'listo' }); } else Demo.iniciar();
+if (host) { document.documentElement.classList.add('app'); host.addEventListener('message', function (e) { recibir(e.data); }); enviar({ cmd: 'listo' }); } else Demo.iniciar();
 document.fonts && document.fonts.ready.then(Isla._medir);
 window.Launcher = { recibir: recibir, estado: S };
 })();
