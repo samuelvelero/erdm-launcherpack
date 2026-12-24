@@ -6,6 +6,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -73,18 +74,43 @@ namespace Rincon
         public void Aviso(string titulo, string texto, string tono) { enviar(M("aviso", M("titulo", titulo, "texto", texto, "icono", "info", "tono", tono))); }
 
         // ---------------------------------------------------------------- red
+        /// <summary>
+        /// Hay redes con IPv6 a medias: .NET prueba esas direcciones una por una, unos 21 s cada una, antes de llegar a la IPv4
+        /// (el navegador no, por eso a él sí le abre). Si una descarga caduca habiendo internet, desde ahí se evita IPv6 y se espera más.
+        /// </summary>
+        static volatile bool redLenta;
+        static HttpWebRequest Pedir(string url, int ms)
+        {
+            var q = (HttpWebRequest)WebRequest.Create(url); q.UserAgent = "RinconLauncher"; q.AutomaticDecompression = DecompressionMethods.GZip; q.ReadWriteTimeout = 30000;
+            q.Timeout = redLenta ? 120000 : ms;
+            // Atado a ::1, un destino IPv6 falla al instante y se pasa a la dirección siguiente
+            if (redLenta) q.ServicePoint.BindIPEndPointDelegate = (s, destino, intento) =>
+                destino.AddressFamily == AddressFamily.InterNetworkV6 && intento == 0 ? new IPEndPoint(IPAddress.IPv6Loopback, 0) : null;
+            return q;
+        }
+        static WebResponse Responder(string url, int ms)
+        {
+            var q = Pedir(url, ms);
+            try { return q.GetResponse(); }
+            catch (WebException ex)
+            {
+                if (redLenta || !url.StartsWith("https://") || (ex.Status != WebExceptionStatus.Timeout && ex.Status != WebExceptionStatus.ConnectFailure) || !HayInternet()) throw;
+                redLenta = true;
+                return Pedir(url, ms).GetResponse();
+            }
+        }
         static byte[] Bajar(string url, int ms = 12000)
         {
-            var q = (HttpWebRequest)WebRequest.Create(url);
-            q.Timeout = ms; q.ReadWriteTimeout = ms; q.UserAgent = "RinconLauncher"; q.AutomaticDecompression = DecompressionMethods.GZip;
-            using (WebResponse a = q.GetResponse()) using (Stream s = a.GetResponseStream()) { var m = new MemoryStream(); s.CopyTo(m); return m.ToArray(); }
+            using (WebResponse a = Responder(url, ms)) using (Stream s = a.GetResponseStream())
+            {
+                var m = new MemoryStream(); s.CopyTo(m); return m.ToArray();
+            }
         }
         static string Texto(byte[] b) { return Encoding.UTF8.GetString(b).TrimStart('\uFEFF'); }
         static string Sha(byte[] b) { using (var h = SHA256.Create()) return string.Concat(h.ComputeHash(b).Select(x => x.ToString("x2"))); }
         static void BajarArchivo(string url, string destino, Action<double> avance)
         {
-            var q = (HttpWebRequest)WebRequest.Create(url); q.Timeout = 20000; q.ReadWriteTimeout = 30000; q.UserAgent = "RinconLauncher";
-            using (WebResponse a = q.GetResponse()) using (Stream s = a.GetResponseStream()) using (FileStream f = File.Create(destino))
+            using (WebResponse a = Responder(url, 20000)) using (Stream s = a.GetResponseStream()) using (FileStream f = File.Create(destino))
             {
                 var b = new byte[81920]; long n = 0, t = a.ContentLength; int k; var reloj = Stopwatch.StartNew();
                 while ((k = s.Read(b, 0, b.Length)) > 0) { f.Write(b, 0, k); n += k; if (t > 0 && reloj.ElapsedMilliseconds > 150) { avance((double)n / t); reloj.Restart(); } }
@@ -274,6 +300,7 @@ namespace Rincon
                 if (l.TryGetValue("ui", out o) && !Adelantado(l)) recargar = ActualizarInterfaz((Dictionary<string, object>)o);
             }
             catch (Exception ex) { r.Log("launcher.json: " + ex.Message); }
+            if (redLenta) r.Log("red lenta: descargando sin IPv6");
 
             if (repartidos.Length == 0) repartidos = Rutas.Leer(r.Dato("repartidos.txt")).Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
             var suyos = new ModsPropios(r.Minecraft, r.Datos, repartidos, r.Log);
@@ -487,6 +514,7 @@ namespace Rincon
                 {
                     if (Memoria > MemoriaMax() && !Mios("prismlauncher").Any()) { r.Log("memoria: " + Memoria + " GB no caben, queda en " + MemoriaMax()); PonerMemoria(MemoriaMax()); }
                     ParcharBat();
+                    try { if (new Opciones(r.Minecraft).Obligatorios()) r.Log("ItemSwapper Default Pack activado"); } catch (Exception ex) { r.Log("packs obligatorios: " + ex.Message); }
                     string mas = cuenta != null && Regex.IsMatch(cuenta, "^\\w+$") ? " --profile " + cuenta : "";
                     if (alServer && EntrarDirecto && Regex.IsMatch(servidor, @"^[\w.-]+(:\d+)?$")) mas += " --server " + servidor;
                     var i = new ProcessStartInfo(r.Prism, "--launch \"" + Rutas.Instancia + "\"" + mas) { WorkingDirectory = r.Raiz, UseShellExecute = false };

@@ -6,7 +6,7 @@
     <RootNamespace>Rincon</RootNamespace>
     <LangVersion>7.3</LangVersion>
     <PlatformTarget>x64</PlatformTarget>
-    <Version>2.4.4</Version>
+    <Version>2.4.6</Version>
     <Product>El Rincón de Minecraft Launcher</Product>
     <Company>Samukis</Company>
     <ApplicationIcon>ERDM.ico</ApplicationIcon>

@@ -1,6 +1,11 @@
 {
   "novedades": [
     {
+      "titulo": "ItemSwapper, Voxy y descargas",
+      "texto": "ItemSwapper queda activado siempre, Voxy viene apagado en Esencial y las descargas aguantan redes lentas.",
+      "fecha": "24 dic"
+    },
+    {
       "titulo": "Entrar al server y alt+tab",
       "texto": "Arreglamos la expulsión al entrar y la ventana que no respondía. Se quitó el mod de mando mientras tanto.",
       "fecha": "24 dic"
@@ -205,8 +210,8 @@
     "zoomify-2.16.1+26.2.jar"
   ],
   "app": {
-    "version": "2.4.4",
-    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher/exe/Rincon-2.4.4.exe",
-    "sha256": "b4d2e7a59fcf14c03a28efac3a11d2dd02fc80e3219dfbad869b638442218c75"
+    "version": "2.4.6",
+    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher/exe/Rincon-2.4.6.exe",
+    "sha256": "cbb72f2263488e5aa484531096ecdf9a9f12ec6903ae8b3bd9fde1988938f627"
   }
 }
