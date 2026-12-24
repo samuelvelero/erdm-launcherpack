@@ -45,6 +45,7 @@ namespace Rincon
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 CargarNativo(rutas);
+                PonerIcono(rutas);
                 Mostrar(rutas, asomar);
             }
             return 0;
@@ -67,6 +68,23 @@ namespace Rincon
             }, null, Timeout.Infinite, false);
             Application.Run(ventana);
             espera.Unregister(null);
+        }
+
+        [DllImport("shell32.dll")]
+        static extern void SHChangeNotify(int evento, uint marcas, IntPtr a, IntPtr b);
+
+        /// <summary>Los accesos directos usan ERDM.ico, que puso el instalador: si el icono cambió, se renueva y se avisa a Windows.</summary>
+        static void PonerIcono(Rutas r)
+        {
+            string ico = Path.Combine(r.Raiz, "ERDM.ico");
+            byte[] b = Recurso("ERDM.ico");
+            try
+            {
+                if (!File.Exists(ico) || Convert.ToBase64String(File.ReadAllBytes(ico)) == Convert.ToBase64String(b)) return;
+                File.WriteAllBytes(ico, b);
+                SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); // SHCNE_ASSOCCHANGED: vuelve a leer los iconos
+            }
+            catch (Exception ex) { r.Log("icono: " + ex.Message); }
         }
 
         static void CargarNativo(Rutas r)
