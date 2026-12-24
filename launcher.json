@@ -8,7 +8,7 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 10,
+    "version": 11,
     "archivos": {
       "avatar.js": "0783bbd9346fb5d8127fe243befc671ecbff373eda10341eaa215591c07a7a7c",
       "index.html": "1fefb192fadea8fcba9b95b77f1382d6bb6681975f2019d4b7a6e0106bf78b3d",
@@ -17,7 +17,7 @@
       "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
       "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
       "launcher.css": "d18a3274fe7fb91cb954cbdbb9e38a8ad6d35f031d99ddb5d3f01a9593ecc752",
-      "launcher.js": "46907886fdcb6160d3cce081042a7efe2d5bfe7f33dff40306813bcbc5a5dddb",
+      "launcher.js": "74e07784717155e350babad5f5d2b8555c88918c87b9eeb774edd0cdfdbf3c1b",
       "logo.png": "55931dbd7525d647fd07a99eb9aabd860946793128a7cc5b19e19e21b7e6c114"
     }
   },
@@ -194,8 +194,8 @@
     "zoomify-2.16.1+26.2.jar"
   ],
   "app": {
-    "version": "2.4.3",
-    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.4.3.exe",
-    "sha256": "d3d9e4115648b05553ac4b5f6cb2d56bad4d1d7f68851c304c3d7f68d0a54f1b"
+    "version": "2.4.4",
+    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.4.4.exe",
+    "sha256": "b4d2e7a59fcf14c03a28efac3a11d2dd02fc80e3219dfbad869b638442218c75"
   }
 }
