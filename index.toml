@@ -750,8 +750,8 @@ hash = "b87fc8ee4a8a6311e5a7788a7b6683a263250df0e73c4eb86015d2eac6f53fba"
 metafile = true
 
 [[files]]
-file = "mods/surveyor-1.2.4-26.3.jar"
-hash = "c25b7b24941935d03b15d16d52107e18265fc6a01859a1b2c33fa128c4bc812d"
+file = "mods/surveyor-1.2.4-26.3-erdm.1.jar"
+hash = "761d13fa2b69f6cff79a42df2401a4a8dbc9e8e6e75731510c48790409599eb7"
 
 [[files]]
 file = "mods/voxy-extra.pw.toml"
