@@ -438,7 +438,7 @@ hash = "504e13f9f9603f191540d09f4d22ffc3f79545025064c5512b655440601e1682"
 
 [[files]]
 file = "erdm-defaults/config/voxy-config.json"
-hash = "92cf467e273fe87bb6b9ec6f184f1a7dbecb714723ceb5494a438dcc3cb4afec"
+hash = "a23984cd491146e65a7032142996046dd05d9a525cae080c1a1e19524c421fa8"
 
 [[files]]
 file = "erdm-defaults/config/voxy-extra.json"
