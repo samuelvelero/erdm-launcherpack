@@ -8,7 +8,7 @@
 var $ = function (id) { return document.getElementById(id); }, svg = ERDMUI.svg;
 var host = window.chrome && window.chrome.webview;
 function enviar(m) { if (host) host.postMessage(m); else Demo.recibir(m); }
-var S = { estado: 'comprobando', progreso: 0, version: 'esencial', ajustes: { memoria: 4, memoriaMax: 16, memoriaIdeal: 4, cerrar: false }, server: null, novedades: [], cuentas: [], juego: null, mods: null };
+var S = { estado: 'comprobando', progreso: 0, version: 'esencial', ajustes: { memoria: 4, memoriaMax: 16, memoriaIdeal: 4, cerrar: false, app: '2.4.2' }, server: null, novedades: [], cuentas: [], juego: null, mods: null };
 var PACKS = {
   'esencial': { nombre: 'Esencial', texto: 'Ligera y fluida. Para laptops o si juegas mucho rato.' },
   'graficos-sofisticados': { nombre: 'Gráficos sofisticados', texto: 'Sombras, animaciones y sonido ambiente. Pide tarjeta de video.' }
@@ -289,6 +289,8 @@ function hoja() {
     else S.recursos.forEach(function (x) { interruptor(dentro, x.nombre, x.activo, function (v) { x.activo = v; juego('recurso', x.id, v); }); });
   }
   if (tab === 'launcher') {
+    if (a.app) { var nota = document.createElement('p'); nota.className = 'nota'; nota.textContent = 'Launcher ' + a.app + '. Se actualiza solo.'; dentro.appendChild(nota); }
+    boton(dentro, 'Buscar actualizaciones', function () { cerrar(); enviar({ cmd: 'accion', valor: 'buscar' }); });
     interruptor(dentro, 'Cerrar al abrir el juego', a.cerrar, function (v) { a.cerrar = v; enviar({ cmd: 'ajuste', clave: 'cerrar', valor: v }); });
     var accion = function (x) { boton(dentro, x[1], function () { enviar({ cmd: 'accion', valor: x[0] }); }); };
     [['capturas', 'Ver mis capturas'], ['respaldo', 'Respaldar mis mundos'], ['carpeta', 'Abrir la carpeta del juego']].forEach(accion);
@@ -335,6 +337,7 @@ var Demo = {
     if (m.cmd === 'jugar') { Demo.ir('abriendo'); Demo.reloj = setTimeout(function () { Demo.ir('jugando'); }, 2200); }
     else if (m.cmd === 'reintentar') Demo.ir('actualizando');
     else if (m.cmd === 'accion' && m.valor === 'cancelar') { clearInterval(Demo.reloj); recibir({ estado: 'pausada' }); }
+    else if (m.cmd === 'accion' && m.valor === 'buscar') Demo.ir('comprobando');
     else if (m.cmd === 'accion' && m.valor === 'reparar') Demo.ir('actualizando');
     else if (m.cmd === 'accion' && m.valor === 'resumen') recibir({ copiado: true });
     else if (m.cmd === 'version') { recibir({ version: m.valor }); Demo.ir('actualizando'); }

@@ -190,7 +190,7 @@ namespace Rincon
             if (pausada) { if (novedades != null) enviar(M("novedades", novedades)); Estado("pausada"); } else Revisar(false);
         }
         object novedades;
-        void EnviarAjustes() { enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "memoriaIdeal", MemoriaIdeal(Ram()), "cerrar", CerrarAlJugar))); }
+        void EnviarAjustes() { enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "memoriaIdeal", MemoriaIdeal(Ram()), "cerrar", CerrarAlJugar, "app", Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + (Canal == "pruebas" ? " (pruebas)" : "")))); }
 
         public void Revisar(bool forzar)
         {
@@ -757,6 +757,7 @@ namespace Rincon
             else if (a == "resumen") Task.Run(() => { try { CopiarResumen(); } catch (Exception ex) { r.Log("resumen: " + ex); Aviso("No se copió", Explicar(ex), "danger"); } });
             else if (a == "cancelar") Task.Run(() => Cancelar());
             else if (a == "prism") VerPrism();
+            else if (a == "buscar") { if (JuegoAbierto()) Aviso("Minecraft está abierto", "Ciérralo para buscar actualizaciones.", "info"); else Revisar(false); }
             else if (a == "reparar")
             {
                 if (JuegoAbierto()) { Aviso("No se reparó", "Cierra Minecraft y vuelve a intentarlo.", "danger"); return; }
