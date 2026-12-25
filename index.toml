@@ -521,8 +521,8 @@ hash = "7f4fbf794bc0dc4f66415dcac4b2918b13eecb5cfc074be691d51b5df7155786"
 metafile = true
 
 [[files]]
-file = "mods/elrincon-web-0.2.0-26.3.jar"
-hash = "12a5b041a08ec243d87b4c1a1bc2af7cccaa2a107fbcb8c7ccc96fd6c9c84a47"
+file = "mods/elrincon-web-0.3.2-26.4.1.jar"
+hash = "84433184643a216002ac5f6f88abea20a9bbc667754668a41a62b63fae68051b"
 
 [[files]]
 file = "mods/entity-model-features.pw.toml"
@@ -540,12 +540,12 @@ hash = "7619ed8deb2cbb416927e6dc98d06e2d99b02e815f0a91dfbfd57fc5051279a4"
 metafile = true
 
 [[files]]
-file = "mods/erdmdodge-0.1.1.jar"
-hash = "8aa59b649c1db9e57d9dcc6c41666d37413b87a7fa9d6cca1761bbb498136b5a"
+file = "mods/erdmdodge-0.1.1-mc26.4.1.jar"
+hash = "2d6ab5b9fbaeb24d8620bf90441e35d91bc9bcae121975cf3ccea47f3886d087"
 
 [[files]]
-file = "mods/erdmlauncherui-1.0.0.jar"
-hash = "34364dbfa2794e5092009fa30b44b9e7e4885efcfad3e5be288dea0153138615"
+file = "mods/erdmlauncherui-1.0.0-mc26.4.1.jar"
+hash = "10ef7896c034297f24b931b71a5d70ec4f97d90209df7c5cb40b10273ff8774c"
 
 [[files]]
 file = "mods/fabric-api.pw.toml"
@@ -578,8 +578,8 @@ hash = "5be9b8dcfa04372e7c7a5296e5fe299c475a4c9730c9b15860565b4e4fcf50d0"
 metafile = true
 
 [[files]]
-file = "mods/hoofprint-1.3.0-26.3.jar"
-hash = "ece3babfddfe78982035eb22ce3f8f16bdfda0404be283104ddbf493e7eb0445"
+file = "mods/hoofprint-1.3.0-26.4.1.jar"
+hash = "8268565be637040ff2c1f422bd9c6132711ecdbea560c4a874343cfce0145fb3"
 
 [[files]]
 file = "mods/immediatelyfast.pw.toml"
@@ -602,8 +602,8 @@ hash = "83949e6aad9cec8e2d19f8f205d19086781af558311bd0c3af1899040b282831"
 metafile = true
 
 [[files]]
-file = "mods/itemswapper-fabric-1.0.0-beta.3-mc26.3-git.f1141c5-dirty.jar"
-hash = "8cea9efd20e788b88ea2892fcfdd538fb816f935d85028819edaae0568e48a35"
+file = "mods/itemswapper-fabric-1.0.0-beta.3-mc26.4.1-git.7346866-dirty.jar"
+hash = "82d4fa0d5b376884865564ff4370466e3dfa8ab6ecde0a709431d6419bfb21d4"
 
 [[files]]
 file = "mods/litematica.pw.toml"
@@ -656,11 +656,6 @@ hash = "e84380739da976c3d6afebfa2eceffd9ddbea53bb5980fce7a1dc0664994aca8"
 metafile = true
 
 [[files]]
-file = "mods/schematicpreview.pw.toml"
-hash = "3d14354d10d8f695f0263d35538d03f7e1983802f5157c79c48c639e48f49d2a"
-metafile = true
-
-[[files]]
 file = "mods/searchables.pw.toml"
 hash = "afed2e9d7188c9edce662de86be5db9af7ed95a0f533f2f189aeddecf123bafa"
 metafile = true
@@ -691,12 +686,12 @@ hash = "8c2686fa94e99b5fc77e48e4baa0c1ea24de55049ae0d59faf7b10fa46d4082e"
 metafile = true
 
 [[files]]
-file = "mods/spyglass_improvements-1.5.14-erdm.2-mc26.3-fabric.jar"
-hash = "766e72d4b6c5f49bdaf0cba6aa3177fafd85b408b79171c3afec15b2cade584c"
+file = "mods/spyglass_improvements-1.5.14-erdm.2-mc26.4.1-fabric.jar"
+hash = "ee2670e219a3ebcc5b8cb6099ecf6df1813ec783826cebbf35702ea1b7f77c4e"
 
 [[files]]
-file = "mods/surveyor-1.2.4-26.3-erdm.1.jar"
-hash = "761d13fa2b69f6cff79a42df2401a4a8dbc9e8e6e75731510c48790409599eb7"
+file = "mods/surveyor-1.2.4-26.4.1.erdm.1.jar"
+hash = "ae5cfb95b5feaa1926c8e9691d98b3e278d32c3e6f43738abd9f418efb01f485"
 
 [[files]]
 file = "mods/voxy-server-side.pw.toml"
