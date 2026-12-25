@@ -146,14 +146,14 @@ Write-Host "      $entradas archivos en el índice"
 # .packwizignore; si se cambia el nombre de un jar hay que tocar los tres
 # sitios, o la Red de seguridad 2 avisara de un huerfano.
 $binariosPermitidos = @(
-    'mods/surveyor-1.2.4-26.3-erdm.1.jar',
-    'mods/elrincon-web-0.2.0-26.3.jar',
-    'mods/itemswapper-fabric-1.0.0-beta.3-mc26.3-git.f1141c5-dirty.jar',
-    'mods/spyglass_improvements-1.5.14-erdm.2-mc26.3-fabric.jar',
-    'mods/hoofprint-1.3.0-26.3.jar',
-    'mods/erdmlauncherui-1.0.0.jar',
-    'mods/erdmdodge-0.1.1.jar',
-    'mods/desktoptooltips-1.0.0.jar',
+    'mods/surveyor-1.2.4-26.4.1.erdm.1.jar',
+    'mods/spyglass_improvements-1.5.14-erdm.2-mc26.4.1-fabric.jar',
+    'mods/itemswapper-fabric-1.0.0-beta.3-mc26.4.1-git.7346866-dirty.jar',
+    'mods/hoofprint-1.3.0-26.4.1.jar',
+    'mods/erdmlauncherui-1.0.0-mc26.4.1.jar',
+    'mods/erdmdodge-0.1.1-mc26.4.1.jar',
+    'mods/elrincon-web-0.3.2-26.4.1.jar',
+    'mods/desktoptooltips-1.0.0-mc26.4.1.jar',
     'resourcepacks/Visual Shulker Labels.zip'
 )
 # desktoptooltips-1.0.0.jar SÍ va aquí, aunque tenga metafile propio:
