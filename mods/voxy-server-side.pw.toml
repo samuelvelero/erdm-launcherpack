@@ -3,11 +3,11 @@ name = "Voxy Server Side"
 side = "both"
 
 [download]
-hash = "4ef6ff1488e27657b1020e24a2380b7054f3a5e02a27e2ac18a5a16803b1713a8bca81a279420446b0638c3fae02d32ddf39581060b6ab0891b22b1958c7825d"
+hash = "cb07e84513a28505431ffa7df520ae59a8f227109dff7a4e337e362f5b0a02b2e428c6695f7ac4ecb72407ff240cc1b814d8e178682f849978fc83c9cb5652ac"
 hash-format = "sha512"
 mode = "url"
-url = "https://cdn.modrinth.com/data/84zcagOb/versions/pelnHKPK/voxy-server-side-fabric.jar"
+url = "https://cdn.modrinth.com/data/84zcagOb/versions/1UYKnkoY/voxy-server-side-fabric.jar"
 
 [update.modrinth]
 mod-id = "84zcagOb"
-version = "pelnHKPK"
+version = "1UYKnkoY"

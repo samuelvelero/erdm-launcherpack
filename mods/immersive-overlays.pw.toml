@@ -1,13 +1,13 @@
-filename = "immersiveoverlays-1.8.6+26.3-fabric.jar"
+filename = "immersiveoverlays-1.8.10+26.4.1-fabric.jar"
 name = "Immersive Overlays"
 side = "client"
 
 [download]
-hash = "c4250d65d68985d5aacd05355599fbbef61fa87e5680f94a90a5f045aea2f2e38fe211adc2f5d26246490ff0c5a916507a86d6c801d2d5ef03db85de3d232bcd"
+hash = "dbc3a73feca720f9ca493ffd991ec5652708ed9c388bfe0609c2da8f36251cca80bdb10cae3e06c44615d55fdcb6cf64582f10d80107c33463b0fde0ce977269"
 hash-format = "sha512"
 mode = "url"
-url = "https://cdn.modrinth.com/data/PKoLkD98/versions/QHdoX6GD/immersiveoverlays-1.8.6%2B26.3-fabric.jar"
+url = "https://cdn.modrinth.com/data/PKoLkD98/versions/3aJou5KH/immersiveoverlays-1.8.10%2B26.4.1-fabric.jar"
 
 [update.modrinth]
 mod-id = "PKoLkD98"
-version = "QHdoX6GD"
+version = "3aJou5KH"

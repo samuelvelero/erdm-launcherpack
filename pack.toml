@@ -1,13 +1,13 @@
 name = "ERDM Gráficos Sofisticados"
 author = "Samukis"
-version = "23 dic 2026"
+version = "25 dic 2026"
 pack-format = "packwiz:1.1.0"
 
 [index]
 file = "index.toml"
 hash-format = "sha256"
-hash = "fcb978a3aa22dc30b2cc268daa5df316e472842df1582cbf033d8be667037a95"
+hash = "1c407b8875778cbe6a49f7f262c240eac96af43a8535f09592e5b9fa5e66e5c8"
 
 [versions]
 fabric = "0.20.1"
-minecraft = "26.3"
+minecraft = "26.4.1"

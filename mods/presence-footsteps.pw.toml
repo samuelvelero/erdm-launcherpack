@@ -1,13 +1,13 @@
-filename = "PresenceFootsteps-1.14.0+26.3.jar"
+filename = "PresenceFootsteps-1.15.0+26.4.jar"
 name = "Presence Footsteps"
 side = "client"
 
 [download]
-hash = "70525da0c631f50608b67ecdfe62fd9410fdec7bc95510946716a6465cc109fe6b93be7c75022c47a0036f9954ff5912567a393e1356a75940e9b1da5580698b"
+hash = "0598b4414c49ae6046faec03b9ba1cc8f5519cf596a910d824359580c73c1298e2f4d54e0a8136524d5346c08ec197381a8194e9cb4df557ed694d41776e057c"
 hash-format = "sha512"
 mode = "url"
-url = "https://cdn.modrinth.com/data/rcTfTZr3/versions/UUNiN7Tm/PresenceFootsteps-1.14.0%2B26.3.jar"
+url = "https://cdn.modrinth.com/data/rcTfTZr3/versions/aJZyhTdm/PresenceFootsteps-1.15.0%2B26.4.jar"
 
 [update.modrinth]
 mod-id = "rcTfTZr3"
-version = "UUNiN7Tm"
+version = "aJZyhTdm"

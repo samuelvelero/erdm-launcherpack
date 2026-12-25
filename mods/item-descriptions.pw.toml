@@ -1,13 +1,13 @@
-filename = "item_descriptions-2.8.5+26.2-fabric.jar"
+filename = "item_descriptions-2.8.6+26.4-pre-3-fabric.jar"
 name = "Item Descriptions"
 side = "client"
 
 [download]
-hash = "c919c86016fa32a34b2160203fb5b2fbe697d54656a5a0f771dbc85ac78d946dd65906554199a86fb79fd44a159a3b3161aa5d401a81305167d167ff08947a44"
+hash = "b1186f58a4ce85758e1b5f23f37905c4b5c0a26139c02617f043e0d061ced98a126586732fd7dd794e34dcd63c4b19ab41aea47c88aee6c9abb97245a4e6277a"
 hash-format = "sha512"
 mode = "url"
-url = "https://cdn.modrinth.com/data/UaizcMKP/versions/SZV6h9xw/item_descriptions-2.8.5%2B26.2-fabric.jar"
+url = "https://cdn.modrinth.com/data/UaizcMKP/versions/k9HpvFFQ/item_descriptions-2.8.6%2B26.4-pre-3-fabric.jar"
 
 [update.modrinth]
 mod-id = "UaizcMKP"
-version = "SZV6h9xw"
+version = "k9HpvFFQ"

@@ -1,13 +1,13 @@
-filename = "reachbehind-v26.3.0-mc26.3.x+fabric.jar"
+filename = "reachbehind-v26.4.1-mc26.4.x+fabric.jar"
 name = "Reach Behind"
 side = "both"
 
 [download]
-hash = "dc57b48f49561080b60fab8f162fc4ff31816031286f82cf5174a3f7524103dd18e9c80996bc8ac24c9a2f180487b3b2f3ebbaedf5cbbdcbd0709d1f9b1e342f"
+hash = "7cbc16f2ed205dd905fc004eecd20881368c1320337eb43300807c930ed55db47845d3c0434edd0256f16f8157506b089df00592c15cf6ac4aaa6c6fe49ef0da"
 hash-format = "sha512"
 mode = "url"
-url = "https://cdn.modrinth.com/data/MDljZreW/versions/bXmtRkSU/reachbehind-v26.3.0-mc26.3.x%2Bfabric.jar"
+url = "https://cdn.modrinth.com/data/MDljZreW/versions/WXbNT3Vp/reachbehind-v26.4.1-mc26.4.x%2Bfabric.jar"
 
 [update.modrinth]
 mod-id = "MDljZreW"
-version = "bXmtRkSU"
+version = "WXbNT3Vp"

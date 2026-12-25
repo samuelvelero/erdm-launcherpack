@@ -1,13 +1,13 @@
-filename = "immersive-storms-1.8.0+26.3.jar"
+filename = "immersive-storms-2.0.0+26.4.x-beta.4.jar"
 name = "Immersive Storms"
 side = "client"
 
 [download]
-hash = "250d8ea745fab7984f9a9c42f82a30956d1bc976fd322111c940c0e9a0e5d61f692adec62541eb69e610d8f0f59f4ec05cc7498b50e5ef05adf24c65550871fe"
+hash = "246e0d4125d2c6cd1e9bb8c06263cfdf2e3f004f201a1b6af7a26f5da2ff86f5668fa94fa03473a6610e91fe08534f3a91397005123a0975814e9681b749b564"
 hash-format = "sha512"
 mode = "url"
-url = "https://cdn.modrinth.com/data/SdJDElEu/versions/iArYgr87/immersive-storms-1.8.0%2B26.3.jar"
+url = "https://cdn.modrinth.com/data/SdJDElEu/versions/Z00e78zZ/immersive-storms-2.0.0%2B26.4.x-beta.4.jar"
 
 [update.modrinth]
 mod-id = "SdJDElEu"
-version = "iArYgr87"
+version = "Z00e78zZ"
