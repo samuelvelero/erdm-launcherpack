@@ -1,13 +1,13 @@
-filename = "schematicpreview-0.0.17+26.3.jar"
+filename = "schematicpreview-0.0.17+26.4.jar"
 name = "SchematicPreview"
 side = "client"
 
 [download]
-hash = "11122542f319cc13efabbeffbe8e99b8f8e4fd93035f64fa218125c473a50bbc1991fb54a9c50d17c93bf83214767e613a2a9d324e5d3be6556a595ae32171ec"
+hash = "bbf36f61d19a6c632a0073eed2d7c418e2a8e4565c0234da843554f116475c4ef88b371daa639d34d71988f36747694e7953ba2768f52e6826d14a991f9faa37"
 hash-format = "sha512"
 mode = "url"
-url = "https://cdn.modrinth.com/data/OC1Ud2T4/versions/h6RajAPd/schematicpreview-0.0.17%2B26.3.jar"
+url = "https://cdn.modrinth.com/data/OC1Ud2T4/versions/yf9lg3g6/schematicpreview-0.0.17%2B26.4.jar"
 
 [update.modrinth]
 mod-id = "OC1Ud2T4"
-version = "h6RajAPd"
+version = "yf9lg3g6"

@@ -1,13 +1,13 @@
-filename = "simpleshulkerpreview-2.6.0-mc26.3.jar"
+filename = "simpleshulkerpreview-2.6.0-mc26.4-fabric-neoforge.jar"
 name = "Simple Shulker Preview"
 side = "client"
 
 [download]
-hash = "5bdb1c1a3dad3763abc85b1b3a6991c6bbd69ad2de881ca1ee9bd7b4df64810fb2f9415bc63e87cdf268e9528e8bd8988d3c6dcf86d2eb35c305b5cace407a42"
+hash = "1ef6405ecd51bb2107b415ac1397e2afb2828d27d43324f76706b482818f7562cf8735b5042027211e4b8b60a09c2d01c85c778d1bdc0541013f51e26f627010"
 hash-format = "sha512"
 mode = "url"
-url = "https://cdn.modrinth.com/data/MLwpdyw5/versions/GjXndeAt/simpleshulkerpreview-2.6.0-mc26.3.jar"
+url = "https://cdn.modrinth.com/data/MLwpdyw5/versions/J0UlWTob/simpleshulkerpreview-2.6.0-mc26.4-fabric-neoforge.jar"
 
 [update.modrinth]
 mod-id = "MLwpdyw5"
-version = "GjXndeAt"
+version = "J0UlWTob"
