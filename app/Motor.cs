@@ -190,11 +190,19 @@ namespace Rincon
                 Rutas.Escribir(r.Dato("app-rechazada.txt"), rechazo); try { File.Delete(prueba); } catch (Exception) { }
                 return false;
             }
-            if (File.Exists(vieja)) File.Delete(vieja);
+            foreach (string x in Directory.GetFiles(Path.GetDirectoryName(yo), "Rincon.exe.viejo-*")) try { File.Delete(x); } catch (Exception) { }
+            Quitar(vieja);
             File.Move(yo, vieja);
             try { File.Move(prueba, yo); } catch { File.Move(vieja, yo); throw; }
             r.Log("launcher " + nueva + " instalado");
             return true;
+        }
+
+        /// <summary>La app puede llevar días abierta con ese mismo .exe: Windows no deja borrarlo, pero sí cambiarle el nombre.</summary>
+        static void Quitar(string exe)
+        {
+            if (!File.Exists(exe)) return;
+            try { File.Delete(exe); } catch (Exception) { File.Move(exe, Path.Combine(Path.GetDirectoryName(exe), "Rincon.exe.viejo-" + DateTime.Now.Ticks)); }
         }
 
         /// <summary>El launcher nuevo no arrancó: vuelve el anterior y hoy no se insiste con esa versión.</summary>
@@ -202,7 +210,7 @@ namespace Rincon
         {
             string mala = System.Diagnostics.FileVersionInfo.GetVersionInfo(yo).ProductVersion ?? ""; Version v;
             if (Version.TryParse(Regex.Match(mala, @"^\d+\.\d+\.\d+").Value, out v)) Rutas.Escribir(r.Dato("app-rechazada.txt"), v + "|" + DateTime.Now.ToString("yyyy-MM-dd"));
-            File.Delete(yo); File.Copy(yo + ".anterior", yo);
+            Quitar(yo); File.Copy(yo + ".anterior", yo);
             r.Log("el launcher " + mala + " no arrancó: vuelve el anterior");
         }
 
@@ -216,7 +224,7 @@ namespace Rincon
             if (pausada) { if (novedades != null) enviar(M("novedades", novedades)); Estado("pausada"); } else Revisar(false);
         }
         object novedades;
-        void EnviarAjustes() { enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "memoriaIdeal", MemoriaIdeal(Ram()), "cerrar", CerrarAlJugar, "app", Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + (Canal == "pruebas" ? " (pruebas)" : "")))); }
+        void EnviarAjustes() { enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "memoriaIdeal", MemoriaIdeal(Ram()), "cerrar", CerrarAlJugar, "companera", Companera.Nombre, "app", Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + (Canal == "pruebas" ? " (pruebas)" : "")))); }
 
         public void Revisar(bool forzar)
         {
@@ -778,6 +786,7 @@ namespace Rincon
         public void Accion(string a)
         {
             if (a == "cuenta") Process.Start(new ProcessStartInfo(r.Prism) { WorkingDirectory = r.Raiz, UseShellExecute = false });
+            else if (a == "companera") Process.Start(new ProcessStartInfo(System.Windows.Forms.Application.ExecutablePath, "--app --raiz \"" + r.Raiz.TrimEnd('\\') + "\"") { UseShellExecute = false });
             else if (a == "carpeta") Process.Start("explorer.exe", "\"" + r.Minecraft + "\"");
             else if (a == "registro") Process.Start("notepad.exe", "\"" + r.Dato("rincon.log") + "\"");
             else if (a == "capturas") { Directory.CreateDirectory(r.Mc("screenshots")); Process.Start("explorer.exe", "\"" + r.Mc("screenshots") + "\""); }

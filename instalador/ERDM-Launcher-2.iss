@@ -33,7 +33,7 @@
 #else
   #define MarcaCorta "ERDM Launcher"
 #endif
-#define Version      "2.4.6"
+#define Version      "2.5.0"
 #define Autor        "Samukis"
 ; Rincon.exe es el launcher; Prism sigue debajo y gestiona las cuentas
 #define Ejecutable   "Rincon.exe"
@@ -185,9 +185,13 @@ Type: files; Name: "{group}\{#MarcaCorta} (ventana del launcher).lnk"
 [UninstallDelete]
 ; Datos del launcher nuevo. Los mods del jugador (tus-mods*) se dejan.
 Type: filesandordirs; Name: "{app}\rincon\webview"
+Type: filesandordirs; Name: "{app}\rincon\companera"
+Type: files;          Name: "{userprograms}\Catalejo.lnk"
+Type: files;          Name: "{app}\Companera.ico"
 Type: filesandordirs; Name: "{app}\rincon\ui-*"
 Type: files;          Name: "{app}\rincon\*.*"
 Type: files;          Name: "{app}\Rincon.exe.anterior"
+Type: files;          Name: "{app}\Rincon.exe.viejo-*"
 Type: files;          Name: "{app}\Rincon-nuevo.exe"
 ; Al desinstalar se borra lo que Prism y los mods generan en tiempo de
 ; ejecución. Se deja intacto instances\...\saves: si el jugador tiene mundos

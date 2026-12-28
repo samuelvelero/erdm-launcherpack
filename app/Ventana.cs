@@ -129,7 +129,7 @@ namespace Rincon
             if (Math.Abs(web.ZoomFactor - z) > .005) web.ZoomFactor = Math.Max(.5, z);
         }
 
-        async Task AsegurarWebView2()
+        public static async Task AsegurarWebView2()
         {
             try { if (!string.IsNullOrEmpty(CoreWebView2Environment.GetAvailableBrowserVersionString())) return; }
             catch (WebView2RuntimeNotFoundException) { }

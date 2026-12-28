@@ -10,6 +10,7 @@ header{position:relative;grid-row:1;grid-column:1/-1;display:flex;justify-conten
 #logo{width:min(372px,40vw);height:auto;margin:4px 0 0 4px}
 #arriba{display:flex;gap:var(--space-2);-webkit-app-region:no-drag;app-region:no-drag}
 #marco{display:flex;gap:var(--px);margin-left:var(--space-2)}
+#online,#b-companera{white-space:nowrap;flex-shrink:0}
 #online{font-size:20px}
 /* Los avisos salen debajo de la barra: arriba taparían cerrar y minimizar */
 .ui-toasts{top:76px}
