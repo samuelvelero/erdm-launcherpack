@@ -13,7 +13,7 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 14,
+    "version": 15,
     "archivos": {
       "avatar.js": "0783bbd9346fb5d8127fe243befc671ecbff373eda10341eaa215591c07a7a7c",
       "index.html": "7880c3340cba2032b8654543017eac8b41be3962737d70abefd2dd195121f49c",
@@ -22,7 +22,7 @@
       "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
       "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
       "lar.png": "d76f72e9f6b7fdcb000b08cb6fea0db2013f8139ebb6e4dd0162f0291690e489",
-      "launcher.css": "f464ca39be9d57d2ccb5686f999c528a5ebcb229de3192dd33f9cc6c74e2bffc",
+      "launcher.css": "916d897574c1d46976f73d7630ed4ad7c9f1f4036748e8584b1cc8ff04a94e32",
       "launcher.js": "7d0c974419d831ca03d1046fb7034a01a825383eb9396b0b2e2b84954fe7ac91",
       "logo.png": "55931dbd7525d647fd07a99eb9aabd860946793128a7cc5b19e19e21b7e6c114"
     }
