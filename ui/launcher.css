@@ -75,6 +75,7 @@ footer{position:relative;grid-row:3;grid-column:1/-1;display:grid;grid-template-
 #demo{flex:none;display:flex;gap:var(--space-2);overflow-x:auto;padding:var(--space-3) var(--space-4);background:var(--backdrop);border-top:var(--px) solid var(--ink)}
 #demo span{flex:none;align-self:center;color:var(--text-muted)}
 #demo button{flex:none}
+@media(max-width:1040px){#logo{width:26vw}}
 @media(max-width:820px){
   body{overflow:auto;height:auto}
   #app{overflow:visible;flex:none;min-height:calc(100dvh - 58px);grid-template:auto 330px auto auto/minmax(0,1fr)}
