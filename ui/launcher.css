@@ -12,6 +12,7 @@ header{position:relative;grid-row:1;grid-column:1/-1;display:flex;justify-conten
 #marco{display:flex;gap:var(--px);margin-left:var(--space-2)}
 #online,#b-companera{white-space:nowrap;flex-shrink:0}
 #online{font-size:20px}
+#b-companera img{display:block;margin:-3px 0}
 /* Los avisos salen debajo de la barra: arriba taparían cerrar y minimizar */
 .ui-toasts{top:76px}
 /* Con una ventana abierta van abajo, para no tapar su X */

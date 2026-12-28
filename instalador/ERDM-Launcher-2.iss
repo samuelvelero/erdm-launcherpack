@@ -33,7 +33,7 @@
 #else
   #define MarcaCorta "ERDM Launcher"
 #endif
-#define Version      "2.5.0"
+#define Version      "2.5.1"
 #define Autor        "Samukis"
 ; Rincon.exe es el launcher; Prism sigue debajo y gestiona las cuentas
 #define Ejecutable   "Rincon.exe"
@@ -186,8 +186,8 @@ Type: files; Name: "{group}\{#MarcaCorta} (ventana del launcher).lnk"
 ; Datos del launcher nuevo. Los mods del jugador (tus-mods*) se dejan.
 Type: filesandordirs; Name: "{app}\rincon\webview"
 Type: filesandordirs; Name: "{app}\rincon\companera"
-Type: files;          Name: "{userprograms}\Lar.lnk"
-Type: files;          Name: "{app}\Companera.ico"
+Type: files;          Name: "{userprograms}\Lar App.lnk"
+Type: files;          Name: "{app}\LarApp.ico"
 Type: filesandordirs; Name: "{app}\rincon\ui-*"
 Type: files;          Name: "{app}\rincon\*.*"
 Type: files;          Name: "{app}\Rincon.exe.anterior"

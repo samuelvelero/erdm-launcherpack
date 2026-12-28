@@ -8,7 +8,7 @@
 var $ = function (id) { return document.getElementById(id); }, svg = ERDMUI.svg;
 var host = window.chrome && window.chrome.webview;
 function enviar(m) { if (host) host.postMessage(m); else Demo.recibir(m); }
-var S = { estado: 'comprobando', progreso: 0, version: 'esencial', ajustes: { memoria: 4, memoriaMax: 16, memoriaIdeal: 4, cerrar: false, companera: host ? '' : 'Lar', app: '2.5.0' }, server: null, novedades: [], cuentas: [], juego: null, mods: null };
+var S = { estado: 'comprobando', progreso: 0, version: 'esencial', ajustes: { memoria: 4, memoriaMax: 16, memoriaIdeal: 4, cerrar: false, companera: host ? '' : 'Lar App', app: '2.5.1' }, server: null, novedades: [], cuentas: [], juego: null, mods: null };
 var PACKS = {
   'esencial': { nombre: 'Esencial', texto: 'Ligera y fluida. Para laptops o si juegas mucho rato.' },
   'graficos-sofisticados': { nombre: 'Gráficos sofisticados', texto: 'Sombras, animaciones y sonido ambiente. Pide tarjeta de video.' }
@@ -27,8 +27,8 @@ var ESTADOS = {
 var ALMA = '<svg class="ui-icon" viewBox="0 0 8 8" width="24" height="24" aria-hidden="true" shape-rendering="crispEdges">' + ['...a....', '..aa..a.', '..aba.a.', '.abbbaa.', '.abccba.', 'abcccba.', 'abcccba.', '.abbba..'].map(function (f, y) {
   return f.split('').map(function (c, x) { return c === '.' ? '' : '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="var(--' + { a: 'hilo-2', b: 'alma', c: 'alma-luz' }[c] + ')"/>'; }).join('');
 }).join('') + '</svg>';
-// Lar, la llamita de la app (el mismo dibujo que herramientas/icono_app.py)
-var LAR = '<svg viewBox="12 5 72 82" width="24" height="27" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M42 6L62 26L66 38L73 31L82 48V66L66 86H30L14 66V48L34 26zM32 55V71H43V55zM53 55V71H64V55z"/></svg>';
+// La llamita de Lar App (herramientas/icono_app.py)
+var LAR = '<img src="lar.png" width="32" height="32" alt="">';
 function falta(s) { return s < 50 ? 'queda menos de 1 min' : s < 3600 ? 'quedan cerca de ' + Math.max(1, Math.round(s / 60)) + ' min' : 'queda más de 1 hora'; }
 function pintar() {
   var e = ESTADOS[S.estado] || ESTADOS.comprobando, b = $('b-jugar'), d = e.d || '';

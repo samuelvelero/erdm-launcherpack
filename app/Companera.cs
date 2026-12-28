@@ -17,7 +17,7 @@ namespace Rincon
     class Companera : Form
     {
         /// <summary>El nombre que ve el jugador. Sale de aquí también para el botón del launcher; el instalador lo repite al desinstalar.</summary>
-        public const string Nombre = "Lar";
+        public const string Nombre = "Lar App";
         const string Sitio = "app.elrincondeminecraft.com", Id = "ERDM.Companera";
         // Aquí ya está instalada, y WebView2 no recibe avisos con la app cerrada: que no ofrezca ninguna de las dos cosas
         const string Preparar = "if(location.host==='" + Sitio + "'){try{Object.defineProperty(navigator,'standalone',{value:true})}catch(e){}try{delete window.PushManager}catch(e){}}";
@@ -117,11 +117,18 @@ namespace Rincon
         /// <summary>Se crea la primera vez que se abre. Si el jugador lo borra, no vuelve.</summary>
         void Acceso()
         {
-            string ico = Path.Combine(rutas.Raiz, "Companera.ico"), marca = rutas.Dato("companera-acceso.txt");
+            string ico = Path.Combine(rutas.Raiz, "LarApp.ico"), marca = rutas.Dato("companera-acceso.txt");
             byte[] b = Programa.Recurso("App.ico");
             if (!File.Exists(ico) || new FileInfo(ico).Length != b.Length) File.WriteAllBytes(ico, b);
-            if (Rutas.Leer(marca) == Nombre) return;
-            string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Nombre + ".lnk");
+            string puesto = Rutas.Leer(marca).Trim(), inicio = Environment.GetFolderPath(Environment.SpecialFolder.Programs), lnk = Path.Combine(inicio, Nombre + ".lnk");
+            if (puesto == Nombre) return;
+            if (puesto != "")
+            {
+                // La app cambió de nombre: el acceso también, salvo que el jugador lo haya borrado
+                string antes = Path.Combine(inicio, puesto + ".lnk");
+                if (!File.Exists(antes)) { Rutas.Escribir(marca, Nombre); return; }
+                File.Delete(antes);
+            }
             var enlace = (IShellLinkW)new ShellLink();
             enlace.SetPath(Application.ExecutablePath);
             enlace.SetArguments(Orden(rutas));
