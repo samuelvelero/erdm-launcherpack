@@ -27,8 +27,6 @@ var ESTADOS = {
 var ALMA = '<svg class="ui-icon" viewBox="0 0 8 8" width="24" height="24" aria-hidden="true" shape-rendering="crispEdges">' + ['...a....', '..aa..a.', '..aba.a.', '.abbbaa.', '.abccba.', 'abcccba.', 'abcccba.', '.abbba..'].map(function (f, y) {
   return f.split('').map(function (c, x) { return c === '.' ? '' : '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="var(--' + { a: 'hilo-2', b: 'alma', c: 'alma-luz' }[c] + ')"/>'; }).join('');
 }).join('') + '</svg>';
-// La llamita de Lar App (herramientas/icono_app.py)
-var LAR = '<img src="lar.png" width="32" height="32" alt="">';
 function falta(s) { return s < 50 ? 'queda menos de 1 min' : s < 3600 ? 'quedan cerca de ' + Math.max(1, Math.round(s / 60)) + ' min' : 'queda más de 1 hora'; }
 function pintar() {
   var e = ESTADOS[S.estado] || ESTADOS.comprobando, b = $('b-jugar'), d = e.d || '';
@@ -48,7 +46,7 @@ function pintar() {
   var t = $('t-version'); t.textContent = ''; var s = document.createElement('small'); s.textContent = 'Versión'; t.appendChild(s); t.appendChild(document.createTextNode(PACKS[S.version].nombre));
   $('b-version').disabled = S.estado === 'actualizando' || S.estado === 'abriendo' || S.estado === 'jugando';
   var ap = $('b-companera'), an = S.ajustes.companera; ap.hidden = !an; // un .exe de antes no la manda: no hay botón
-  if (an && ap.textContent !== an) { ap.innerHTML = LAR; ap.appendChild(document.createTextNode(an)); }
+  if (an) { ap.title = an; ap.setAttribute('aria-label', an); }
   var o = $('online'), sv = S.server; o.hidden = !sv;
   if (sv) { o.className = 'ui-stat' + (sv.encendido ? '' : ' ui-stat--danger'); o.innerHTML = sv.encendido ? ALMA : ''; o.appendChild(document.createTextNode(!sv.encendido ? 'Server apagado' : sv.jugando === 1 ? '1 alma en la isla' : sv.jugando + ' almas en la isla')); }
 }

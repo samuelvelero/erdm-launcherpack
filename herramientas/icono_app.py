@@ -30,7 +30,9 @@ if __name__ == "__main__":
     for t, p in zip(tamanos, pngs):
         cab += struct.pack("<BBBBHHII", t % 256, t % 256, 0, 0, 1, 32, len(p), pos); pos += len(p)
     (AQUI.parent / "app" / "App.ico").write_bytes(cab + b"".join(pngs))
-    dibujar(72).save(AQUI.parent / "ui" / "lar.png")
+    # Botón del launcher: la llamita suelta, sin recuadro
+    t = Image.open(AQUI / "lar" / "J.png").convert("RGBA"); t = t.crop(t.getchannel("A").getbbox()); t.thumbnail((108, 108), Image.LANCZOS)
+    t.save(AQUI.parent / "ui" / "lar.png")
     if len(sys.argv) > 1:
         sal = Path(sys.argv[1]); sal.mkdir(parents=True, exist_ok=True)
         for t in (192, 512): dibujar(t).save(sal / f"app-{t}.png")

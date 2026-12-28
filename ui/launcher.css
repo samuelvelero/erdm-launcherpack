@@ -10,9 +10,11 @@ header{position:relative;grid-row:1;grid-column:1/-1;display:flex;justify-conten
 #logo{width:min(372px,40vw);height:auto;margin:4px 0 0 4px}
 #arriba{display:flex;gap:var(--space-2);-webkit-app-region:no-drag;app-region:no-drag}
 #marco{display:flex;gap:var(--px);margin-left:var(--space-2)}
-#online,#b-companera{white-space:nowrap;flex-shrink:0}
+#online{white-space:nowrap;flex-shrink:0}
 #online{font-size:20px}
-#b-companera img{display:block;margin:-3px 0}
+/* Lar App (herramientas/icono_app.py dibuja la llamita): azul oscuro para que brille */
+#b-companera{--b-fill:#122a66;--b-hi:#2c50b0;--b-lo:#0a1a48;flex-shrink:0}
+#b-companera img{display:block;height:27px;width:auto}
 /* Los avisos salen debajo de la barra: arriba taparían cerrar y minimizar */
 .ui-toasts{top:76px}
 /* Con una ventana abierta van abajo, para no tapar su X */
