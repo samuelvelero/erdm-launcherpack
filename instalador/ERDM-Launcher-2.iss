@@ -186,7 +186,7 @@ Type: files; Name: "{group}\{#MarcaCorta} (ventana del launcher).lnk"
 ; Datos del launcher nuevo. Los mods del jugador (tus-mods*) se dejan.
 Type: filesandordirs; Name: "{app}\rincon\webview"
 Type: filesandordirs; Name: "{app}\rincon\companera"
-Type: files;          Name: "{userprograms}\Catalejo.lnk"
+Type: files;          Name: "{userprograms}\Lar.lnk"
 Type: files;          Name: "{app}\Companera.ico"
 Type: filesandordirs; Name: "{app}\rincon\ui-*"
 Type: files;          Name: "{app}\rincon\*.*"
