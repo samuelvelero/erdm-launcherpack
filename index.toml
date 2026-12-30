@@ -540,6 +540,10 @@ hash = "7619ed8deb2cbb416927e6dc98d06e2d99b02e815f0a91dfbfd57fc5051279a4"
 metafile = true
 
 [[files]]
+file = "mods/erdm-titulo-1.0.0.jar"
+hash = "d219378f0ebfbcd4a8003f7ebf795aba513d5b9ed6af3a82b580fa972dc4c748"
+
+[[files]]
 file = "mods/erdmdodge-0.1.1-mc26.4.1.jar"
 hash = "2d6ab5b9fbaeb24d8620bf90441e35d91bc9bcae121975cf3ccea47f3886d087"
 
