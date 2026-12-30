@@ -1,0 +1,481 @@
+/* Copiado del Vestidor con herramientas/cosmeticos.py: los cambios se hacen allá. */
+/* Lotes: piezas hechas fuera (por ejemplo con el kit de Antigravity) que se suman al catálogo sin tocar ropa.js ni vivo.js.
+   Uso: Vestidor.lote('nombre', ayudas => { pieza({...}); disfraz({...}); conjunto({...}) }). Formato completo en guia/2-formato.md del kit. */
+(function(){
+'use strict';
+const V=window.Vestidor,{PRENDAS,POR,CONJUNTOS,VIVO,ayuda,pintura}=V;
+const RANURAS=['cabeza','pasa','posado','hombros','manos','muneca','cuello','pecho','torso','espalda','cola','cintura','piernas','rodillas','medias','pies','hada','aura'];
+V.lotes=V.lotes||[];V.RANURAS=RANURAS;
+V.lote=function(nombre,f){const L={nombre,piezas:[],conjuntos:[],fallas:[]};V.lotes.push(L);
+  const falla=(id,m)=>L.fallas.push([id,m]);
+  const colores=(id,cs)=>{if(!Array.isArray(cs)||!cs.length){falla(id,'faltan los colores (cs)');cs=[['Único','#8b93a8']]}
+    return cs.map(k=>{const [n,A,D,E]=Array.isArray(k)?k:[k.n,k.A,k.D,k.E];for(const h of [A,D,E])if(h!==undefined&&!/^#[0-9a-f]{6}$/.test(h))falla(id,`color mal escrito «${h}» (usa #rrggbb en minúsculas)`);return {n,P:V.pal(A,D,E),v:A}})};
+  const nueva=q=>{if(!/^[a-z][a-z0-9]{2,17}$/.test(q.id||''))falla(q.id||'?','id inválido: de 3 a 18 letras minúsculas o números, sin guiones');
+    if(POR[q.id]||(V.OCUPADOS||{})[q.id]){falla(q.id,'ese id ya existe en el catálogo');return false}
+    PRENDAS.push(q);POR[q.id]=q;return true};
+  const base=q=>({id:q.id,n:q.n,t:q.t,lote:nombre,para:q.para||'nueva',...(q.m&&{m:q.m}),...(q.ini&&{ini:q.ini}),...(q.premio&&{premio:1})});
+  const pieza=q=>{const d3=typeof q.modelo==='function',pl=typeof q.pinta==='function';
+    if(!RANURAS.includes(q.s))falla(q.id,`ranura desconocida «${q.s}»`);if(!d3&&!pl)falla(q.id,'no tiene modelo ni pinta');
+    if(!nueva({...base(q),s:q.s,d3,precio:q.precio??(d3?12:2),cs:colores(q.id,q.cs),...(q.tapa&&{tapa:q.tapa}),...(d3&&{vivo:1}),...(pl&&{pinta:q.pinta})}))return;
+    if(d3)VIVO[q.id]={n:q.modelo,...(q.s==='cabeza'&&q.casco!==false&&{casco:1}),...(q.oculta&&{oculta:q.oculta})};L.piezas.push(q.id)};
+  const disfraz=q=>{for(const k of ['ropa','zapatos'])if(typeof q[k]!=='function')falla(q.id,'al disfraz le falta '+k);const cs=colores(q.id,q.cs);
+    const arma=g=>(b,P)=>{const r=g(P);pintura.cose(b,{di:pintura.di(P,r.colores),...r})};
+    if(!nueva({...base(q),s:'traje',z:'z'+q.id,d3:false,precio:q.precio??3,cs,pinta:arma(q.ropa)}))return;
+    nueva({id:'z'+q.id,s:'pies',n:q.zn||'Zapatos',de:q.id,d3:false,precio:0,cs,pinta:arma(q.zapatos)});L.piezas.push(q.id)};
+  const conjunto=q=>{const l={},ajenas=[];/* ajenas: del catálogo, pero sin dibujo en el kit */for(const s in q.piezas||{}){const [id,i]=[].concat(q.piezas[s]),p=POR[id]||(V.OCUPADOS||{})[id];
+      if(!p){falla(q.id,`el conjunto pide «${id}», que no existe`);return}if(p.s!==s)falla(q.id,`«${id}» va en «${p.s}», no en «${s}»`);if(p.premio)falla(q.id,`«${id}» es un premio y no se vende`);if(p.cs)l[s]=[id,Math.min(i||0,p.cs.length-1)];else ajenas.push(p)}
+    if(CONJUNTOS.some(c=>c.id===q.id)){falla(q.id,'ya hay un conjunto con ese id');return}
+    if(l.traje&&!l.pies)l.pies=[POR[l.traje[0]].z,l.traje[1]];const piezas=Object.keys(l).map(s=>POR[l[s][0]]).filter(p=>!p.de).concat(ajenas);
+    CONJUNTOS.push({id:q.id,n:q.n,t:q.t,l,lote:nombre,piezas,ajenas,precio:piezas.reduce((a,p)=>a+p.precio,0)});L.conjuntos.push(q.id)};
+  try{f({...ayuda,...pintura,pieza,disfraz,conjunto})}catch(x){falla('(archivo)',x.message)}
+  return L};
+})();
+
+/* Lote: pompompurin-muffin (versión de estudio)
+   Cosméticos inspirados en Pompompurín y Muffin en estilo Minecraft Java. */
+Vestidor.lote('pompompurin-muffin', ({ c, lam, item, nd, esp, G, S, C, PI, P8, R0, lim, sua, az, ladr, vai, mira, lados, X0, cola, lluvia, modelo, N12, tela, di, pieza, disfraz, conjunto }) => {
+
+  // 1. Cabeza: Boina marrón clásica con rabito y orejas largas doradas de Pompompurín
+  pieza({
+    id: 'orejasflan', s: 'cabeza', n: 'Boina de Pompompurín', precio: 14, tapa: 1, m: [31, 44],
+    t: 'Boina marrón con rabito arriba y orejas largas amarillas que rebotan al caminar.',
+    cs: [
+      ['Pompompurín', '#ffda48', '#6e3d26', '#fff2b2'],
+      ['Flan tostado', '#ffc83a', '#562c18', '#ffe896'],
+      ['Fresa y cacao', '#ffd2dc', '#743648', '#fff4f6'],
+    ],
+    modelo(P) {
+      const borde = c(-4.5, 8, -4.5, 9, 1, 9, P.D, (k, i, j) => {
+        if (k === 't' || k === 'b') return P.d;
+        return i === 0 || i === 8 ? P.d : undefined;
+      }, { inf: 0.25 });
+      const copa = c(-5, 9, -5, 10, 2, 10, P.D, (k, i, j) => {
+        if (k === 't') {
+          if (i === 0 || i === 9 || j === 0 || j === 9) return P.d;
+          if ((i === 2 || i === 3) && (j === 2 || j === 3)) return '#8a5234';
+          return undefined;
+        }
+        if (k === 'b') return P.d;
+        return j === 1 ? P.d : (i === 0 || i === 9 ? P.d : undefined);
+      });
+      const rabito = c(-1, 11, -1, 2, 2, 2, P.D, (k, i, j) =>
+        k === 't' ? (i === 0 && j === 0 ? '#8a5234' : undefined) : j === 1 ? P.d : undefined);
+
+      const orejaSup = [c(0, -3, -1.5, 2, 3, 3, P.A, (k, i, j) => {
+        if (k === 't') return P.C;
+        if (k === 'l') return j > 0 && i === 1 ? P.E : undefined;
+        return undefined;
+      })];
+      const orejaInf = [c(0, -3, -1.5, 2, 3, 3, P.A, (k, i, j) => {
+        if (k === 'b') return P.B;
+        if (k === 'l') return i === 1 && j < 2 ? P.E : undefined;
+        return j === 2 && (i === 0 || i === 2) ? P.B : undefined;
+      })];
+      const lado = (cajas, s) => (s > 0 ? cajas : cajas.map(esp));
+
+      return [
+        nd([borde, copa, rabito], null, [1, -1].map(s =>
+          nd(lado(orejaSup, s), e => {
+            const gesto = sua(ladr(e, 5.5, 0.9, s > 0 ? 0 : 0.15));
+            const susto = e.susto < 0.7 ? 0.75 * S(PI * e.susto / 0.7) : 0;
+            const paso = 0.24 * e.k * Math.abs(S(e.fase + (s > 0 ? 0 : 0.5)));
+            const salto = lim(-e.vy * 0.03, -0.2, 0.6);
+            return G(s * 4.5, 8.5, -0.5, 'z', s * (0.18 + gesto * 0.35 + paso + salto + susto));
+          }, [
+            nd(lado(orejaInf, s), e => {
+              const paso = 0.22 * e.k * S(e.fase + (s > 0 ? 0 : PI));
+              const salto = lim(-e.vy * 0.025, -0.25, 0.45);
+              return G(0, -3, 0, 'z', s * (0.08 + salto) + paso);
+            }),
+          ])
+        ), { a: 'ca' }),
+      ];
+    },
+  });
+
+  // 2. Cabeza (mascota): Pompompurín echadito sobre tu cabeza
+  pieza({
+    id: 'pomponcabeza', s: 'cabeza', n: 'Pompompurín en la cabeza', precio: 15, tapa: 1, m: [32, 44],
+    t: 'Un Pompompurín gordito echado en tu cabeza que mueve sus orejas y agita su colita.',
+    cs: [
+      ['Pompompurín', '#ffda48', '#6e3d26', '#fff2b2'],
+      ['Flan tostado', '#ffc83a', '#562c18', '#ffe896'],
+      ['Fresa y cacao', '#ffd2dc', '#743648', '#fff4f6'],
+    ],
+    modelo(P) {
+      const cuerpo = c(-3.5, 8, -3.5, 7, 5, 7, P.A, {
+        f: ['.......', '.......', '.K.D.K.', '.......', 'B.....B'],
+        k: ['.......', '.......', '.......', '.......', 'BBBBBBB'],
+        s: ['.......', '.......', '.......', '.......', 'B.....B'],
+        t: ['CCCCCCC', 'C.....C', 'C.....C', 'C.....C', 'C.....C', 'C.....C', 'CCCCCCC'],
+        b: ['BBBBBBB', 'BBBBBBB', 'BBBBBBB', 'BBBBBBB', 'BBBBBBB', 'BBBBBBB', 'BBBBBBB'],
+        q: { K: '#3b2214' },
+      });
+      const boina = c(-2.5, 13, -2.5, 5, 1, 5, P.D, (k, i, j) =>
+        k === 't' ? (i === 1 && j === 1 ? '#8a5234' : i === 0 || i === 4 || j === 0 || j === 4 ? P.d : undefined) : P.d);
+      const rabito = c(-0.5, 14, -0.5, 1, 1, 1, P.D, (k) => (k === 't' ? '#8a5234' : undefined));
+      const pataL = c(-3, 8, 3.5, 2, 1, 1, P.A, (k) => (k === 't' ? P.C : k === 'b' ? P.B : undefined));
+      const pataR = esp(pataL);
+      const oreja = [c(0, -3, -1, 2, 3, 2, P.A, (k, i, j) =>
+        k === 't' ? P.C : k === 'b' ? P.B : k === 'l' && j > 0 ? P.E : undefined)];
+      const colita = [c(-1, -1, -2, 2, 2, 2, P.A, (k) => (k === 't' ? P.C : k === 'b' ? P.B : undefined))];
+      const lado = (cajas, s) => (s > 0 ? cajas : cajas.map(esp));
+
+      return [
+        nd([cuerpo, boina, rabito, pataL, pataR], null, [
+          ...[1, -1].map(s => nd(lado(oreja, s), e => {
+            const gesto = sua(ladr(e, 4.8, 0.8, s > 0 ? 0 : 0.12));
+            const susto = e.susto < 0.7 ? 0.7 * S(PI * e.susto / 0.7) : 0;
+            const paso = 0.22 * e.k * Math.abs(S(e.fase + (s > 0 ? 0 : 0.4)));
+            const salto = lim(-e.vy * 0.025, -0.2, 0.5);
+            return G(s * 3.5, 12, 0.5, 'z', s * (0.14 + gesto * 0.32 + paso + salto + susto));
+          })),
+          nd(colita, e => {
+            const feliz = ladr(e, 4.0, 0.9);
+            const meneo = feliz > 0 ? 0.45 * S(e.t * 18) * feliz : 0;
+            return G(0, 9.5, -3.5, 'y', meneo + 0.28 * e.k * S(e.fase));
+          }),
+        ], { a: 'ca' }),
+      ];
+    },
+  });
+
+  // 3. Mascota de hombro: Muffin, el hámster gordito con su panecillo
+  pieza({
+    id: 'hamsterbollo', s: 'posado', n: 'Muffin en el hombro', precio: 14, m: [27, 36],
+    t: 'Muffin en tu hombro mordisqueando un panecillo de caramelo; se agacha si te golpean.',
+    cs: [
+      ['Muffin clásico', '#d99b52', '#fff6e6', '#f294a0'],
+      ['Muffin canela', '#c48244', '#fff0d8', '#ee8896'],
+      ['Muffin crema', '#e6b87c', '#ffffff', '#f5a4b4'],
+    ],
+    modelo(P) {
+      const cuerpo = c(-4, 0, -2, 5, 5, 4, P.A, {
+        f: ['C...C', 'DKDKD', 'EDDDE', 'DDDDD', 'BDDDB'],
+        k: ['..C..', '.CAC.', '..B..', '.BAB.', 'BBBBB'],
+        s: ['C...', 'D...', 'DD..', 'DDD.', 'dDBB'],
+        t: ['..C..', '.CAC.', '.CAC.', '..B..'],
+        b: ['BBBBB', 'BDDDB', 'BDDDB', 'BBBBB'],
+      });
+      const oreja = [c(-1, 0, -0.5, 2, 2, 1, P.A, {
+        f: ['CB', 'EB'],
+        k: ['CB', 'BB'],
+        s: ['C', 'B'],
+        t: ['CB'],
+        b: ['BB'],
+      })];
+      const muffin = [c(-1.5, -1, 0, 3, 2, 2, '#ffda48', {
+        f: ['mCm', 'dDd'],
+        k: ['mmm', 'dDd'],
+        s: ['mm', 'dD'],
+        t: ['mCm', 'mmm'],
+        b: ['ddd', 'ddd'],
+        q: { m: '#6e3d26', C: '#8c5436', D: '#ffda48', d: '#d6a428' },
+      })];
+      const colita = [c(-0.5, 0, -1, 1, 1, 1, P.D, (k) => (k === 'b' ? P.d : undefined))];
+
+      return [
+        nd([cuerpo], e => {
+          const susto = e.susto < 0.8 ? 0.35 * S(PI * e.susto / 0.8) : 0;
+          const salto = lim(-e.vy * 0.015, -0.15, 0.25);
+          return G(0, 0, 0, 'x', susto + salto);
+        }, [
+          nd(oreja, e => G(-3, 5, -0.5, 'z', 0.1 + 0.22 * sua(ladr(e, 4.2, 0.5)) - (e.susto < 0.8 ? 0.35 * S(PI * e.susto / 0.8) : 0))),
+          nd(oreja.map(esp), e => G(0, 5, -0.5, 'z', -0.1 - 0.22 * sua(ladr(e, 4.2, 0.5, 0.1)) + (e.susto < 0.8 ? 0.35 * S(PI * e.susto / 0.8) : 0))),
+          nd(muffin, e => {
+            const muerde = ladr(e, 4.8, 1.1);
+            return G(-1.5, 1.5, 2, 'x', muerde > 0 ? 0.26 * S(e.t * 18) * muerde : 0.08 * e.k * S(e.fase));
+          }),
+          nd(colita, e => G(-1.5, 1, -2, 'y', 0.25 * e.k * S(e.fase) + 0.3 * sua(ladr(e, 4.8, 1.1)) * S(e.t * 12))),
+        ], { a: 'sD' }),
+      ];
+    },
+  });
+
+  // 4. Cola: Colita redonda y mullida de Pompompurín con lacito marrón
+  pieza({
+    id: 'colapompon', s: 'cola', n: 'Colita de Pompompurín', precio: 11, m: [14, 38],
+    t: 'Colita amarilla esponjosa con lazo marrón que se sacude feliz cada pocos segundos.',
+    cs: [
+      ['Pompompurín', '#ffda48', '#6e3d26', '#fff2b2'],
+      ['Flan tostado', '#ffc83a', '#562c18', '#ffe896'],
+      ['Fresa y cacao', '#ffd2dc', '#743648', '#fff4f6'],
+    ],
+    modelo(P) {
+      const nudo = c(-1.5, -1, -1, 3, 2, 1, P.D, {
+        f: ['dEd', 'DdD'],
+        k: ['dEd', 'DdD'],
+        s: ['d', 'D'],
+        t: ['DED'],
+        b: ['ddd'],
+      });
+      const cintaL = [lam(-2.5, -3, -0.5, ['DD', 'dD', '_d'], 'z', { q: { D: P.D, d: P.d } })];
+      const cintaR = cintaL.map(esp);
+      const pompon = c(-2, -2, -4, 4, 4, 4, P.A, (k, i, j) => {
+        if (k === 't') return (i === 1 || i === 2) && (j === 1 || j === 2) ? P.C : undefined;
+        if (k === 'b') return P.B;
+        return j === 3 && (i === 0 || i === 3) ? P.B : undefined;
+      });
+      const copete = c(-1.5, -1.5, -5, 3, 3, 1, P.A, {
+        f: ['.C.', '...', 'B.B'],
+        k: ['.C.', '...', 'B.B'],
+        s: ['C', '.', 'B'],
+        t: ['CCC'],
+        b: ['BBB'],
+      });
+
+      return [
+        nd([nudo, ...cintaL, ...cintaR], () => G(0, 2.5, -2), [
+          nd(null, e => {
+            const salto = lim(e.sa * 0.25, 0, 0.4);
+            const susto = e.susto < 0.7 ? 0.5 * S(PI * e.susto / 0.7) : 0;
+            return G(0, 0, -1, 'x', 0.12 + salto + susto);
+          }, [
+            nd([pompon, copete], e => {
+              const feliz = ladr(e, 4.5, 1.0);
+              const meneo = feliz > 0 ? 0.42 * S(e.t * 18) * feliz : 0;
+              return G(0, 0, 0, 'y', meneo + 0.25 * e.k * S(e.fase) - e.lat * 0.35);
+            }),
+          ]),
+        ], { a: 'to' }),
+      ];
+    },
+  });
+
+  // 5. Cintura: Cinturón marrón con bolsita de galletas y cucharita de flan
+  pieza({
+    id: 'cintupostre', s: 'cintura', n: 'Cinturón de flan y cuchara', precio: 12, m: [14, 42],
+    t: 'Correa marrón con bolsita de galletas y cucharita de postre que se balancean al andar.',
+    cs: [
+      ['Pompompurín', '#ffda48', '#6e3d26', '#fff2b2'],
+      ['Flan tostado', '#ffc83a', '#562c18', '#ffe896'],
+      ['Fresa y cacao', '#ffd2dc', '#743648', '#fff4f6'],
+    ],
+    modelo(P) {
+      const correa = c(-4, 0, -2, 8, 2, 4, P.D, {
+        f: ['d..AA..d', 'dd.AA.dd'],
+        k: ['dDDDDDDd', 'dddddddd'],
+        s: ['dDDd', 'dddd'],
+        t: ['dddddddd', 'DDDDDDDD', 'DDDDDDDD', 'dddddddd'],
+        b: ['dddddddd', 'dddddddd', 'dddddddd', 'dddddddd'],
+      }, { inf: 0.35 });
+
+      const bolsa = [
+        c(-1.5, -3.5, 0, 3, 3, 2, P.A, {
+          f: ['CCC', '.D.', 'BBB'],
+          k: ['CCC', '...', 'BBB'],
+          s: ['CC', '..', 'BB'],
+          t: ['CCC', 'CCC'],
+          b: ['BBB', 'BBB'],
+        }),
+        c(-1, -0.5, 0, 2, 1, 2, P.D, (k, i) => (i === 0 ? P.d : undefined)),
+      ];
+
+      const cuchara = [
+        c(-0.5, -4, 0, 1, 4, 1, P.D, (k, i, j) => (j === 0 ? P.A : j === 3 ? P.d : undefined)),
+        c(-1, -6, -0.5, 2, 2, 2, P.A, {
+          f: ['CC', 'BB'],
+          k: ['CC', 'BB'],
+          s: ['CC', 'BB'],
+          t: ['CC', 'CC'],
+          b: ['BB', 'BB'],
+        }),
+      ];
+
+      return [
+        nd([correa], null, [
+          nd(bolsa, e => {
+            const susto = e.susto < 0.7 ? 0.45 * S(PI * e.susto / 0.7) : 0;
+            return G(2.5, 0.5, 2.5, 'x', -0.08 - vai(e, 2.2) * 0.35 - 0.2 * e.k * Math.abs(S(e.fase)) - susto);
+          }),
+          nd(cuchara, e => {
+            const susto = e.susto < 0.7 ? 0.55 * S(e.t * 24) * (1 - e.susto / 0.7) : 0;
+            return G(-2.5, 0.5, 2.5, 'z', 0.28 * e.k * S(e.fase) + vai(e, 2.6, 1.2) * 0.3 + susto);
+          }),
+        ], { a: 'to' }),
+      ];
+    },
+  });
+
+  // 6. Muñeca / en la mano: Taza con flan de caramelo tembloroso y vapor
+  pieza({
+    id: 'vasofrappe', s: 'muneca', n: 'Flan de caramelo tibio', precio: 11, m: [14, 40],
+    t: 'Flan amarillo con caramelo marrón que tiembla al caminar y suelta vapor tibio.',
+    cs: [
+      ['Flan clásico', '#fff6e6', '#ffda48', '#6e3d26'],
+      ['Flan miel', '#fff2dc', '#ffc83a', '#562c18'],
+      ['Flan fresa', '#fff4f6', '#ffd2dc', '#743648'],
+    ],
+    modelo(P, o) {
+      const taza = c(-2, -1, -0.5, 4, 4, 4, P.A, {
+        f: ['CCCC', '.EE.', '.EE.', 'BBBB'],
+        k: ['CCCC', '....', '....', 'BBBB'],
+        s: ['CCCC', '.E..', '.E..', 'BBBB'],
+        t: ['CCCC', 'C..C', 'C..C', 'CCCC'],
+        b: ['BBBB', 'BBBB', 'BBBB', 'BBBB'],
+      });
+      const asa = c(-0.5, 0, -2.5, 1, 2, 2, P.A, (k, i, j) => (j === 1 ? P.B : P.C));
+      const pudin = [
+        c(-1.5, 0, -1.5, 3, 2, 3, P.D, {
+          f: ['EEE', 'DDD'],
+          k: ['EEE', 'DDD'],
+          s: ['EEE', 'DDD'],
+          t: ['eEe', 'EEE', 'eEe'],
+          b: ['ddd', 'ddd', 'ddd'],
+        }),
+        c(0.5, 1, -0.5, 1, 3, 1, P.E, (k, i, j) => (j === 0 ? P.D : j === 2 ? P.e : undefined), { r: ['z', -22.5, 1, 1, 0] }),
+      ];
+      const vapor = modelo([lam(-0.5, -0.5, 0, ['W'], 'z', { q: { W: '#fffaf0' } })]);
+      const cx = X0(o) / 2 - 0.5;
+
+      return [
+        nd([taza, asa], e => G(cx, -9.5, 3.5, 'x', -0.06 + 0.1 * e.k * S(e.fase)), [
+          nd(pudin, e => {
+            const susto = e.susto < 0.8 ? 0.32 * S(e.t * 22) * (1 - e.susto / 0.8) : 0;
+            const gesto = ladr(e, 5.2, 0.8) * 0.18 * S(e.t * 16);
+            return G(0, 3, 1.5, 'z', 0.16 * e.k * S(e.fase * 2) + gesto + susto);
+          }),
+          lluvia(vapor, 4, 0.32, (i, f, v, e) => {
+            const cuantos = e.susto < 1.2 ? 4 : 3;
+            if (i >= cuantos) return null;
+            const dx = (az(i * 4.3 + v * 1.7) - 0.5) * 2.4;
+            const dz = (az(i * 7.1 + v * 2.3) - 0.5) * 2.4;
+            return [dx, 5.5 + f * 5.5, 1.5 + dz, 0];
+          }, { a: 'hD', cara: 1, brillo: 0.4 }),
+        ], { a: 'hD' }),
+      ];
+    },
+  });
+
+  // 7. Disfraz completo: Pijama / enterizo amarillo sólido de Pompompurín + pantuflas
+  disfraz({
+    id: 'tbollero', n: 'Pijama de Pompompurín', zn: 'Pantuflas de perrito', precio: 4,
+    t: 'Enterizo amarillo vivo con barriguita crema, cuello marrón y pantuflas mullidas.',
+    cs: [
+      ['Pompompurín', '#ffda48', '#6e3d26', '#fff2b2'],
+      ['Flan tostado', '#ffc83a', '#562c18', '#ffe896'],
+      ['Fresa y cacao', '#ffd2dc', '#743648', '#fff4f6'],
+    ],
+    ropa() {
+      return {
+        to: {
+          liso: 1,
+          f: [
+            'AAssssAA',
+            'ADDssDDA',
+            'AAdDDdAA',
+            'AAEEEEAA',
+            'AEEEEEAA',
+            'AEEEEEAA',
+            'AEEEEEAA',
+            'AEEEEEAA',
+            'AAEEEEAA',
+            'AAAAAAAA',
+            'AAAAAAAA',
+            'aAAAAAAa',
+          ],
+          k: [
+            'AADDDDAA',
+            'AAdDDdAA',
+            'AAAAAAAA',
+            'AAAAAAAA',
+            'AAAAAAAA',
+            'AAAAAAAA',
+            'AADDDDAA',
+            'AAAAAAAA',
+            'AAAAAAAA',
+            'AAAAAAAA',
+            'AAAAAAAA',
+            'aAAAAAAa',
+          ],
+          s: [
+            'AAAA',
+            'ADDA',
+            'AAAA',
+            'AAAA',
+            'AAAA',
+            'AAAA',
+            'ADDA',
+            'AAAA',
+            'AAAA',
+            'AAAA',
+            'AAAA',
+            'aAAa',
+          ],
+        },
+        to1: {
+          liso: 1,
+          f: [
+            '........',
+            '.DD..DD.',
+            '..dDDd..',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........',
+          ],
+          k: [
+            '..DDDD..',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........',
+            '........',
+          ],
+        },
+        br: {
+          liso: 1,
+          v: N12(['AAAA', 7], ['DDDD', 1], ['ssss', 4]),
+          o: N12(['AAAA', 7], ['lDDD', 1], ['ssss', 4]),
+        },
+        br1: {
+          liso: 1,
+          v: N12(['....', 7], ['DDDD', 1], ['....', 4]),
+        },
+        pi: {
+          liso: 1,
+          f: N12(['AAAA', 8], ['DDDD', 1], ['EEEE', 3]),
+          o: N12(['AAAA', 8], ['DDDD', 1], ['EEEE', 3]),
+          v: N12(['AAAA', 8], ['DDDD', 1], ['EEEE', 3]),
+        },
+      };
+    },
+    zapatos: () => ({
+      pi: {
+        liso: 1,
+        f: N12(['....', 8], ['DDDD', 1], ['AAAA', 2], ['dddd', 1]),
+        v: N12(['....', 8], ['dDDd', 1], ['AAAA', 2], ['dddd', 1]),
+      },
+      pi1: {
+        liso: 1,
+        f: N12(['....', 9], ['.DD.', 1], ['.ll.', 1], ['....', 1]),
+      },
+    }),
+  });
+
+  // 8. Conjunto: Pompompurín y Muffin
+  conjunto({
+    id: 'bollero', n: 'Pompompurín y Muffin',
+    t: 'Perrito amarillo fan del flan de caramelo con su amigo Muffin en el hombro.',
+    piezas: {
+      traje: ['tbollero', 0],
+      cabeza: ['orejasflan', 0],
+      posado: ['hamsterbollo', 0],
+      cola: ['colapompon', 0],
+      cintura: ['cintupostre', 0],
+      muneca: ['vasofrappe', 0],
+    },
+  });
+
+});

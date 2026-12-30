@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Trae al launcher el catálogo de cosméticos del Vestidor.
 
-  cosmeticos.py CARPETA     CARPETA = fuentes del Vestidor (cosmeticos/ui, con mates.js, motor.js, ropa.js y vivo.js)
+  cosmeticos.py CARPETA     CARPETA = fuentes del Vestidor (cosmeticos/ui, con mates.js, motor.js, ropa.js, vivo.js y lotes/)
 
 Copia los materiales, las prendas y las piezas 3D tal cual, y al motor le añade lo necesario para dibujar dentro de la
 isla: el WebGL, la cámara, la postura y la luz de escena.js. Si el motor del Vestidor cambió y un arreglo ya no encaja,
@@ -45,6 +45,11 @@ def main(carpeta):
     for n, t in {"motor": m, **{k: (c / f"{k}.js").read_text("utf-8") for k in ("mates", "ropa", "vivo")}}.items():
         (UI / f"cos-{n}.js").write_text(AVISO + t, "utf-8", newline="\n")
         print(f"ui/cos-{n}.js", len(t))
+    # Los lotes (piezas hechas fuera que se suman al catálogo) van juntos en un archivo, tras vivo.js
+    lotes = [c / "lote.js", *sorted((c / "lotes").glob("*.js"))]
+    t = "\n".join(x.read_text("utf-8") for x in lotes)
+    (UI / "cos-lotes.js").write_text(AVISO + t, "utf-8", newline="\n")
+    print("ui/cos-lotes.js", len(t), [x.stem for x in lotes[1:]])
 
 
 if __name__ == "__main__":
