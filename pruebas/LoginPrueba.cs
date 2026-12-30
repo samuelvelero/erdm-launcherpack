@@ -27,6 +27,7 @@ static class LoginPrueba
         Func<object, Dictionary<string, object>> ctl = o => { using (var w = new WebClient()) return js.Deserialize<Dictionary<string, object>>(w.UploadString(a[1] + "/ctl", js.Serialize(o))); };
         Func<string, string> jugar = modo => { lock (salio) salio.Clear(); tM.GetField("abriendo", Todo).SetValue(motor, false); tM.GetMethod("Jugar").Invoke(motor, new object[] { modo });
             for (int i = 0; i < 300; i++) { Thread.Sleep(50); if (!(bool)tM.GetField("preparando", Todo).GetValue(motor)) break; }
+            Thread.Sleep(Path.DirectorySeparatorChar == '/' ? 0 : 1500); // que termine el que hace de Prism
             lock (salio) { foreach (var x in salio) { if (x.ContainsKey("puerta")) return (string)x["puerta"]; if (x.ContainsKey("pedirCuenta")) return "cuenta"; if (x.ContainsKey("aviso")) return "aviso"; if (x.ContainsKey("caida")) return "caida"; } return (string)salio.Where(x => x.ContainsKey("estado")).Last()["estado"]; } };
         Func<List<Dictionary<string, object>>> lista = () => { object l = Activator.CreateInstance(asm.GetType("Rincon.Cuentas"), raiz); return (List<Dictionary<string, object>>)l.GetType().GetMethod("Lista").Invoke(l, null); };
         Func<string> activa = () => lista().Where(c => (bool)c["activa"]).Select(c => (string)c["nombre"]).FirstOrDefault();
