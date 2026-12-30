@@ -18,26 +18,27 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 27,
+    "version": 28,
     "archivos": {
-      "accesorios.js": "22628edc42161d1d4f8a25a5480d7f63dbfdba95158c50736c5a2660769b6f29",
+      "accesorios.js": "d97a46efc5beb6e56cff56c315b737703ab76cac0389223197ffbaa054f76593",
+      "conexion.js": "d0e547f623863b325f92ada810ba4c80fb0492d03fca9ceb64fc3e67f0feb31b",
       "cos-lotes.js": "e158c77bbed10b588006dd43bcdc02d349eff3e1c6c38388809f1f9b4bd62de2",
       "cos-mates.js": "51b8db9936e9c7c46129e8c5dc626927488e99057a6b9f850aeaee6c5671457c",
       "cos-motor.js": "ba9c1dec04d978c322fb0cd29fb382ab481a6e0d59c5313f5c15766908eb5ea4",
       "cos-ropa.js": "4691532e905681700ad1145ff5bbf73efb2ebe5e5e7d11d7931826d15c0456e0",
       "cos-vivo.js": "b828ff0b3a92d79a015cecd4a8424cfe35c41f8c0ca7af43fcdd69d26173c551",
       "escena.js": "ec53332dc2c9965526715c738c25e6bff9093e2f94d3a5f9051225729fe759e3",
-      "index.html": "09e870962b3f9f48da27fee5c05117543537898db2e3f938e5a59b2dd16c238a",
+      "index.html": "2a8856eebfd829c215b014e1abe8eb49138bffdab98fa47fe89b7c9fdf482a3e",
       "isla.js": "5140fba53c676b3d731364ffcf0b6a1365ad8ba43340c7c81705d330eed76d70",
       "jersey10.woff2": "a606eb9b440abe7386c0e8aa2c081fb40d4a241758e2b0e49fdd963741ac4590",
       "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
       "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
       "lar.png": "d76f72e9f6b7fdcb000b08cb6fea0db2013f8139ebb6e4dd0162f0291690e489",
       "launcher.css": "d9a835535239a5370d609f543bb4757434568f8c63dcb8c2952e48e5fcddff5c",
-      "launcher.js": "45c19fc2efe3cceb15513b7fb12cd351ebc3763d4a9a713cd70d40c1a0b8c3c7",
+      "launcher.js": "995be4435f7e09368698ebe3ac32df532da1b4b4c7dd62f618da7551c9f0d181",
       "logo.png": "a85ee383421a6e8391b9d2f3daf1a43538d37892aa203ce6711c91c2e6031873",
-      "tienda.css": "b3a531ddf44a3b39a50c5a8a00068c280be7e071c0b39ef31f7512eb1dd40657",
-      "tienda.js": "bab9344137220d0bfb8305c8a16f40e2d3bf93afaafd42a912360a22a5b1cbbd"
+      "tienda.css": "b3fa343fe05bfd704b4eeeb34d8146da270dd2d19a41f627f008a560bd1cebb6",
+      "tienda.js": "a7a6efd09b2d91a8ef899ee51e7236539152c9e62619ce7f1bf9e4dbf9fa5c74"
     }
   },
   "repartidos": [

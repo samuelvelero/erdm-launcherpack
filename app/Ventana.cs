@@ -19,6 +19,7 @@ namespace Rincon
         const string Host = "rincon.launcher";
         readonly Rutas rutas;
         readonly Motor motor;
+        readonly Cosmeticos cosmeticos;
         readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0x13, 0x13, 0x13) };
         readonly JavaScriptSerializer json = new JavaScriptSerializer();
 
@@ -37,6 +38,7 @@ namespace Rincon
             }
             Controls.Add(web);
             motor = new Motor(rutas, Enviar);
+            cosmeticos = new Cosmeticos(rutas, Enviar, url => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }));
             motor.JuegoCambio += abierto => EnHilo(() =>
             {
                 if (abierto && motor.CerrarAlJugar) Close();
@@ -170,6 +172,7 @@ namespace Rincon
                 case "skin": object quien, fino; m.TryGetValue("id", out quien); m.TryGetValue("fino", out fino); motor.Skin(k as string, quien as string, v as string, Equals(fino, true)); break;
                 case "cuenta": motor.Cuenta(k as string, v as string); break;
                 case "accion": motor.Accion(v as string); break;
+                case "cos": object n, d; m.TryGetValue("n", out n); m.TryGetValue("datos", out d); Task.Run(() => cosmeticos.Atender(k as string, n, d as Dictionary<string, object>)); break;
             }
         }
     }

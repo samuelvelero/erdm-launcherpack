@@ -3,8 +3,9 @@ version: '${version}'
 main: dev.erdm.skins.SkinsPlugin
 api-version: '1.21'
 author: ERDM
-description: Pone en el server la skin que el jugador acaba de cambiar en el launcher o en Minecraft.
+description: Pone en el server la skin que el jugador eligió en el launcher o en Minecraft.
 depend: [SkinsRestorer]
+softdepend: [DiscordSRV, ERDM_Enlace]
 
 commands:
   miskin:

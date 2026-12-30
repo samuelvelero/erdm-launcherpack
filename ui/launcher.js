@@ -8,7 +8,7 @@
 var $ = function (id) { return document.getElementById(id); }, svg = ERDMUI.svg;
 var host = window.chrome && window.chrome.webview;
 function enviar(m) { if (host) host.postMessage(m); else Demo.recibir(m); }
-var S = { estado: 'comprobando', progreso: 0, version: 'esencial', ajustes: { memoria: 4, memoriaMax: 16, memoriaIdeal: 4, cerrar: false, companera: host ? '' : 'El Rincón', app: '2.6.1' }, server: null, novedades: [], cuentas: [], juego: null, mods: null };
+var S = { estado: 'comprobando', progreso: 0, version: 'esencial', ajustes: { memoria: 4, memoriaMax: 16, memoriaIdeal: 4, cerrar: false, companera: host ? '' : 'El Rincón', app: '2.7.0' }, server: null, novedades: [], cuentas: [], juego: null, mods: null };
 var PACKS = {
   'esencial': { nombre: 'Esencial', texto: 'Ligera y fluida. Para laptops o si juegas mucho rato.' },
   'graficos-sofisticados': { nombre: 'Gráficos sofisticados', texto: 'Sombras, animaciones y sonido ambiente. Pide tarjeta de video.' }
@@ -75,13 +75,16 @@ function recibir(m) {
   if (abierta === 'ajustes' && ('juego' in m || m.mods || (m.estado && m.estado !== antesE))) hoja();
   if (m.pedirCuenta) perfiles(true);
   if (m.pieles && en3d) Mundo.pieles(m.pieles);
-  if (m.skinBuscada && V) { if (m.skinBuscada.error) decir(m.skinBuscada.error); else poner('data:image/png;base64,' + m.skinBuscada.png, m.skinBuscada.fino, 'propia'); }
+  if (m.skinBuscada && V) { if (m.skinBuscada.error) decir(m.skinBuscada.error); else poner('data:image/png;base64,' + m.skinBuscada.png, m.skinBuscada.fino, 'propia', V.busca); }
   if (S.novedades !== antesN) novedades();
   if (m.server && JSON.stringify(S.server) !== antesS) Mundo.jugadores(S.server.nombres || []);
   if (m.aviso) avisar(m.aviso);
   if (m.caida) caida(m.caida);
   if (m.cuentaNueva) bienvenida(m.cuentaNueva);
   if ('copiado' in m) copiado(m);
+  if (m.cos) Conexion.recibir(m.cos);
+  if (m.ajustes && window.Conexion && !S.conecto && m.ajustes.tienda) { S.conecto = true; Conexion.refrescar(); }
+  if (m.cos && m.cos.evento === 'vinculado' && V) decir('');
   if (m.recargar) { S.recargar = true; if ($('velo').hidden) enviar({ cmd: 'recargar' }); }
   pintar();
 }
@@ -190,8 +193,8 @@ var V = null; // la cuenta que se está vistiendo
 // Las últimas skins usadas en este equipo, para volver a una sin buscar el archivo
 function ropero() { try { return JSON.parse(localStorage.getItem('ropero')) || []; } catch (e) { return enMemoria; } }
 var enMemoria = [];
-function recordar(png, fino) {
-  var l = ropero(); if (l.some(function (x) { return x.png === png; })) l.forEach(function (x) { if (x.png === png) x.fino = !!fino; }); else l.unshift({ png: png, fino: !!fino });
+function recordar(png, fino, de) {
+  var l = ropero(); if (l.some(function (x) { return x.png === png; })) l.forEach(function (x) { if (x.png === png) { x.fino = !!fino; if (de) x.de = de; } }); else l.unshift({ png: png, fino: !!fino, de: de });
   guardarRopero(l.slice(0, 11));
 }
 // La skin elegida queda en este equipo, también en cuentas que no son de Microsoft. Si la cuenta trae después otra distinta, manda esa
@@ -207,6 +210,7 @@ function guardarSkin() {
   v.actual = png; v.cambiada = false; recordar(png, fino); yoPuesta = '';
   if (c) { pielDe(v.id, { png: png, fino: fino, antes: [c.deCuenta || ''].concat((pielDe(v.id) || {}).antes || []).slice(0, 5) }); c.piel = png; c.fino = fino; perfil(); }
   if (v.microsoft) enviar({ cmd: 'skin', clave: 'guardar', id: v.id, valor: png, fino: fino });
+  if (c && window.Conexion) Conexion.skin({ jugador: c.nombre, png: png, fino: fino, de: (ropero().filter(function (x) { return x.png === png; })[0] || {}).de || (c.microsoft ? c.nombre : null) });
 }
 function guardarRopero(l) { enMemoria = l; try { localStorage.setItem('ropero', JSON.stringify(l)); } catch (e) {} }
 function decir(t) { $('s-nota').textContent = t; }
@@ -221,8 +225,8 @@ function vestidor() {
   var c = activa(); if (!c) return perfiles();
   if (!$('velo').hidden) cerrar();
   V = { id: c.id, microsoft: c.microsoft, cambiada: false, puesta: '' };
-  $('app').classList.add('vistiendo'); $('app').classList.remove('sobre-yo'); $('vestidor').hidden = $('v-volver').hidden = false; Mundo.vista('vestidor'); if (window.Accesorios) Accesorios.abrir(V.id); $('guardar').disabled = true;
-  decir(!c.microsoft ? SOLO_AQUI : c.skinPendiente ? 'Tu skin nueva se aplica cuando pulses Jugar.' : '');
+  $('app').classList.add('vistiendo'); $('app').classList.remove('sobre-yo'); $('vestidor').hidden = $('v-volver').hidden = false; Mundo.vista('vestidor'); if (window.Accesorios) { Accesorios.abrir(V.id); Conexion.refrescar(); } $('guardar').disabled = true;
+  notaSkin(c.skinPendiente ? 'Tu skin nueva se aplica cuando pulses Jugar.' : '', c.microsoft);
   if (c.piel) poner(uri(c), c.fino); else { finos(); listarRopero(); }
   $('v-volver').focus({ preventScroll: true });
 }
@@ -237,17 +241,22 @@ function salir() {
   if (!V) return; if (V.cambiada) guardarSkin(); if (window.Accesorios) Accesorios.cerrar(); V = null; $('vestidor').hidden = $('v-volver').hidden = true; $('app').classList.remove('vistiendo'); Mundo.vista('portada'); personaje(); $('b-personalizar').focus({ preventScroll: true });
 }
 function finos() { $('s-finos').textContent = ''; interruptor($('s-finos'), 'Brazos finos', Mundo.esFino, function (f) { Mundo.fino(f); cambio(); }); }
-function poner(src, fino, nueva) {
+function poner(src, fino, nueva, de) {
   var v = V;
   imagen(src, function (i) {
     if (V !== v) return;
     if (!Mundo.skin(i, fino)) return decir('Esa imagen no es una skin: tiene que medir 64×64 o 64×32.');
-    V.puesta = Mundo.png(); if (!nueva) V.actual = V.puesta; if (!nueva || nueva === 'propia') recordar(V.puesta, Mundo.esFino); listarRopero(); finos();
+    V.puesta = Mundo.png(); if (!nueva) V.actual = V.puesta; if (!nueva || nueva === 'propia') recordar(V.puesta, Mundo.esFino, de); listarRopero(); finos();
     if (nueva) { Mundo.gesto(18); cambio(); }
   }, function () { decir('No se pudo leer esa imagen.'); });
 }
-function cambio() { V.cambiada = true; $('guardar').disabled = false; decir(V.microsoft ? 'Se guarda al salir o con el botón.' : SOLO_AQUI); }
-var SOLO_AQUI = 'Se guarda en tu launcher. Para llevarla en el server, escribe ahí /skin set y un nombre.';
+function cambio() { V.cambiada = true; $('guardar').disabled = false; notaSkin('Se guarda al salir o con el botón.', V.microsoft); }
+// Qué falta para llevarla en el server: nada si el Discord está vinculado; con cuenta de Microsoft también llega por Mojang
+function notaSkin(t, microsoft) {
+  var c = window.Conexion, b; if (microsoft || c && c.vinculado()) return decir(t);
+  if (!c || !c.puede()) return decir('Se guarda en tu launcher. Para llevarla en el server, escribe ahí /skin set y un nombre.');
+  decir('Para que llegue sola al server, falta '); b = nuevo('button', 'enlace', 'vincular tu Discord'); b.type = 'button'; b.onclick = function () { c.vincular(); }; $('s-nota').appendChild(b);
+}
 // Tu skin de frente, en plano: cada parte con su segunda capa encima
 function deFrente(c, png, fino) {
   var w = fino ? 3 : 4, x = c.getContext('2d'); c.width = 18; c.height = 34; x.imageSmoothingEnabled = false;
@@ -269,9 +278,9 @@ function iniciarVestidor() {
   inp.onchange = function () { archivo(this.files[0]); this.value = ''; };
   // Soltar una skin en cualquier parte del launcher te la prueba
   zona.addEventListener('dragover', function (e) { e.preventDefault(); }); zona.addEventListener('drop', function (e) { e.preventDefault(); archivo(e.dataTransfer.files[0]); });
-  $('buscar').onsubmit = function (e) { e.preventDefault(); var q = $('quien').value.trim(); if (!/^\w{2,16}$/.test(q)) return decir('Escribe el nombre exacto del jugador.'); decir('Buscando a ' + q); enviar({ cmd: 'skin', clave: 'buscar', valor: q }); };
+  $('buscar').onsubmit = function (e) { e.preventDefault(); var q = $('quien').value.trim(); if (!/^\w{2,16}$/.test(q)) return decir('Escribe el nombre exacto del jugador.'); decir('Buscando a ' + q); if (V) V.busca = q; enviar({ cmd: 'skin', clave: 'buscar', valor: q }); };
   $('guardar').onclick = function () {
-    guardarSkin(); $('guardar').disabled = true; decir(V.microsoft ? '' : 'Guardada en tu launcher. En el server, escribe /skin set y un nombre.'); listarRopero(); Mundo.gesto(24);
+    guardarSkin(); $('guardar').disabled = true; notaSkin('', V.microsoft); listarRopero(); Mundo.gesto(24);
   };
   $('v-volver').innerHTML = '<svg viewBox="0 0 16 16" width="48" height="48" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 2h2v2H7zM5 4h2v2H5zM3 6h2v1h9v2H5v1H3V9H2V7h1zM5 10h2v2H5zM7 12h2v2H7z"/></svg>'; $('v-volver').onclick = volver;
   ERDMUI.mejorar($('vestidor'));
@@ -402,6 +411,7 @@ function hoja() {
     interruptor(dentro, 'Cerrar al abrir el juego', a.cerrar, function (v) { a.cerrar = v; enviar({ cmd: 'ajuste', clave: 'cerrar', valor: v }); });
     var accion = function (x) { boton(dentro, x[1], function () { enviar({ cmd: 'accion', valor: x[0] }); }); };
     [['capturas', 'Ver mis capturas'], ['respaldo', 'Respaldar mis mundos'], ['carpeta', 'Abrir la carpeta del juego']].forEach(accion);
+    var dis = window.Conexion && Conexion.ajuste(); if (dis) boton(dentro, dis[0], dis[1]);
     dentro.appendChild(nuevo('h3', '', 'Si algo falla'));
     boton(dentro, 'Reparar el juego', function () { cerrar(); enviar({ cmd: 'accion', valor: 'reparar' }); });
     [['resumen', 'Copiar resumen para pedir ayuda'], ['registro', 'Ver el registro completo']].forEach(accion);
@@ -472,5 +482,5 @@ $('b-companera').onclick = function () { enviar({ cmd: 'accion', valor: 'compane
 iniciarVestidor(); $('noticia').onclick = verNovedades; pintar(); novedades(); perfil(); personaje();
 if (host) { document.documentElement.classList.add('app'); host.addEventListener('message', function (e) { recibir(e.data); }); enviar({ cmd: 'listo' }); } else Demo.iniciar();
 if (!en3d && document.fonts) document.fonts.ready.then(Isla._medir);
-window.Launcher = { recibir: recibir, estado: S, abrir: abrir, cerrar: cerrar, avisar: avisar, interruptor: interruptor, gesto: function (n) { Mundo.gesto(n); }, yo: function () { var c = activa(); return c ? c.nombre : ''; }, cara: function (n) { var p = S.pieles && S.pieles[n]; return cara({ piel: p ? p.png : Escena.pielDe(n).toDataURL().split(',')[1] }); } };
+window.Launcher = { recibir: recibir, enviar: enviar, pintarAjustes: function () { if (abierta === 'ajustes') hoja(); }, estado: S, abrir: abrir, cerrar: cerrar, avisar: avisar, interruptor: interruptor, gesto: function (n) { Mundo.gesto(n); }, yo: function () { var c = activa(); return c ? c.nombre : ''; }, cara: function (n) { var p = S.pieles && S.pieles[n]; return cara({ piel: p ? p.png : Escena.pielDe(n).toDataURL().split(',')[1] }); } };
 })();

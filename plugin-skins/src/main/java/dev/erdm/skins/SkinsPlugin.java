@@ -43,19 +43,24 @@ public final class SkinsPlugin extends JavaPlugin implements Listener {
     private final Map<UUID, String> vistas = new ConcurrentHashMap<>();
     private File archivo;
 
-    private record Mojang(UUID id, SkinProperty skin, String huella) {}
+    private DelLauncher launcher;
+
+    record Mojang(UUID id, SkinProperty skin, String huella) {}
 
     @Override
     public void onEnable() {
         archivo = new File(getDataFolder(), "vistas.yml");
         YamlConfiguration y = YamlConfiguration.loadConfiguration(archivo);
         for (String k : y.getKeys(false)) vistas.put(UUID.fromString(k), y.getString(k, ""));
+        launcher = new DelLauncher(this);
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getScheduler().runTaskTimerAsynchronously(this, launcher::mirar, 200L, 30L * 20L);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void alEntrar(PlayerJoinEvent e) {
         Player p = e.getPlayer();
+        getServer().getScheduler().runTaskLaterAsynchronously(this, launcher::mirar, 30L);
         // Dos miradas: Mojang puede tardar hasta un minuto en mostrar una skin recién cambiada
         for (long ticks : new long[] {40L, 75L * 20L}) {
             getServer().getScheduler().runTaskLaterAsynchronously(this, () -> mirar(p, false), ticks);
@@ -74,7 +79,7 @@ public final class SkinsPlugin extends JavaPlugin implements Listener {
 
     /** Fuera del hilo principal. Con pedida=true reemplaza también la skin elegida con /skin. */
     private void mirar(Player p, boolean pedida) {
-        if (!p.isOnline()) return;
+        if (!p.isOnline() || launcher.manda(p.getUniqueId()) && !pedida) return;
         try {
             SkinsRestorer sr = SkinsRestorerProvider.get();
             Mojang m = mojang(sr, p.getName());
@@ -116,8 +121,11 @@ public final class SkinsPlugin extends JavaPlugin implements Listener {
     /** Directo a Mojang, sin la caché de SkinsRestorer. null si no hay cuenta con ese nombre o no tiene skin propia. */
     private Mojang mojang(SkinsRestorer sr, String nombre) throws Exception {
         Optional<UUID> id = sr.getCacheStorage().getUUID(nombre, true);
-        if (id.isEmpty()) return null;
-        URI u = URI.create("https://sessionserver.mojang.com/session/minecraft/profile/" + id.get().toString().replace("-", "") + "?unsigned=false");
+        return id.isEmpty() ? null : mojang(id.get());
+    }
+
+    Mojang mojang(UUID id) throws IOException, InterruptedException {
+        URI u = URI.create("https://sessionserver.mojang.com/session/minecraft/profile/" + id.toString().replace("-", "") + "?unsigned=false");
         HttpResponse<String> r = http.send(HttpRequest.newBuilder(u).timeout(Duration.ofSeconds(10)).build(), HttpResponse.BodyHandlers.ofString());
         if (r.statusCode() == 204 || r.statusCode() == 404) return null;
         if (r.statusCode() != 200) throw new IOException("Mojang respondió " + r.statusCode());
@@ -126,7 +134,7 @@ public final class SkinsPlugin extends JavaPlugin implements Listener {
             if (!o.get("name").getAsString().equals("textures") || !o.has("signature")) continue;
             SkinProperty s = SkinProperty.of(o.get("value").getAsString(), o.get("signature").getAsString());
             if (PropertyUtils.getSkinProfileData(s).getTextures().getSKIN() == null) return null;
-            return new Mojang(id.get(), s, PropertyUtils.getSkinTextureHash(s) + "|" + PropertyUtils.getSkinVariant(s));
+            return new Mojang(id, s, PropertyUtils.getSkinTextureHash(s) + "|" + PropertyUtils.getSkinVariant(s));
         }
         return null;
     }
