@@ -1,0 +1,21 @@
+# observar: apunta en el registro quién entraría y quién no, pero deja pasar a todos.
+# exigir: sin la llave del launcher no se entra.
+modo: observar
+
+# Direcciones con las que los jugadores entran al server (la que lleva el launcher). El pase firma la dirección:
+# así un server ajeno no puede reusarlo aquí. Vacío = no se comprueba.
+direcciones: []
+
+# Nombres que entran sin pase (cuentas de bots). OJO: cualquiera que escriba ese nombre entra. Nunca poner a un op.
+exentos: []
+
+# De dónde llegan las llaves y los vínculos nuevos. Vacío = se usan la url y la clave de ERDM_Enlace.
+url: ''
+clave: ''
+cada-segundos: 15
+
+mensajes:
+  sin-pase: "&fEntra desde el launcher de El Rincón.\n\n&7Si ya lo usas, ciérralo, ábrelo otra vez y pulsa Jugar.\n&7Descárgalo en nuestro Discord."
+  llave-mala: "&fTu sesión del launcher ya no es válida.\n\n&7Ábrelo, entra otra vez con Discord y pulsa Jugar."
+  otro-nombre: "&fEse nombre es de otra persona.\n\n&7Entra con el nombre que aparece en tu launcher."
+  sin-vinculo: "&fTu nombre todavía se está registrando.\n\n&7Espera un minuto y vuelve a entrar. Si sigue igual, avisa a un moderador."

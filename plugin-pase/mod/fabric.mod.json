@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"erdm_pase","version":"0.1.0","name":"Pase del Rincón","description":"Le demuestra al server que eres tú, con la llave del launcher.","authors":["ERDM"],"environment":"client","mixins":["erdm_pase.mixins.json"],"depends":{"fabricloader":">=0.16","minecraft":">=26.3"}}
