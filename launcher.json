@@ -6,7 +6,7 @@
       "fecha": "30 dic"
     },
     {
-      "titulo": "Lar App",
+      "titulo": "La app El Rincón",
       "texto": "La app del Rincón ahora se abre desde el launcher, en su propia ventana.",
       "fecha": "27 dic"
     },
@@ -18,7 +18,7 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 19,
+    "version": 20,
     "archivos": {
       "accesorios.js": "34a060a026c66b7551b9f1b7adcb34e16e07d98a0332a649e133e2bf883fed76",
       "cos-mates.js": "51b8db9936e9c7c46129e8c5dc626927488e99057a6b9f850aeaee6c5671457c",
@@ -32,8 +32,8 @@
       "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
       "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
       "lar.png": "d76f72e9f6b7fdcb000b08cb6fea0db2013f8139ebb6e4dd0162f0291690e489",
-      "launcher.css": "444b53bff747a66d42aa911c6cb59ba1f965885509c38ef441e45c9b9bbb703a",
-      "launcher.js": "c36ee18dcd465264c9c7878b6db0a411ab786dedede2c45adedee7817d7dc516",
+      "launcher.css": "14c02ec78e2c8ae2daf014f7c74bfb789520c4a08e0af0dd3d4fb1ae7a23ca69",
+      "launcher.js": "4eb03ef4e761eadfa94992a82b8dd0e9c0f4b97147b2aba2f4ff60ebf71d0b8f",
       "logo.png": "a85ee383421a6e8391b9d2f3daf1a43538d37892aa203ce6711c91c2e6031873"
     }
   },
@@ -211,8 +211,8 @@
     "zoomify-2.16.1+26.2.jar"
   ],
   "app": {
-    "version": "2.6.0",
-    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.6.0.exe",
-    "sha256": "9a222456ea6db7009f60b79e3bb6ca675abeda89676a1706ce29cd19ee5dbf52"
+    "version": "2.6.1",
+    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.6.1.exe",
+    "sha256": "4c4642c465ed1ccf49cddee63a212b9b825bf598eac9ee92b5fbac4f4e8dc1af"
   }
 }

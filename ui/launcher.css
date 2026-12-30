@@ -22,7 +22,7 @@ header{position:relative;display:flex;justify-content:space-between;align-items:
 #marco{display:flex;gap:var(--px);margin-left:var(--space-2)}
 #online{white-space:nowrap;flex-shrink:0}
 #online{font-size:20px}
-/* Lar App (herramientas/icono_app.py dibuja la llamita): azul oscuro para que brille */
+/* La app El Rincón (herramientas/icono_app.py dibuja la llamita): azul oscuro para que brille */
 #b-companera{--b-fill:#17307a;--b-hi:#7da2ff;--b-lo:#3f66cc;flex-shrink:0}
 #b-companera img{display:block;height:28px;width:auto}
 /* Los avisos salen debajo de la barra: arriba taparían cerrar y minimizar */

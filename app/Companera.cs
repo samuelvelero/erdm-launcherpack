@@ -17,7 +17,7 @@ namespace Rincon
     class Companera : Form
     {
         /// <summary>El nombre que ve el jugador. Sale de aquí también para el botón del launcher; el instalador lo repite al desinstalar.</summary>
-        public const string Nombre = "Lar App";
+        public const string Nombre = "El Rincón";
         const string Sitio = "app.elrincondeminecraft.com", Id = "ERDM.Companera";
         // Aquí ya está instalada, y WebView2 no recibe avisos con la app cerrada: que no ofrezca ninguna de las dos cosas
         const string Preparar = "if(location.host==='" + Sitio + "'){try{Object.defineProperty(navigator,'standalone',{value:true})}catch(e){}try{delete window.PushManager}catch(e){}}";
