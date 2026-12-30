@@ -83,7 +83,7 @@ function recibir(m) {
   if (m.cuentaNueva) bienvenida(m.cuentaNueva);
   if ('copiado' in m) copiado(m);
   if (m.cos) Conexion.recibir(m.cos);
-  if (m.ajustes && window.Conexion && !S.conecto && m.ajustes.tienda) { S.conecto = true; Conexion.refrescar(); }
+  if (m.ajustes && window.Conexion && !S.conecto && m.ajustes.tienda) { S.conecto = true; Conexion.refrescar(); Conexion.entrar(); }
   if (m.cos && m.cos.evento === 'vinculado' && V) decir('');
   if (m.recargar) { S.recargar = true; if ($('velo').hidden) enviar({ cmd: 'recargar' }); }
   pintar();
@@ -115,6 +115,7 @@ function bienvenida(n) {
   $('si').disabled = S.estado !== 'listo' && S.estado !== 'sinred'; $('si').onclick = function () { cerrar(); jugar(); }; $('no').onclick = cerrar;
 }
 function jugar() {
+  if (window.Conexion && Conexion.falta()) return Conexion.entrar();
   if (!S.server || S.server.encendido || S.entrar === false) return enviar({ cmd: 'jugar' });
   abrir('El server está apagado', '<p>Puedes abrir Minecraft igual y entrar cuando vuelva.</p>', '<button class="ui-btn ui-btn--primary" id="si">Abrir Minecraft</button><button class="ui-btn" id="no">Mejor espero</button>');
   $('si').onclick = function () { cerrar(); enviar({ cmd: 'jugar', valor: 'sin-server' }); }; $('no').onclick = cerrar;

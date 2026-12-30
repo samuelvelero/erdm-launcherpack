@@ -23,8 +23,9 @@ namespace Rincon
         readonly JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = 1024 * 1024 };
         readonly Rutas r; readonly Action<Dictionary<string, object>> enviar; readonly Action<string> abrir;
         volatile string llave; int intento;
+        public readonly Pase Pase;
 
-        public Cosmeticos(Rutas rutas, Action<Dictionary<string, object>> alEnviar, Action<string> alAbrir) { r = rutas; enviar = alEnviar; abrir = alAbrir; llave = LeerLlave(); }
+        public Cosmeticos(Rutas rutas, Action<Dictionary<string, object>> alEnviar, Action<string> alAbrir) { r = rutas; enviar = alEnviar; abrir = alAbrir; llave = LeerLlave(); Pase = new Pase(rutas); }
 
         string Archivo { get { return r.Dato("cosmeticos.dat"); } }
         string LeerLlave()
@@ -32,8 +33,8 @@ namespace Rincon
             try { return File.Exists(Archivo) ? Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(Archivo), Sal, DataProtectionScope.CurrentUser)) : null; }
             catch (Exception ex) { r.Log("cosméticos: no se pudo leer la llave: " + ex.GetType().Name); return null; } // carpeta traída de otra PC: se vincula otra vez
         }
-        void GuardarLlave(string t) { Rutas.Escribir(Archivo, ProtectedData.Protect(Encoding.UTF8.GetBytes(t), Sal, DataProtectionScope.CurrentUser)); llave = t; }
-        void OlvidarLlave() { llave = null; try { File.Delete(Archivo); } catch (IOException) { } }
+        void GuardarLlave(string t) { Rutas.Escribir(Archivo, ProtectedData.Protect(Encoding.UTF8.GetBytes(t), Sal, DataProtectionScope.CurrentUser)); llave = t; Pase.Borrar(); } // puede ser otro Discord: la llave de la PC se hace de nuevo
+        void OlvidarLlave() { llave = null; Pase.Borrar(); try { File.Delete(Archivo); } catch (IOException) { } }
 
         class Fallo : Exception { public readonly string Codigo; public Fallo(string codigo, string texto) : base(texto) { Codigo = codigo; } }
 
@@ -95,18 +96,50 @@ namespace Rincon
             return string.Join("&", q);
         }
 
+        /// <summary>Quién es en el Rincón. disponible = false mientras la web no tenga esa parte: entonces se juega como siempre.</summary>
+        Dictionary<string, object> Identidad(string k)
+        {
+            var a = new Dictionary<string, object> { { "disponible", true } };
+            try
+            {
+                var yo = Pedir("GET", "identidad/yo", null, k);
+                if (k == null) return a;
+                a["yo"] = yo; object h; if (yo.TryGetValue("hora", out h)) Pase.Hora(Convert.ToInt64(h));
+                ThreadPool.QueueUserWorkItem(_ => Registrar(k, true));
+            }
+            catch (Fallo f)
+            {
+                if (f.Codigo == "http404" || f.Codigo == "not_found") a["disponible"] = false;
+                else if (k != null || f.Codigo == "sinred" || f.Codigo.StartsWith("http5")) throw; // sin llave, cualquier otro rechazo quiere decir que la ruta existe
+            }
+            return a;
+        }
+
+        void Registrar(string k, bool otraVez)
+        {
+            try
+            {
+                Pedir("PUT", "identidad/equipo", new Dictionary<string, object> { { "publica", Pase.Publica() }, { "equipo", Environment.MachineName } }, k);
+                if (llave == k) Pase.Escribir(); else Pase.Borrar();
+            }
+            catch (Fallo f) { r.Log("pase: " + f.Codigo); if (otraVez && f.Codigo == "other_key") { Pase.Borrar(); Registrar(k, false); } }
+            catch (Exception ex) { r.Log("pase: " + ex.GetType().Name); }
+        }
+
         /// <summary>Lo que la interfaz puede pedir. Nada fuera de esta lista llega a la web.</summary>
         Dictionary<string, object> Hacer(string que, Dictionary<string, object> d)
         {
             string k = llave;
             // Con llave, a quien prueba con la venta cerrada le llega completa
             if (que == "tienda") try { return Pedir("GET", "cosmeticos/tienda", null, k); } catch (Fallo f) { if (k == null || f.Codigo != "vincular") throw; return Pedir("GET", "cosmeticos/tienda", null, null); }
+            if (que == "identidad") return Identidad(k);
             if (k == null) throw new Fallo("vincular", "Vincula tu Discord para seguir.");
             if (que == "pagar") { abrir(Sitio + "/api/v1/pagos/comprar?" + Consulta(d)); return new Dictionary<string, object>(); }
             switch (que)
             {
                 case "yo": return Pedir("GET", "cosmeticos/yo", null, k);
                 case "destinatarios": return Pedir("GET", "cosmeticos/destinatarios", null, k);
+                case "nombre": return Pedir("PUT", "identidad/nombre", new Dictionary<string, object> { { "nombre", Texto(d, "nombre") } }, k);
                 case "skin": return Pedir("PUT", "cosmeticos/skin", d, k);
                 case "puesto": return Pedir("PUT", "cosmeticos/puesto", d, k);
                 case "comprar": return Pedir("POST", "cosmeticos/comprar", d, k);

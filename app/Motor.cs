@@ -498,6 +498,36 @@ namespace Rincon
         }
 
         // ---------------------------------------------------------------- jugar
+        public Pase Pase;
+        DateTime paseEscrito;
+        void EscribirPase()
+        {
+            try { if (Pase != null && Pase.Escribir()) paseEscrito = DateTime.UtcNow; }
+            catch (Exception ex) { r.Log("pase: " + ex.GetType().Name); }
+        }
+
+        /// <summary>La cuenta con el nombre que dice el Rincón, con sus mayúsculas exactas. Una cuenta de Microsoft elegida se deja como está.</summary>
+        public void CuentaDelRincon(string nombre)
+        {
+            try
+            {
+                if (nombre == null || !Regex.IsMatch(nombre, "^[A-Za-z0-9_]{3,16}$") || ocupado || JuegoAbierto() || Mios("prismlauncher").Any()) return;
+                var l = Cuentas.Lista(); var activa = l.FirstOrDefault(x => (bool)x["activa"]) ?? (l.Count == 1 ? l[0] : null);
+                if (activa != null && ((bool)activa["microsoft"] || (string)activa["nombre"] == nombre)) return;
+                var ya = l.FirstOrDefault(x => string.Equals((string)x["nombre"], nombre, StringComparison.OrdinalIgnoreCase));
+                if (ya != null && (bool)ya["microsoft"]) return;
+                if (ya != null && (string)ya["nombre"] == nombre) Cuentas.Elegir((string)ya["id"]);
+                else
+                {
+                    if (ya != null) Cuentas.Quitar((string)ya["id"]); // mismo nombre con otras mayúsculas: el server lo trata como otro jugador
+                    string err = Cuentas.Agregar(nombre); if (err != null) { r.Log("cuenta del Rincón: " + err); return; }
+                    r.Log("cuenta del Rincón agregada");
+                }
+                EnviarCuentas();
+            }
+            catch (Exception ex) { r.Log("cuenta del Rincón: " + ex.Message); }
+        }
+
         public void Jugar(bool alServer)
         {
             string cuenta = null;
@@ -522,6 +552,7 @@ namespace Rincon
                 {
                     if (Memoria > MemoriaMax() && !Mios("prismlauncher").Any()) { r.Log("memoria: " + Memoria + " GB no caben, queda en " + MemoriaMax()); PonerMemoria(MemoriaMax()); }
                     ParcharBat();
+                    EscribirPase();
                     try { if (new Opciones(r.Minecraft).Obligatorios()) r.Log("ItemSwapper Default Pack activado"); } catch (Exception ex) { r.Log("packs obligatorios: " + ex.Message); }
                     string mas = cuenta != null && Regex.IsMatch(cuenta, "^\\w+$") ? " --profile " + cuenta : "";
                     if (alServer && EntrarDirecto && Regex.IsMatch(servidor, @"^[\w.-]+(:\d+)?$")) mas += " --server " + servidor;
@@ -566,6 +597,7 @@ namespace Rincon
                 if (Cuentas.Cambio != cuentasVistas) { SkinEnEspera(); EnviarCuentas(); CuentaNueva(); }
                 ProbarRed();
                 if (vueltas++ % 12 == 0 && !jugando) Ping();
+                if (jugando && DateTime.UtcNow - paseEscrito > TimeSpan.FromHours(3)) EscribirPase(); // para reconectar después de horas
                 // Con la ventana abierta mucho rato también se entera de lo nuevo
                 if (!jugando && !abriendo && !ocupado && !pausada && !sinRed && DateTime.UtcNow - revisado > TimeSpan.FromMinutes(30)) Revisar(false);
             }
