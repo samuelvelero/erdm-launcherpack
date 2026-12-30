@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="kit.css">
 <link rel="stylesheet" href="launcher.css">
+<link rel="stylesheet" href="tienda.css">
 </head>
 <body class="ui-root">
 <div id="app">
@@ -17,6 +18,8 @@
   <header>
     <img id="logo" src="logo.png" alt="Tierras Distantes" draggable="false">
     <div id="arriba">
+      <button class="ui-btn" id="a-regalo" hidden></button>
+      <button class="ui-btn" id="a-comodin" hidden></button>
       <span class="ui-stat" id="online"></span>
       <button class="ui-btn" id="b-perfil" title="Tus perfiles"></button>
       <button class="ui-btn ui-btn--icon" id="b-companera" hidden><img src="lar.png" alt=""></button>
@@ -62,13 +65,15 @@
       </div>
       <div id="a-rejilla" hidden></div>
       <div id="a-pieza" hidden></div>
+      <div id="a-compra" hidden></div>
       <div class="v-pie">
         <p class="nota" id="s-nota" role="status"></p>
         <button class="ui-btn ui-btn--primary ui-btn--lg" id="guardar" disabled>Guardar skin</button>
       </div>
       <aside id="v-promesa" aria-label="A dónde va lo que compras">
-        <p>Lo que se reúne aquí va únicamente a pagar el server y a mejorar el Discord y las demás experiencias de la comunidad. Cada cosmético que compres seguirá contigo en todas las temporadas de Tierras Distantes.</p>
+        <svg class="c" viewBox="0 0 9 8" width="18" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff5a78" d="M1 0h1v1h-1zM2 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM0 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1z"/><path fill="#ffc0cb" d="M1 1h1v1h-1zM2 1h1v1h-1zM1 2h1v1h-1z"/><path fill="#b0294a" d="M7 4h1v1h-1zM6 5h1v1h-1zM5 6h1v1h-1zM4 7h1v1h-1z"/></svg><p><b>Todo va a la comunidad</b>Paga el server y mejora el Discord y lo demás.</p>
         <button type="button" aria-label="Cerrar este mensaje" title="Cerrar"></button>
+        <svg class="c" viewBox="0 0 9 8" width="18" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#4df0ff" d="M3 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM5 7h1v1h-1z"/></svg><p><b>Lo que compras se queda contigo</b>Vale en todas las temporadas.</p>
       </aside>
     </div>
   </section>
@@ -85,6 +90,7 @@
 <script src="cos-vivo.js"></script>
 <script src="cos-lotes.js"></script>
 <script src="accesorios.js"></script>
+<script src="tienda.js"></script>
 <script src="launcher.js"></script>
 </body>
 </html>

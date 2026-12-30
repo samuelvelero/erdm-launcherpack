@@ -1,0 +1,20 @@
+/* Comprar, regalar y comodines, dentro de Personalizar */
+#a-compra{display:flex;gap:var(--space-2);padding:var(--space-3) var(--space-3) var(--space-3)}#a-compra[hidden],#a-regalo[hidden],#a-comodin[hidden],#t-quien[hidden]{display:none!important}
+#a-compra .ui-btn--primary{flex:1;min-width:0}#a-compra .t-regalo{flex:none;width:64px;padding:0;display:grid;place-items:center}
+/* En Personalizar la barra de arriba deja sitio a regalos y comodines */
+.vistiendo #online,.vistiendo #b-companera,.vistiendo #b-ajustes,#app:not(.vistiendo) #a-regalo,#app:not(.vistiendo) #a-comodin{display:none}
+#a-comodin,#a-regalo{gap:var(--space-2);white-space:nowrap}#a-comodin{--b-fill:#17307a;--b-hi:#7da2ff;--b-lo:#0b1b47;color:var(--premio);text-shadow:none;-webkit-text-stroke:0}
+#b-personalizar.con-regalo::after{content:"";position:absolute;right:-6px;top:-6px;width:12px;height:12px;background:var(--danger);border:var(--px) solid var(--ink)}
+#velo h3{margin:0;font-weight:400;font-size:24px;line-height:24px;color:var(--text-strong)}
+#t-lista,#t-extra{display:flex;flex-direction:column;gap:var(--space-2)}#t-extra p,#t-nota{margin:0}#t-nota:empty,#t-pago:empty{display:none}
+.t-fila{position:relative;display:flex;padding:6px 12px 6px 10px;background:var(--well);border:var(--px) solid var(--ink)}.t-fila:hover{border-color:var(--focus)}.t-fila:has(>input:checked){background:var(--panel-deep);box-shadow:inset 0 0 0 2px var(--primary)}
+.t-mini{flex:none;width:60px;height:48px;object-fit:cover;display:grid;place-items:center}.t-nombre{flex:1;min-width:0;color:var(--text-strong)}.t-nombre small{display:block;font-size:20px;line-height:20px;color:var(--text-muted)}.t-fila b{flex:none;font-weight:400;color:var(--accent)}
+#t-gente{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-height:176px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--secondary) var(--well)}
+.t-cara{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:8px 2px 6px;font:inherit;font-size:20px;line-height:20px;color:var(--text);background:var(--well);border:var(--px) solid var(--ink);cursor:pointer;outline:none}.t-cara span{max-width:100%;overflow:hidden;text-overflow:ellipsis}.t-cara .cara{width:40px;height:40px;outline:0}
+.t-cara:hover,.t-cara:focus-visible{border-color:var(--focus)}.t-cara[aria-pressed=true]{background:var(--title);color:var(--text-strong);box-shadow:inset 0 0 0 3px var(--primary)}.t-mods{color:var(--accent)}
+#t-para,#t-msj{width:100%;box-sizing:border-box;user-select:text}
+.t-abierto{display:flex;flex-direction:column;align-items:center;gap:var(--space-3);text-align:center}.t-abierto p{margin:0;text-wrap:pretty}#t-foto{width:100%;height:170px;display:grid;place-items:center;background:var(--well);border:var(--px) solid var(--ink);box-sizing:border-box}#t-foto canvas{width:200px;height:164px;object-fit:cover}
+/* El aviso del pie: dos promesas, cada una con su icono */
+#v-promesa{display:grid;grid-template-columns:auto 1fr 32px;background:#071233;border-top-color:var(--ink);color:#c9d8fa;padding-top:var(--space-3)}
+#v-promesa .c{flex:none;margin-top:3px}#v-promesa b{display:block;font-weight:400;font-size:24px;line-height:24px;color:var(--text-strong)}
+@media(max-width:820px){.vistiendo #logo{display:none}.vistiendo #arriba{padding-left:76px;box-sizing:border-box;flex-wrap:wrap;justify-content:flex-end}#a-compra{padding:var(--space-2)}}

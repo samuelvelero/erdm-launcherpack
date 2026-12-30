@@ -1,0 +1,136 @@
+/* Tienda: comprar, regalar y usar comodines sin salir de Personalizar.
+   Comprar y Regalar solo salen con VENTA encendida en accesorios.js.
+     Accesorios.saldo({ mios: [id], comodines: 0, regalos: [{ id, de, pieza ('*' = comodín), mensaje }], equipo: null | { nombres: [], mensual: false, dado: false } })
+       es la única entrada de datos: manda el server, y aquí no se inventa ni se guarda nada.
+     Tienda.servidor(f)  f(accion, datos) devuelve una promesa con el saldo nuevo; si falla, su mensaje se le muestra a la persona.
+       'comprar' { piezas, conjunto, comodin } · 'regalar' { para, piezas, conjunto, comodin, mensaje } · 'equipo' { piezas, comodin, mensual } · 'abrir' { id } */
+(function () {
+'use strict';
+var K = window.Vestidor, $ = function (i) { return document.getElementById(i); }, A = function () { return window.Accesorios; }, W = function () { return window.Launcher; };
+var MINIMO = 10, TOPE = Math.max.apply(null, K.PRENDAS.filter(function (q) { return !q.premio; }).map(function (q) { return q.precio || 0; }));
+var D = { mios: {}, comodines: 0, regalos: [], equipo: null }, servidor = null, MES = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
+function saldo(s) { s = s || {}; D.mios = {}; (s.mios || []).forEach(function (i) { D.mios[i] = 1; }); D.comodines = Math.max(0, s.comodines | 0); D.regalos = (s.regalos || []).filter(function (r) { return r.pieza === '*' || K.POR[r.pieza]; }); D.equipo = s.equipo || null; llegada(); }
+// Pide algo al server con el botón en espera; solo si responde bien se da por hecho
+function pedir(b, accion, datos, listo) {
+  var t = b && b.textContent; if (b) { b.disabled = true; b.textContent = 'Un momento'; }
+  (servidor ? servidor(accion, datos) : Promise.reject(new Error('Todavía no está disponible.'))).then(function (s) { saldo(s); listo(); }, function (e) { if (b) { b.disabled = false; b.textContent = t; } W().avisar({ titulo: 'No se pudo', texto: e && e.message || 'Vuelve a intentar en un momento.', icono: 'info', tono: 'danger' }); });
+}
+function lote(sel) { return { piezas: sel.filter(function (c) { return c.q; }).map(function (c) { return c.id; }), conjunto: sel.filter(function (c) { return c.c; }).map(function (c) { return c.id; })[0] || null }; }
+function junta(a, b) { for (var k in b) a[k] = b[k]; return a; }
+function nuevo(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+function soles(n) { return 'S/ ' + n; }
+function dibujo(filas, q, k) { var n = filas[0].length, s = ''; filas.forEach(function (f, y) { f.split('').forEach(function (c, x) { if (q[c]) s += '<path fill="' + q[c] + '" d="M' + x + ' ' + y + 'h1v1h-1z"/>'; }); }); return '<svg viewBox="0 0 ' + n + ' ' + filas.length + '" width="' + n * k + '" height="' + filas.length * k + '" shape-rendering="crispEdges" aria-hidden="true">' + s + '</svg>'; }
+var CAJA = ['.RR...RR..', 'R..R.R..R.', '.RRRRRRR..', 'AAAARRAAAA', 'ALLLRRLLLA', 'DDDDrrDDDD', '.BBBRRBBB.', '.BBBRRBBB.', '.BBBRRBBB.', '.BBBRRBBB.', '.DDDrrDDD.'], TINTA = { R: '#ffd34a', r: '#c98a1c', A: '#2f74e0', L: '#7db6ff', B: '#2560cc', D: '#173a94' };
+var VALE = ['.OOOOOOOOOOOO.', 'OYLLLLLLLLLLYO', 'OYYYYYWWYYYYYO', '.OYYWWWWWWYYO.', '.OYYYWWWWYYYO.', 'OYYYYWWWWYYYYO', 'OYYYWWYYWWYYYO', 'OSSSSSSSSSSSSO', '.OOOOOOOOOOOO.'], ORO = { O: '#7a4a08', Y: '#f0b428', L: '#ffe48a', W: '#fffbe6', S: '#c07f14' };
+function caja(k) { return dibujo(CAJA, TINTA, k); } function vale(k) { return dibujo(VALE, ORO, k); }
+
+// ---------- Qué es tuyo y qué falta pagar ----------
+function mio(q) { return !!(D.mios[q.id] || q.de && D.mios[q.de]); }
+function cosa(q) { return { id: q.id, n: q.n, precio: q.precio || 0, q: q, piezas: [q] }; }
+function puestas() { var l = A().puesto(), r = []; for (var s in l) { var q = K.POR[l[s][0]]; if (q && s !== 'skin' && !mio(q) && !q.de) r.push(q); } return r; }
+function seVende(q) { return !q.premio && q.precio > 0; }
+function faltan() { return puestas().length; }
+function etiqueta(q) { return q.premio ? 'Se gana' : mio(q) ? 'Tuyo' : q.precio ? soles(q.precio) : ''; }
+
+// ---------- La fila de Comprar y el regalo, bajo la pieza elegida ----------
+function pintar() {
+  var p = $('a-compra'), e = A().elegida(), suyo = e && e.piezas.every(mio), otras = puestas().filter(seVende), total = otras.reduce(function (n, q) { return n + q.precio; }, 0), b, g; p.textContent = '';
+  p.hidden = !e && !otras.length; b = nuevo('button', 'ui-btn ui-btn--primary ui-btn--lg'); b.type = 'button'; b.dataset.k = 'comprar';
+  if (e && suyo) { b.textContent = 'Ya es tuyo'; b.disabled = true; } else if (e && !e.piezas.some(seVende)) { b.textContent = 'Se gana jugando'; b.disabled = true; }
+  else { b.textContent = e ? 'Comprar por ' + soles(e.precio) : 'Comprar lo que llevas, ' + soles(total); b.onclick = function () { comprar(e); }; }
+  g = nuevo('button', 'ui-btn ui-btn--lg t-regalo'); g.type = 'button'; g.dataset.k = 'regalar'; g.innerHTML = caja(3); g.title = 'Regalar'; g.setAttribute('aria-label', e ? 'Regalar ' + e.n : 'Regalar'); g.disabled = !!(e && !e.piezas.some(seVende)); g.onclick = function () { regalar(e); };
+  p.appendChild(b); p.appendChild(g);
+  llegada();
+}
+// Arriba, en el sitio que dejan el estado del server, la app y los ajustes: solo para quien tenga algo
+function llegada() {
+  var n = D.regalos.length, t = $('a-regalo'), c = $('a-comodin'), m = D.comodines; $('b-personalizar').classList.toggle('con-regalo', !!n);
+  t.hidden = !n; t.innerHTML = caja(2); t.appendChild(nuevo('span', '', n === 1 ? 'Abrir regalo' : 'Abrir ' + n + ' regalos')); t.onclick = abrirRegalo;
+  c.hidden = !m; c.innerHTML = vale(2); c.appendChild(nuevo('span', '', m === 1 ? '1 comodín' : m + ' comodines')); c.title = 'Tus comodines'; c.onclick = comodines;
+}
+
+// ---------- Piezas de las ventanas ----------
+function fila(c, on, f, tipo, nombre) {
+  var l = nuevo('label', 'ui-check t-fila' + (tipo === 'radio' ? ' ui-check--radio' : '')), i = nuevo('input'), k = nuevo('span', 'ui-check__box'), x = nuevo('span', 't-nombre', c.n); i.type = tipo || 'checkbox'; if (nombre) i.name = nombre; i.checked = on; k.innerHTML = '<svg class="ui-icon" viewBox="0 0 8 8" width="16" height="16"><path fill="currentColor" d="M6 1h2v2h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-2h2v1h1v-1h1v-1h1v-1h1z"/></svg>'; i.onchange = function () { f(i.checked); };
+  l.appendChild(i); l.appendChild(k); if (c.id === '*') { var v = nuevo('span', 't-mini'); v.innerHTML = vale(3); l.appendChild(v); } else { var m = A().mini(c); m.className = 't-mini'; l.appendChild(m); }
+  if (c.t) x.appendChild(nuevo('small', '', c.t)); l.appendChild(x); l.appendChild(nuevo('b', '', c.p != null ? c.p : soles(c.precio))); return l;
+}
+function suma(l) { return l.reduce(function (n, c) { return n + c.precio; }, 0); }
+function minimo(n) { return n && n < MINIMO ? 'La compra mínima es ' + soles(MINIMO) + '. Faltan ' + soles(MINIMO - n) + '.' : ''; }
+function candidatas(e, mias) { // lo elegido primero; después lo demás que llevas puesto
+  var r = e ? [e] : [], ids = e ? e.piezas.map(function (q) { return q.id; }) : [], l = A().puesto();
+  for (var s in l) { var q = K.POR[l[s][0]]; if (q && s !== 'skin' && !q.de && seVende(q) && ids.indexOf(q.id) < 0 && (mias || !mio(q))) r.push(cosa(q)); } return r;
+}
+
+// ---------- Comprar ----------
+function comprar(e) {
+  var l = candidatas(e), sel = e ? [e] : l.slice(), vales = false;
+  W().abrir('Comprar', '<div id="t-lista"></div><div id="t-pago"></div><p class="nota" id="t-nota"></p>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="t-si"></button>');
+  l.forEach(function (c) { $('t-lista').appendChild(fila(c, sel.indexOf(c) >= 0, function (on) { if (on) sel.push(c); else sel.splice(sel.indexOf(c), 1); total(); })); });
+  function total() {
+    var n = suma(sel), una = sel.length === 1 && sel[0].q, p = $('t-pago'); p.textContent = ''; if (!una || !D.comodines) vales = false;
+    if (una && D.comodines) p.appendChild(fila({ id: '*', n: 'Usar un comodín', t: 'Tienes ' + D.comodines + '. Cubre cualquier precio.', p: '' }, vales, function (on) { vales = on; total(); }));
+    $('t-nota').textContent = vales ? '' : minimo(n) || 'Los colores vienen incluidos.'; $('t-si').textContent = vales ? 'Usar 1 comodín' : n ? 'Pagar ' + soles(n) : 'Elige una pieza'; $('t-si').disabled = !vales && n < MINIMO;
+  }
+  $('t-si').onclick = function () { pedir(this, 'comprar', junta(lote(sel), { comodin: vales }), function () { W().cerrar(); A().pintar(); W().gesto(12); W().avisar({ titulo: sel.length > 1 ? 'Ya son tuyos' : sel[0].n + ' ya es tuyo', texto: 'Se queda contigo en todas las temporadas.', icono: 'check', tono: 'success' }); }); }; total();
+}
+
+// ---------- Regalar ----------
+function gente() { var yo = W().yo(); return (W().estado.server ? W().estado.server.nombres || [] : []).filter(function (n) { return n !== yo; }); }
+function regalar(e) {
+  var l = candidatas(e, true), sel = e ? [e] : [], para = '', com = !e, mensual = !!(D.equipo && D.equipo.mensual), hoy = new Date().getMonth(), sig = 'El próximo sale el 1 de ' + MES[(hoy + 1) % 12] + '.', comodin = { id: '*', n: 'Un comodín', precio: TOPE, piezas: [] };
+  W().abrir('Regalar', '<div id="t-lista"></div><h3>¿Para quién?</h3><div id="t-gente"></div><div id="t-quien"><input class="ui-field__input" id="t-para" maxlength="16" placeholder="Nombre de otra persona" aria-label="Nombre de quien recibe el regalo" autocomplete="off" spellcheck="false"></div><div id="t-extra"></div><p class="nota" id="t-nota"></p>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="t-si"></button>');
+  function lista() {
+    var d = $('t-lista'), mods = para === '@'; d.textContent = ''; if (e) e.p = mods ? 'Gratis' : null;
+    (e ? [e] : []).forEach(function (c) { d.appendChild(fila(c, !com, function () { com = false; if (sel.indexOf(c) < 0) sel.unshift(c); lista(); }, 'radio', 't-que')); });
+    comodin.t = para && !mods ? para + ' elige la pieza que quiera' : mods ? 'Cada quien elige la pieza que quiera' : 'Quien lo recibe elige la pieza'; comodin.p = mods ? 'Gratis' : D.comodines ? 'Tienes ' + D.comodines : null;
+    d.appendChild(fila(comodin, com, function () { com = true; lista(); }, 'radio', 't-que'));
+    if (!com && !mods && sel[0] && sel[0].precio < MINIMO) l.slice(1).forEach(function (c) { d.appendChild(fila(c, sel.indexOf(c) >= 0, function (on) { if (on) sel.push(c); else sel.splice(sel.indexOf(c), 1); total(); })); }); else if (!com) sel = [e]; extra(); total();
+  }
+  function caras() {
+    var g = $('t-gente'); g.textContent = '';
+    if (D.equipo) { var m = nuevo('button', 't-cara t-mods'); m.type = 'button'; m.innerHTML = '<svg viewBox="0 0 8 8" width="40" height="40" shape-rendering="crispEdges" aria-hidden="true"><path fill="#4df0ff" d="M1 0h6v1h1v3h-1v2h-1v1h-1v1h-2v-1h-1v-1h-1v-2h-1v-3h1z"/><path fill="#0b37b4" d="M3 2h2v1h1v1h-1v1h-2v-1h-1v-1h1z"/></svg>'; m.appendChild(nuevo('span', '', 'Equipo')); m.setAttribute('aria-pressed', para === '@'); m.onclick = function () { para = '@'; com = true; $('t-para').value = ''; caras(); lista(); }; g.appendChild(m); }
+    gente().forEach(function (n) { var b = nuevo('button', 't-cara'); b.type = 'button'; b.appendChild(W().cara(n)); b.appendChild(nuevo('span', '', n)); b.setAttribute('aria-pressed', para === n); b.onclick = function () { para = n; $('t-para').value = ''; caras(); lista(); }; g.appendChild(b); });
+  }
+  function extra() {
+    var x = $('t-extra'), v = $('t-msj') ? $('t-msj').value : x.dataset.msj || ''; x.dataset.msj = v; x.textContent = ''; $('t-quien').hidden = para === '@';
+    if (para === '@') { x.appendChild(nuevo('p', '', D.equipo.nombres.join(', ') + '. Solo tú ves esta opción.')); if (com) W().interruptor(x, 'Repetir cada mes', mensual, function (s) { mensual = s; total(); }, 'Uno por persona, el día 1'); return; }
+    var i = nuevo('input', 'ui-field__input'); i.id = 't-msj'; i.maxLength = 80; i.placeholder = 'Mensaje (opcional)'; i.setAttribute('aria-label', 'Mensaje'); i.autocomplete = 'off'; i.value = v; x.appendChild(i);
+  }
+  function total() {
+    var b = $('t-si'), n = com ? TOPE : suma(sel), nota = '';
+    if (para === '@') { b.disabled = !D.equipo.nombres.length; b.textContent = D.equipo.dado ? 'Guardar' : 'Regalar gratis a ' + D.equipo.nombres.length; nota = D.equipo.dado ? 'El regalo de ' + MES[hoy] + ' ya está entregado.' : ''; }
+    else { var gratis = com && D.comodines; nota = gratis ? '' : minimo(n); if (nota && !com) nota += ' Suma otra pieza que lleves puesta o regala un comodín.'; b.disabled = !para || !!nota; b.textContent = !para ? 'Elige a quién' : gratis ? 'Regalar mi comodín' : 'Regalar por ' + soles(n); }
+    $('t-nota').textContent = nota;
+  }
+  $('t-para').oninput = function () { var v = this.value.trim(); para = /^\w{3,16}$/.test(v) ? v : ''; caras(); lista(); };
+  $('t-si').onclick = function () {
+    var mods = para === '@', q = com ? 'un comodín' : sel.map(function (c) { return c.n; }).join(', ');
+    var ya = mods && D.equipo.dado, d = junta(lote(com ? [] : sel), { comodin: com }); if (mods) d.mensual = mensual; else { d.para = para; d.mensaje = $('t-msj').value.trim(); }
+    pedir(this, mods ? 'equipo' : 'regalar', d, function () {
+      W().cerrar(); A().pintar(); if (!ya) W().gesto(18);
+      W().avisar(ya ? { titulo: mensual ? 'Se repite cada mes' : 'Ya no se repite', texto: mensual ? sig : 'Puedes regalar a mano cuando quieras.', icono: 'check', tono: 'success' } : { titulo: mods ? 'Regalo enviado al equipo' : 'Regalo enviado a ' + para, texto: mods && mensual ? 'Recibieron ' + q + '. ' + sig : (mods ? 'Recibieron ' : 'Recibe ') + q + '.', icono: 'check', tono: 'success' });
+    });
+  }; caras(); lista();
+}
+
+// ---------- Recibir ----------
+function abrirRegalo() { var r = D.regalos[0], q, rep; if (!r) return; q = r.pieza !== '*' && K.POR[r.pieza]; rep = q && mio(q); pedir(null, 'abrir', { id: r.id }, function () { muestraRegalo(r, q, rep); }); }
+function muestraRegalo(r, q, rep) {
+  var w;
+  w = W().abrir('Regalo de ' + r.de, '<div class="t-abierto"><div id="t-foto"></div><h3></h3><p id="t-dice"></p></div>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="t-si"></button><button class="ui-btn" id="t-no">Guardarlo</button>');
+  if (q && !rep) $('t-foto').appendChild(A().mini(cosa(q))); else $('t-foto').innerHTML = vale(10); w.querySelector('h3').textContent = q && !rep ? q.n : 'Un comodín';
+  $('t-dice').textContent = rep ? 'Ya tenías ' + q.n + ', así que recibes un comodín.' : q ? (r.mensaje ? '«' + r.mensaje + '»' : '') : 'Vale por una pieza o un disfraz de cualquier precio.';
+  $('t-si').textContent = q && !rep ? 'Ponérmelo' : 'Elegir una pieza'; $('t-si').onclick = function () { W().cerrar(); if (q && !rep) A().probar(q.id); else A().pintar(); }; $('t-no').onclick = function () { W().cerrar(); A().pintar(); }; A().pintar(); W().gesto(18);
+}
+function comodines() {
+  W().abrir(D.comodines === 1 ? 'Tienes 1 comodín' : 'Tienes ' + D.comodines + ' comodines', '<div class="t-abierto"><div id="t-foto">' + vale(10) + '</div><p>Vale por una pieza o un disfraz de cualquier precio. Pruébate algo, pulsa Comprar y úsalo ahí.</p></div>', '<button class="ui-btn ui-btn--primary" id="t-si">Elegir una pieza</button><button class="ui-btn" id="t-no">Regalar uno</button>');
+  $('t-si').onclick = W().cerrar; $('t-no').onclick = function () { regalar(null); };
+}
+// Salir con piezas que no son tuyas
+function alSalir(salir) {
+  var v = puestas().filter(seVende); W().abrir('No todo es tuyo', '<p></p>', (v.length ? '<button class="ui-btn ui-btn--primary" id="t-si">Comprar</button>' : '') + '<button class="ui-btn" id="t-no">Quitarlas y salir</button>');
+  $('velo').querySelector('p').textContent = 'Te estás probando: ' + puestas().map(function (q) { return q.n; }).join(', ') + '.'; if (v.length) $('t-si').onclick = function () { comprar(null); }; $('t-no').onclick = function () { W().cerrar(); A().quitarAjenas(mio); salir(); };
+}
+window.Tienda = { saldo: saldo, servidor: function (f) { servidor = f; }, pintar: pintar, llegada: llegada, etiqueta: etiqueta, faltan: faltan, alSalir: alSalir };
+})();
