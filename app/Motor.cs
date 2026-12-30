@@ -74,18 +74,11 @@ namespace Rincon
         public void Aviso(string titulo, string texto, string tono) { enviar(M("aviso", M("titulo", titulo, "texto", texto, "icono", "info", "tono", tono))); }
 
         // ---------------------------------------------------------------- red
-        /// <summary>
-        /// Hay redes con IPv6 a medias: .NET prueba esas direcciones una por una, unos 21 s cada una, antes de llegar a la IPv4
-        /// (el navegador no, por eso a él sí le abre). Si una descarga caduca habiendo internet, desde ahí se evita IPv6 y se espera más.
-        /// </summary>
-        static volatile bool redLenta;
         static HttpWebRequest Pedir(string url, int ms)
         {
             var q = (HttpWebRequest)WebRequest.Create(url); q.UserAgent = "RinconLauncher"; q.AutomaticDecompression = DecompressionMethods.GZip; q.ReadWriteTimeout = 30000;
-            q.Timeout = redLenta ? 120000 : ms;
-            // Atado a ::1, un destino IPv6 falla al instante y se pasa a la dirección siguiente
-            if (redLenta) q.ServicePoint.BindIPEndPointDelegate = (s, destino, intento) =>
-                destino.AddressFamily == AddressFamily.InterNetworkV6 && intento == 0 ? new IPEndPoint(IPAddress.IPv6Loopback, 0) : null;
+            q.Timeout = Red.Lenta ? 120000 : ms;
+            Red.SinIPv6(q);
             return q;
         }
         static WebResponse Responder(string url, int ms)
@@ -94,8 +87,7 @@ namespace Rincon
             try { return q.GetResponse(); }
             catch (WebException ex)
             {
-                if (redLenta || !url.StartsWith("https://") || (ex.Status != WebExceptionStatus.Timeout && ex.Status != WebExceptionStatus.ConnectFailure) || !HayInternet()) throw;
-                redLenta = true;
+                if (!Red.Evitar(ex, url)) throw;
                 return Pedir(url, ms).GetResponse();
             }
         }
@@ -279,11 +271,6 @@ namespace Rincon
             });
         }
 
-        /// <summary>Distingue estar sin internet de que algo (VPN, antivirus, el propio GitHub) no deje llegar a los archivos.</summary>
-        static bool HayInternet()
-        {
-            try { return Texto(Bajar("http://www.msftconnecttest.com/connecttest.txt", 5000)) == "Microsoft Connect Test"; } catch (Exception) { return false; }
-        }
         const string SinGitHub = "Hay internet, pero no se llega a los archivos del Rincón. Si usas VPN, apágala.";
 
         void HayEspacio()
@@ -308,7 +295,7 @@ namespace Rincon
                 if (l.TryGetValue("ui", out o) && !Adelantado(l)) recargar = ActualizarInterfaz((Dictionary<string, object>)o);
             }
             catch (Exception ex) { r.Log("launcher.json: " + ex.Message); }
-            if (redLenta) r.Log("red lenta: descargando sin IPv6");
+            if (Red.Lenta) r.Log("red lenta: descargando sin IPv6");
 
             if (repartidos.Length == 0) repartidos = Rutas.Leer(r.Dato("repartidos.txt")).Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
             var suyos = new ModsPropios(r.Minecraft, r.Datos, repartidos, r.Log);
@@ -321,8 +308,8 @@ namespace Rincon
             catch (WebException ex)
             {
                 r.Log("pack.toml: " + ex.Message);
-                if (Directory.Exists(r.Mc("mods")) && File.Exists(r.Dato("aplicado.txt"))) { sinRed = true; Estado("sinred", "error", HayInternet() ? SinGitHub : null); return; }
-                throw new SinRed(HayInternet() ? SinGitHub : "Hace falta internet para la primera instalación. Sigo probando.");
+                if (Directory.Exists(r.Mc("mods")) && File.Exists(r.Dato("aplicado.txt"))) { sinRed = true; Estado("sinred", "error", Red.HayInternet() ? SinGitHub : null); return; }
+                throw new SinRed(Red.HayInternet() ? SinGitHub : "Hace falta internet para la primera instalación. Sigo probando.");
             }
             try { logica = Sha(Bajar(Repo + "logica/logica.json")); } catch (WebException) { }
 

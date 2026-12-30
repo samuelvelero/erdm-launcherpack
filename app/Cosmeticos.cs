@@ -52,8 +52,9 @@ namespace Rincon
         Dictionary<string, object> Pedir(string metodo, string ruta, object cuerpo, string conLlave, int ms = 20000)
         {
             var q = (HttpWebRequest)WebRequest.Create(Sitio + "/api/v1/" + ruta);
-            q.Method = metodo; q.Timeout = q.ReadWriteTimeout = ms; q.UserAgent = "RinconLauncher"; q.AllowAutoRedirect = false; q.Accept = "application/json";
+            q.Method = metodo; q.Timeout = q.ReadWriteTimeout = ms; Red.SinIPv6(q); q.UserAgent = "RinconLauncher"; q.AllowAutoRedirect = false; q.Accept = "application/json";
             if (conLlave != null) q.Headers["Authorization"] = "Bearer " + conLlave;
+            bool enviado = false; // lo que no llegó a salir se puede repetir sin miedo
             try
             {
                 if (cuerpo != null)
@@ -62,6 +63,7 @@ namespace Rincon
                     using (Stream s = q.GetRequestStream()) s.Write(b, 0, b.Length);
                 }
                 else if (metodo != "GET") q.ContentLength = 0;
+                enviado = metodo != "GET";
                 using (var a = (HttpWebResponse)q.GetResponse())
                 {
                     if ((int)a.StatusCode >= 300) throw new Fallo("respuesta", "El Rincón no respondió bien. Prueba en un momento.");
@@ -70,7 +72,13 @@ namespace Rincon
             }
             catch (WebException ex)
             {
-                var a = ex.Response as HttpWebResponse; if (a == null) throw new Fallo("sinred", "No se pudo conectar. Revisa tu internet y vuelve a intentar.");
+                var a = ex.Response as HttpWebResponse;
+                if (a == null)
+                {
+                    r.Log("red: " + ruta + ": " + ex.Status);
+                    if (Red.Evitar(ex, q.RequestUri.AbsoluteUri) && !enviado) return Pedir(metodo, ruta, cuerpo, conLlave, ms);
+                    throw new Fallo("sinred", "No se pudo conectar. Revisa tu internet y vuelve a intentar.");
+                }
                 using (a)
                 {
                     int n = (int)a.StatusCode; Dictionary<string, object> d = null; object e; try { d = Leer(a); } catch (Exception) { }

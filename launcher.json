@@ -215,8 +215,8 @@
     "zoomify-2.16.1+26.2.jar"
   ],
   "app": {
-    "version": "2.10.0",
-    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.10.0.exe",
-    "sha256": "65c7bd4f0f680165179bc83244ceccaee6679764d97a727222c5c300e6cc9e30"
+    "version": "2.10.1",
+    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.10.1.exe",
+    "sha256": "ecf5eac18ad39e3dc254d0e303e26006abf4c39c912720c990084ccf99158d7d"
   }
 }
