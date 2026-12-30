@@ -90,7 +90,18 @@ function servidor(accion, d) {
 // ---------- Entrar al Rincón ----------
 // Con la web lista, sin Discord no se pasa de aquí. El nombre lo dice la web; solo se pide a quien no tiene
 var entrando = false, conPuerta = false;
-function cuentaDelRincon(n) { W().enviar({ cmd: 'cuenta', clave: 'rincon', valor: n }); }
+function cuentaDelRincon(n, elegir) { W().enviar({ cmd: 'cuenta', clave: elegir ? 'rincon-elegir' : 'rincon', valor: n }); }
+// «Agregar cuenta» con la web lista: nada de escribir el nombre a mano, lo dice tu Discord
+function agregar(aMano) {
+  pedir('identidad').then(function (r) {
+    conPuerta = r.disponible; if (!r.disponible) return aMano();
+    if (!vinculado) return puerta();
+    var y = r.yo || {}; if (!y.nombre) return pedirNombre(y.estado);
+    W().abrir('Tu cuenta del Rincón', '<p id="r-dice"></p>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="r-si">Usar esta cuenta</button><button class="ui-btn" id="r-otro">Entrar con otro Discord</button>');
+    $('r-dice').textContent = 'Tu Discord ya está vinculado. Entras como «' + y.nombre + '».';
+    $('r-si').onclick = function () { W().cerrar(); cuentaDelRincon(y.nombre, true); }; $('r-otro').onclick = desvincular;
+  }, function (e) { if (e.codigo === 'vincular') { conPuerta = true; puerta(); } else aMano(); });
+}
 function entrar() {
   if (entrando || !hay()) return; entrando = true;
   pedir('identidad').then(function (r) {
@@ -116,7 +127,7 @@ function pedirNombre(estado) {
     var b = this, n = $('n-nombre').value.trim(); if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) { $('n-dice').textContent = 'Usa entre 3 y 16 letras, números o _.'; return; }
     b.disabled = true;
     pedir('nombre', { nombre: n }).then(function (y) {
-      W().cerrar(); cuentaDelRincon(y.nombre || n);
+      W().cerrar(); cuentaDelRincon(y.nombre || n, true);
       W().avisar(y.estado === 'revisar' ? { titulo: 'Tu nombre espera aprobación', texto: 'Un moderador tiene que revisarlo.', icono: 'info' } : { titulo: 'Listo', texto: 'Entrarás como ' + (y.nombre || n) + '.', icono: 'check', tono: 'success' });
     }, function (e) { if (!$('n-si')) return; b.disabled = false; if (e.codigo === 'linked') { W().cerrar(); entrar(); } else $('n-dice').textContent = e.message; });
   };
@@ -147,7 +158,7 @@ function desvincular() {
   W().abrir('Desvincular tu Discord', '<p>Tus comodines y lo que tienes no se pierden. Vuelven cuando te vincules otra vez.</p>', '<button class="ui-btn ui-btn--danger" id="si">Desvincular</button><button class="ui-btn" id="no">Mejor no</button>');
   $('no').onclick = W().cerrar; $('si').onclick = function () { var b = this; b.disabled = true; pedir('desvincular').then(function () { W().cerrar(); refrescar(); entrar(); W().avisar({ titulo: 'Discord desvinculado', texto: 'Este launcher ya no usa tus comodines.', icono: 'check', tono: 'success' }); }, function (e) { b.disabled = false; W().avisar({ titulo: 'No se pudo', texto: e.message, icono: 'info', tono: 'danger' }); }); };
 }
-window.Conexion = { puesto: puesto, entrar: entrar, falta: function () { return conPuerta && !vinculado; },
+window.Conexion = { puesto: puesto, entrar: entrar, agregar: agregar, falta: function () { return conPuerta && !vinculado; },
   recibir: recibir, refrescar: refrescar, desvincular: desvincular, vincular: vincular,
   skin: skin, vinculado: function () { return vinculado; },
   // Para la skin hace falta que la web ya tenga esa parte

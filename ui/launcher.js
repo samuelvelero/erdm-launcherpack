@@ -317,6 +317,9 @@ function listaPerfiles() {
   if (act && !deJugar) { boton(l, 'Personalizar', vestidor); }
 }
 function agregarCuenta() {
+  if (window.Conexion && S.ajustes.tienda) Conexion.agregar(escribirCuenta); else escribirCuenta();
+}
+function escribirCuenta() {
   abrir('Agregar cuenta',
     '<form class="ui-field" id="f-cuenta"><label for="nombre-cuenta">Nombre</label><input class="ui-field__input" id="nombre-cuenta" maxlength="16" placeholder="Tu nombre en Minecraft" autocomplete="off" spellcheck="false"><span class="ui-field__hint" id="e-cuenta" role="alert"></span></form>',
     '<button class="ui-btn ui-btn--primary" id="si">Agregar</button><button class="ui-btn" id="no">Volver</button>');
@@ -338,7 +341,7 @@ function agregar() {
 function quitar(c) {
   abrir('Quitar perfil', '<p id="q"></p>', '<button class="ui-btn ui-btn--danger" id="si">Quitar</button><button class="ui-btn" id="no">Mejor no</button>');
   $('q').textContent = c.nombre + ' sale de este launcher. Tu cuenta de Minecraft no se borra y puedes agregarla otra vez.';
-  $('si').onclick = function () { enviar({ cmd: 'cuenta', clave: 'quitar', valor: c.id }); perfiles(); }; $('no').onclick = function () { perfiles(); };
+  $('si').onclick = function () { enviar({ cmd: 'cuenta', clave: 'quitar', valor: c.id }); perfiles(); if (window.Conexion && Conexion.falta()) Conexion.entrar(); }; $('no').onclick = function () { perfiles(); };
 }
 
 // ---------- Ajustes ----------

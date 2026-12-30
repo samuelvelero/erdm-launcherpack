@@ -506,18 +506,19 @@ namespace Rincon
             catch (Exception ex) { r.Log("pase: " + ex.GetType().Name); }
         }
 
-        volatile string rinconEnEspera;
+        volatile string rinconEnEspera; volatile bool rinconElegir;
         /// <summary>La cuenta con el nombre que dice el Rincón, con sus mayúsculas exactas. Una cuenta de Microsoft elegida se deja como está.</summary>
-        public void CuentaDelRincon(string nombre)
+        public void CuentaDelRincon(string nombre, bool elegir = false) // elegir: el jugador la pidió, pasa por encima de la de Microsoft
         {
             lock (cuentasCandado) try
             {
                 if (nombre == null || !Regex.IsMatch(nombre, "^[A-Za-z0-9_]{3,16}$")) return;
                 // Con Prism o el juego abiertos se perdería: espera y lo pone Vigilar al cerrarse
-                if (Impide() != null) { rinconEnEspera = nombre; return; }
+                elegir |= rinconElegir && nombre == rinconEnEspera;
+                if (Impide() != null) { rinconEnEspera = nombre; rinconElegir = elegir; return; }
                 rinconEnEspera = null;
                 var l = Cuentas.Lista(); var activa = l.FirstOrDefault(x => (bool)x["activa"]) ?? (l.Count == 1 ? l[0] : null);
-                if (activa != null && ((bool)activa["microsoft"] || (string)activa["nombre"] == nombre)) return;
+                if (activa != null && (!elegir && (bool)activa["microsoft"] || !(bool)activa["microsoft"] && (string)activa["nombre"] == nombre)) return;
                 var ya = l.FirstOrDefault(x => string.Equals((string)x["nombre"], nombre, StringComparison.OrdinalIgnoreCase));
                 if (ya != null && (bool)ya["microsoft"]) return;
                 if (ya != null && (string)ya["nombre"] == nombre) Cuentas.Elegir((string)ya["id"]);
