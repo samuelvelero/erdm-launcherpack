@@ -1,7 +1,7 @@
 /* Interfaz del launcher. Habla con la app de Windows por mensajes:
      UI  -> app : {cmd:'listo'|'jugar'|'reintentar'|'version'|'ajuste'|'accion'|'ventana'|'cuenta'|'ajustes'|'juego'|'skin', ...}
      app -> UI  : {estado?, progreso?, archivo?, hechos?, total?, mb?, error?, minecraft?, fecha?, version?, ajustes?, server?, novedades?, cuentas?, juego?, recursos?, shaders?, mods?, entrar?, skinBuscada?, pieles?,
-                    queda?, lento?, caida?, cuentaNueva?, copiado?, resumen?, recargar?}
+                    queda?, lento?, caida?, cuentaNueva?, cuentaError?, copiado?, resumen?, recargar?}
    Sin app (en un navegador) corre una demostración con datos de ejemplo. */
 (function () {
 'use strict';
@@ -81,10 +81,13 @@ function recibir(m) {
   if (m.aviso) avisar(m.aviso);
   if (m.caida) caida(m.caida);
   if (m.cuentaNueva) bienvenida(m.cuentaNueva);
+  if (m.cuentaError) { if ($('f-cuenta')) errorCuenta(m.cuentaError); else avisar({ titulo: 'No se agregó', texto: m.cuentaError, icono: 'info', tono: 'danger' }); }
+  else if (m.cuentas && $('f-cuenta')) $('si').disabled = false; // un .exe de antes avisa de otra forma
   if ('copiado' in m) copiado(m);
   if (m.cos) Conexion.recibir(m.cos);
   if (m.ajustes && window.Conexion && !S.conecto && m.ajustes.tienda) { S.conecto = true; Conexion.refrescar(); Conexion.entrar(); }
   if (m.cos && m.cos.evento === 'vinculado' && V) decir('');
+  pintarHola();
   if (m.recargar) { S.recargar = true; if ($('velo').hidden) enviar({ cmd: 'recargar' }); }
   pintar();
 }
@@ -111,8 +114,14 @@ function copiado(m) {
   abrir('Copia este resumen', '<textarea id="resumen" class="ui-field__input" readonly></textarea>', '<button class="ui-btn" id="no">Cerrar</button>', true); $('resumen').value = m.resumen; $('resumen').select(); $('no').onclick = cerrar;
 }
 function bienvenida(n) {
-  abrir('Hola, ' + n, '<p>Tu cuenta ya está en el launcher. No tendrás que repetir esto.</p>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="si">Jugar</button><button class="ui-btn" id="no">Ahora no</button>');
-  $('si').disabled = S.estado !== 'listo' && S.estado !== 'sinred'; $('si').onclick = function () { cerrar(); jugar(); }; $('no').onclick = cerrar;
+  abrir('Hola, ' + n, '<p id="hola"></p>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="si">Jugar</button><button class="ui-btn" id="no"></button>');
+  $('si').onclick = function () { cerrar(); jugar(); }; $('no').onclick = cerrar; pintarHola();
+}
+// Se puede poner el nombre mientras baja la actualización: Jugar aparece aquí mismo al terminar
+function pintarHola() {
+  if (!$('hola')) return; var ya = S.estado === 'listo' || S.estado === 'sinred', baja = S.estado === 'actualizando' || S.estado === 'comprobando';
+  $('hola').textContent = 'Tu nombre quedó guardado. No tendrás que repetir esto.' + (baja ? ' El juego se está actualizando' + (S.total && S.estado === 'actualizando' ? ' (' + Math.round(S.progreso * 100) + ' %)' : '') + '. Podrás jugar cuando termine.' : '');
+  $('si').hidden = !ya; $('no').textContent = ya ? 'Ahora no' : 'Entendido'; $('no').classList.toggle('ui-btn--primary', !ya);
 }
 function jugar() {
   if (window.Conexion && Conexion.falta()) return Conexion.entrar();
@@ -316,11 +325,12 @@ function agregarCuenta() {
     if (e) e.preventDefault();
     var n = inp.value.trim();
     if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) { f.classList.add('ui-field--error'); err.textContent = 'Usa entre 3 y 16 letras, números o _.'; inp.focus(); return; }
-    enviar({ cmd: 'cuenta', clave: 'nueva', valor: n }); perfiles();
+    $('si').disabled = true; enviar({ cmd: 'cuenta', clave: 'nueva', valor: n }); // responde cuentaNueva o cuentaError
   }
   inp.oninput = function () { f.classList.remove('ui-field--error'); err.textContent = ''; };
   f.onsubmit = guardar; $('si').onclick = guardar; $('no').onclick = function () { perfiles(); };
 }
+function errorCuenta(t) { $('f-cuenta').classList.add('ui-field--error'); $('e-cuenta').textContent = t; $('si').disabled = false; $('nombre-cuenta').focus(); }
 function agregar() {
   abrir('Agregar cuenta de Microsoft', '<ol class="pasos"><li>Se abre Prism, el programa que guarda tu cuenta. Arriba a la derecha entra a Cuentas y luego a Administrar cuentas.</li><li>Pulsa Agregar Microsoft y entra con tu cuenta.</li></ol><p>Al terminar, vuelves aquí solo.</p>', '<button class="ui-btn ui-btn--primary" id="si">Abrir Prism</button><button class="ui-btn" id="no">Volver</button>');
   $('si').onclick = function () { enviar({ cmd: 'cuenta', clave: 'agregar' }); perfiles(); }; $('no').onclick = function () { perfiles(); };
@@ -454,7 +464,7 @@ var Demo = {
     else if (m.cmd === 'skin' && m.clave === 'buscar') recibir({ skinBuscada: { error: 'Buscar jugadores solo funciona en la app.' } });
     else if (m.cmd === 'skin') recibir({ cuentas: S.cuentas.map(function (c) { return c.id === m.id ? Object.assign({}, c, { piel: m.valor, fino: m.fino }) : c; }), aviso: { titulo: 'Skin guardada', texto: 'Se verá la próxima vez que entres.', icono: 'check', tono: 'success' } });
     else if (m.cmd === 'cuenta' && m.clave === 'nueva') {
-      if (S.cuentas.some(function (c) { return c.nombre.toLowerCase() === m.valor.toLowerCase(); })) avisar({ titulo: 'No se agregó', texto: 'Ya tienes una cuenta con ese nombre.', icono: 'info', tono: 'danger' });
+      if (S.cuentas.some(function (c) { return c.nombre.toLowerCase() === m.valor.toLowerCase(); })) recibir({ cuentaError: 'Ya tienes una cuenta con ese nombre.' });
       else recibir({ cuentas: S.cuentas.map(function (c) { return Object.assign({}, c, { activa: false }); }).concat([{ id: 'off-' + Date.now(), nombre: m.valor, activa: true, microsoft: false }]), cuentaNueva: m.valor });
     }
     else if (m.cmd === 'cuenta' && m.clave !== 'agregar') recibir({ cuentas: S.cuentas.filter(function (c) { return m.clave !== 'quitar' || c.id !== m.valor; }).map(function (c) { return { id: c.id, nombre: c.nombre, piel: c.piel, fino: c.fino, microsoft: c.microsoft, activa: m.clave === 'elegir' ? c.id === m.valor : c.activa }; }) });

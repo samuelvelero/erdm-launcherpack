@@ -95,15 +95,13 @@ namespace Rincon
         {
             string[] p = Rutas.Leer(rutas.Dato("companera.txt")).Split(','); int[] n = new int[5]; bool vale = p.Length == 5;
             for (int i = 0; vale && i < 5; i++) vale = int.TryParse(p[i], out n[i]);
-            float escala; using (Graphics g = CreateGraphics()) escala = g.DpiX / 96;
+            float escala = Ventana.Escala();
             MinimumSize = new Size((int)(380 * escala), (int)(480 * escala));
             var caja = new Rectangle(n[0], n[1], n[2], n[3]);
             // Si ese monitor ya no está, se abre en el centro
             if (vale && Array.Exists(Screen.AllScreens, s => { Rectangle v = Rectangle.Intersect(s.WorkingArea, caja); return v.Width > 120 && v.Height > 120; }))
             { StartPosition = FormStartPosition.Manual; Bounds = caja; if (n[4] == 1) WindowState = FormWindowState.Maximized; return; }
-            Rectangle a = Screen.PrimaryScreen.WorkingArea;
-            StartPosition = FormStartPosition.CenterScreen;
-            Size = new Size(Math.Min(a.Width, (int)(1120 * escala)), Math.Min(a.Height, (int)(780 * escala)));
+            StartPosition = FormStartPosition.Manual; Bounds = Ventana.AlCentro(1120, 780);
         }
 
         void Recordar()
