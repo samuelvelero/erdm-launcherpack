@@ -1,0 +1,157 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Web.Script.Serialization;
+
+namespace Rincon
+{
+    /// <summary>
+    /// Cosméticos, regalos y comodines del jugador, que viven en la app web. La interfaz pide acciones de esta lista y nunca ve la llave:
+    /// se guarda cifrada con la cuenta de Windows y solo sirve para cosméticos.
+    /// Para conseguirla se abre una página donde el jugador entra con Discord y confirma el código que ve en el launcher.
+    /// </summary>
+    class Cosmeticos
+    {
+        internal static string Sitio = "https://app.elrincondeminecraft.com";
+        const string Id = "^[A-Za-z0-9_-]{1,64}$";
+        static readonly byte[] Sal = Encoding.UTF8.GetBytes("rincon-cosmeticos");
+        readonly JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = 1024 * 1024 };
+        readonly Rutas r; readonly Action<Dictionary<string, object>> enviar; readonly Action<string> abrir;
+        volatile string llave; int intento;
+
+        public Cosmeticos(Rutas rutas, Action<Dictionary<string, object>> alEnviar, Action<string> alAbrir) { r = rutas; enviar = alEnviar; abrir = alAbrir; llave = LeerLlave(); }
+
+        string Archivo { get { return r.Dato("cosmeticos.dat"); } }
+        string LeerLlave()
+        {
+            try { return File.Exists(Archivo) ? Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(Archivo), Sal, DataProtectionScope.CurrentUser)) : null; }
+            catch (Exception ex) { r.Log("cosméticos: no se pudo leer la llave: " + ex.GetType().Name); return null; } // carpeta traída de otra PC: se vincula otra vez
+        }
+        void GuardarLlave(string t) { Rutas.Escribir(Archivo, ProtectedData.Protect(Encoding.UTF8.GetBytes(t), Sal, DataProtectionScope.CurrentUser)); llave = t; }
+        void OlvidarLlave() { llave = null; try { File.Delete(Archivo); } catch (IOException) { } }
+
+        class Fallo : Exception { public readonly string Codigo; public Fallo(string codigo, string texto) : base(texto) { Codigo = codigo; } }
+
+        Dictionary<string, object> Pedir(string metodo, string ruta, object cuerpo, string conLlave)
+        {
+            var q = (HttpWebRequest)WebRequest.Create(Sitio + "/api/v1/" + ruta);
+            q.Method = metodo; q.Timeout = q.ReadWriteTimeout = 20000; q.UserAgent = "RinconLauncher"; q.AllowAutoRedirect = false; q.Accept = "application/json";
+            if (conLlave != null) q.Headers["Authorization"] = "Bearer " + conLlave;
+            try
+            {
+                if (cuerpo != null)
+                {
+                    byte[] b = Encoding.UTF8.GetBytes(js.Serialize(cuerpo)); q.ContentType = "application/json"; q.ContentLength = b.Length;
+                    using (Stream s = q.GetRequestStream()) s.Write(b, 0, b.Length);
+                }
+                else if (metodo != "GET") q.ContentLength = 0;
+                using (var a = (HttpWebResponse)q.GetResponse())
+                {
+                    if ((int)a.StatusCode >= 300) throw new Fallo("respuesta", "El Rincón no respondió bien. Prueba en un momento.");
+                    return Leer(a) ?? new Dictionary<string, object>();
+                }
+            }
+            catch (WebException ex)
+            {
+                var a = ex.Response as HttpWebResponse; if (a == null) throw new Fallo("sinred", "No se pudo conectar. Revisa tu internet y vuelve a intentar.");
+                using (a)
+                {
+                    int n = (int)a.StatusCode; Dictionary<string, object> d = null; object e; try { d = Leer(a); } catch (Exception) { }
+                    var x = d != null && d.TryGetValue("error", out e) ? e as Dictionary<string, object> : null; object c = null, t = null; if (x != null) { x.TryGetValue("code", out c); x.TryGetValue("message", out t); }
+                    if (n == 401 && conLlave != null) { if (llave == conLlave) OlvidarLlave(); throw new Fallo("vincular", "Vincula otra vez tu Discord para seguir."); }
+                    throw new Fallo(c as string ?? "http" + n, n == 429 ? "Van muchos intentos seguidos. Espera unos minutos." : n == 404 ? "Esto todavía no está disponible." : t as string ?? "El Rincón no respondió bien. Prueba en un momento.");
+                }
+            }
+        }
+        Dictionary<string, object> Leer(HttpWebResponse a)
+        {
+            using (var s = new StreamReader(a.GetResponseStream(), Encoding.UTF8)) { string t = s.ReadToEnd(); return t.Trim() == "" ? null : js.DeserializeObject(t) as Dictionary<string, object>; }
+        }
+
+        static string Texto(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) ? v as string : null; }
+
+        /// <summary>Lo que la interfaz puede pedir. Nada fuera de esta lista llega a la web.</summary>
+        Dictionary<string, object> Hacer(string que, Dictionary<string, object> d)
+        {
+            string k = llave;
+            // Con llave, a quien prueba con la venta cerrada le llega completa
+            if (que == "tienda") try { return Pedir("GET", "cosmeticos/tienda", null, k); } catch (Fallo f) { if (k == null || f.Codigo != "vincular") throw; return Pedir("GET", "cosmeticos/tienda", null, null); }
+            if (k == null) throw new Fallo("vincular", "Vincula tu Discord para seguir.");
+            switch (que)
+            {
+                case "yo": return Pedir("GET", "cosmeticos/yo", null, k);
+                case "destinatarios": return Pedir("GET", "cosmeticos/destinatarios", null, k);
+                case "skin": return Pedir("PUT", "cosmeticos/skin", d, k);
+                case "comprar": return Pedir("POST", "cosmeticos/comprar", d, k);
+                case "regalar": return Pedir("POST", "cosmeticos/regalos", d, k);
+                case "equipo": return Pedir("POST", "cosmeticos/equipo", d, k);
+                case "equipo-apagar": return Pedir("DELETE", "cosmeticos/equipo", null, k);
+                case "abrir":
+                    string id = Texto(d, "id"); if (id == null || !Regex.IsMatch(id, Id)) throw new Fallo("datos", "Ese regalo ya no está.");
+                    return Pedir("POST", "cosmeticos/regalos/" + id + "/abrir", new Dictionary<string, object>(), k);
+                case "desvincular":
+                    try { Pedir("DELETE", "launcher/vincular", null, k); } catch (Fallo f) { if (f.Codigo != "vincular") throw; }
+                    OlvidarLlave(); return new Dictionary<string, object>();
+            }
+            throw new Fallo("datos", "Esta versión del launcher no sabe hacer eso.");
+        }
+
+        /// <summary>Atiende un pedido de la interfaz y responde con su mismo número. Se llama fuera del hilo de la ventana.</summary>
+        public void Atender(string que, object n, Dictionary<string, object> datos)
+        {
+            var m = new Dictionary<string, object> { { "n", n } };
+            try
+            {
+                if (que == "vincular") Vincular(m);
+                else if (que == "cancelar") Interlocked.Increment(ref intento);
+                else m["datos"] = Hacer(que, datos ?? new Dictionary<string, object>());
+                m["ok"] = true;
+            }
+            catch (Fallo f) { m["ok"] = false; m["codigo"] = f.Codigo; m["texto"] = f.Message; r.Log("cosméticos: " + que + ": " + f.Codigo); }
+            catch (Exception ex) { m["ok"] = false; m["codigo"] = "error"; m["texto"] = "No se pudo. Prueba en un momento."; r.Log("cosméticos: " + que + ": " + ex); }
+            m["vinculado"] = llave != null; enviar(new Dictionary<string, object> { { "cos", m } });
+        }
+
+        void Vincular(Dictionary<string, object> m)
+        {
+            int yo = Interlocked.Increment(ref intento);
+            var a = Pedir("POST", "launcher/vincular", new Dictionary<string, object> { { "equipo", Environment.MachineName } }, null);
+            string codigo = Texto(a, "codigo"), secreto = Texto(a, "secreto"), url = Texto(a, "url"); Uri u;
+            // La dirección la manda el server: solo se abre si es una página del propio sitio
+            if (url != null && url.StartsWith("/") && !url.StartsWith("//")) url = Sitio + url;
+            if (codigo == null || secreto == null || !Uri.TryCreate(url, UriKind.Absolute, out u) || u.GetLeftPart(UriPartial.Authority) != new Uri(Sitio).GetLeftPart(UriPartial.Authority)) throw new Fallo("respuesta", "El Rincón no respondió bien. Prueba en un momento.");
+            m["datos"] = new Dictionary<string, object> { { "codigo", codigo } };
+            abrir(u.AbsoluteUri);
+            ThreadPool.QueueUserWorkItem(_ => Esperar(yo, secreto));
+        }
+
+        /// <summary>Pregunta cada 3 s si ya confirmó en el navegador; el código vale 10 minutos.</summary>
+        void Esperar(int yo, string secreto)
+        {
+            string fin = "vencido", nombre = null; DateTime tope = DateTime.UtcNow.AddMinutes(10);
+            while (DateTime.UtcNow < tope)
+            {
+                Thread.Sleep(3000); if (yo != intento) return;
+                try
+                {
+                    var a = Pedir("POST", "launcher/estado", new Dictionary<string, object> { { "secreto", secreto } }, null); string e = Texto(a, "estado");
+                    if (e == "pendiente") continue;
+                    if (e == "listo" && Texto(a, "token") != null)
+                    {
+                        object j; if (a.TryGetValue("jugador", out j)) nombre = Texto(j as Dictionary<string, object>, "nombre");
+                        GuardarLlave(Texto(a, "token")); fin = "vinculado";
+                    }
+                    break;
+                }
+                catch (Fallo f) { if (f.Codigo != "sinred" && !f.Codigo.StartsWith("http5")) { r.Log("cosméticos: vincular: " + f.Codigo); break; } }
+                catch (Exception ex) { r.Log("cosméticos: vincular: " + ex); fin = "error"; break; }
+            }
+            if (yo == intento) enviar(new Dictionary<string, object> { { "cos", new Dictionary<string, object> { { "evento", fin }, { "nombre", nombre }, { "vinculado", llave != null } } } });
+        }
+    }
+}

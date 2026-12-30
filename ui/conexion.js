@@ -1,0 +1,93 @@
+/* Conexión: une la Tienda con la web del Rincón a través de la app de Windows (app/Cosmeticos.cs), que guarda la llave.
+     UI -> app : {cmd:'cos', clave: acción, n, datos}    app -> UI : {cos: {n, ok, datos | codigo, texto, vinculado} | {evento:'vinculado'|'vencido'|'error', nombre, vinculado}}
+   Precios, comodines y si la venta está abierta los dice siempre el server. Con un .exe anterior o sin respuesta, la tienda queda cerrada. */
+(function () {
+'use strict';
+var W = function () { return window.Launcher; }, A = function () { return window.Accesorios; }, $ = function (i) { return document.getElementById(i); };
+var serie = 0, espera = {}, vinculado = false, abierta = false, alVincular = null, intento = null, equipo = null, mio = 0, lista = false;
+function error(c, t) { var e = new Error(t); e.codigo = c; return e; }
+function pedir(que, datos) { return new Promise(function (si, no) { var n = ++serie; espera[n] = [si, no]; W().enviar({ cmd: 'cos', clave: que, n: n, datos: datos || null }); }); }
+function hay() { return !!(A() && W().estado.ajustes.tienda); }
+function recibir(m) {
+  if ('vinculado' in m) vinculado = !!m.vinculado;
+  if (m.evento) return evento(m);
+  var e = espera[m.n]; if (!e) return; delete espera[m.n]; if (m.ok) e[0](m.datos || {}); else e[1](error(m.codigo, m.texto));
+}
+// Lo último que dice el server. Si algo falla queda como estaba: nunca se abre la venta por un error
+function refrescar() {
+  if (!hay()) return Promise.resolve(); var yo = ++mio;
+  return pedir('tienda').then(function (t) { return vinculado ? pedir('yo').then(function (s) { return [t, s]; }, function () { return [t, null]; }) : [t, null]; }).then(function (r) {
+    if (yo !== mio) return; var t = r[0], s = r[1]; abierta = !!(t.venta || s && s.venta) && !!t.precios; equipo = s && s.equipo || null;
+    if (vinculado) mandarSkin(false); lista = true;
+    A().vender(abierta, t); A().saldo(abierta && s || {}); return s;
+  }, function () {});
+}
+// ---------- Tu skin en el server ----------
+// La app web la guarda con tu Discord y el plugin del server se la pone a quien tiene ese Discord. Queda en espera si algo falla: se manda otra vez al abrir el launcher
+var skinPide = null;
+function pendiente(v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('piel-server')); if (v) localStorage.setItem('piel-server', JSON.stringify(v)); else localStorage.removeItem('piel-server'); } catch (e) {} return null; }
+function skin(d) { if (!W().estado.ajustes.tienda) return; pendiente(d); mandarSkin(true); }
+function mandarSkin(avisa) {
+  var d = pendiente(); if (!d || !vinculado) return Promise.resolve(false); if (skinPide) return skinPide.then(function () { return mandarSkin(avisa); });
+  var p = skinPide = pedir('skin', d).then(function () { var q = pendiente(); if (q && q.png === d.png && q.fino === d.fino && q.jugador === d.jugador) pendiente(null); if (avisa) W().avisar({ titulo: 'Skin enviada al server', texto: 'La llevarás puesta al entrar.', icono: 'check', tono: 'success' }); return true; },
+    function (e) { if (/^(wrong_player|bad_player|bad_skin)$/.test(e.codigo)) pendiente(null); if (avisa && !/^(sinred|vincular|http404|not_found)$/.test(e.codigo)) W().avisar({ titulo: 'La skin no llegó al server', texto: e.message, icono: 'info', tono: 'danger' }); return false; });
+  p.then(function () { skinPide = null; }); return p;
+}
+function clave() { var b = new Uint8Array(16); crypto.getRandomValues(b); return Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+// Si se corta la red no se sabe si llegó: repetir lo mismo usa la misma clave, y el server no lo cobra dos veces
+function unaVez(que, d) {
+  var k = que + JSON.stringify(d); if (!intento || intento.k !== k) intento = { k: k, clave: clave() }; var x = {}; for (var i in d) x[i] = d[i]; x.clave = intento.clave;
+  return pedir(que, x).then(function (r) { intento = null; return r; }, function (e) { if (e.codigo !== 'sinred' && !/^http5/.test(e.codigo)) intento = null; throw e; });
+}
+var DINERO = 'Pagar en soles desde el launcher todavía no está listo.';
+function hacer(accion, d) {
+  if (accion === 'abrir') return pedir('abrir', { id: d.id });
+  if (accion === 'comprar') { if (!d.comodin) return Promise.reject(error('dinero', DINERO)); return unaVez('comprar', { piezas: d.piezas, comodin: true }); }
+  if (accion === 'equipo') { if (equipo && equipo.dado && !d.mensual) return pedir('equipo-apagar'); var q = { mensual: !!d.mensual }; if (d.comodin) q.comodin = true; else if (d.conjunto) q.conjunto = d.conjunto; else q.piezas = d.piezas; return pedir('equipo', q); }
+  if (accion === 'regalar') {
+    if (!d.comodin || !A().comodines()) return Promise.reject(error('dinero', DINERO));
+    return pedir('destinatarios').then(function (r) {
+      var p = (r.destinatarios || []).filter(function (x) { return String(x.nombre).toLowerCase() === d.para.toLowerCase(); })[0]; if (!p) throw error('quien', 'No encontramos a ' + d.para + '. Tiene que haber entrado a la app del Rincón con su Discord.');
+      var q = { para: p.id, piezas: [], comodin: true }; if (d.mensaje) q.mensaje = d.mensaje; return unaVez('regalar', q);
+    });
+  }
+  return Promise.reject(error('datos', 'Eso no se puede hacer desde aquí.'));
+}
+function servidor(accion, d) {
+  return hacer(accion, d || {}).then(function () { return pedir('yo'); }).then(function (s) { equipo = s.equipo || null; return s; });
+}
+
+// ---------- Vincular con Discord ----------
+function vincular(f) {
+  alVincular = f || null;
+  W().abrir('Vincula tu Discord', '<p>Tu skin llegará sola al server, sin escribir comandos, y lo que es tuyo te seguirá a cualquier PC. Solo se hace una vez.</p><p id="c-dice"></p><div id="c-codigo" aria-live="polite" hidden></div>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="c-si">Abrir el navegador</button><button class="ui-btn" id="c-no">Ahora no</button>');
+  $('c-dice').textContent = 'Se abre una página del Rincón: entra con tu Discord y confirma el código.'; $('c-no').onclick = function () { alVincular = null; pedir('cancelar'); W().cerrar(); };
+  $('c-si').onclick = function () {
+    var b = this; b.disabled = true; b.textContent = 'Un momento';
+    pedir('vincular').then(function (r) { if (!$('c-codigo')) return; $('c-codigo').hidden = false; $('c-codigo').textContent = r.codigo; $('c-dice').textContent = 'Confirma este código en tu navegador. Si no es el mismo, no lo aceptes.'; b.disabled = false; b.textContent = 'Abrir otra vez'; },
+      function (e) { if (!$('c-si')) return; b.disabled = false; b.textContent = 'Reintentar'; $('c-dice').textContent = e.message; });
+  };
+}
+function evento(m) {
+  var v = $('c-codigo'), f = alVincular;
+  if (m.evento === 'vinculado') {
+    alVincular = null; if (v) W().cerrar(); W().avisar({ titulo: 'Discord vinculado', texto: m.nombre ? 'Hola, ' + m.nombre + '.' : 'Ya puedes seguir.', icono: 'check', tono: 'success' }); W().pintarAjustes();
+    mandarSkin(true); refrescar().then(function () { if (v && f && abierta) f(); });
+  } else if (v) { v.hidden = true; $('c-dice').textContent = m.evento === 'vencido' ? 'El código venció. Pide otro.' : 'No se pudo vincular. Prueba otra vez.'; $('c-si').textContent = 'Pedir otro código'; $('c-si').disabled = false; }
+}
+function desvincular() {
+  W().abrir('Desvincular tu Discord', '<p>Tus comodines y lo que tienes no se pierden. Vuelven cuando te vincules otra vez.</p>', '<button class="ui-btn ui-btn--danger" id="si">Desvincular</button><button class="ui-btn" id="no">Mejor no</button>');
+  $('no').onclick = W().cerrar; $('si').onclick = function () { var b = this; b.disabled = true; pedir('desvincular').then(function () { W().cerrar(); refrescar(); W().avisar({ titulo: 'Discord desvinculado', texto: 'Este launcher ya no usa tus comodines.', icono: 'check', tono: 'success' }); }, function (e) { b.disabled = false; W().avisar({ titulo: 'No se pudo', texto: e.message, icono: 'info', tono: 'danger' }); }); };
+}
+window.Conexion = {
+  recibir: recibir, refrescar: refrescar, desvincular: desvincular, vincular: vincular,
+  skin: skin, vinculado: function () { return vinculado; },
+  // Para la skin hace falta que la web ya tenga esa parte
+  puede: function () { return hay() && lista; },
+  // Antes de comprar o regalar hace falta saber quién eres
+  conCuenta: function (f) { if (vinculado || !hay()) f(); else vincular(f); },
+  // En Ajustes: siempre si ya está vinculado; si no, cuando la web ya responda
+  ajuste: function () { return !hay() ? null : vinculado ? ['Desvincular tu Discord', desvincular] : lista ? ['Vincular tu Discord', function () { vincular(); }] : null; }
+};
+if (window.Tienda) Tienda.servidor(servidor);
+})();

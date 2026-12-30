@@ -3,7 +3,7 @@
      Accesorios.saldo({ mios: [id], comodines: 0, regalos: [{ id, de, pieza ('*' = comodín), mensaje }], equipo: null | { nombres: [], mensual: false, dado: false } })
        es la única entrada de datos: manda el server, y aquí no se inventa ni se guarda nada.
      Tienda.servidor(f)  f(accion, datos) devuelve una promesa con el saldo nuevo; si falla, su mensaje se le muestra a la persona.
-       'comprar' { piezas, conjunto, comodin } · 'regalar' { para, piezas, conjunto, comodin, mensaje } · 'equipo' { piezas, comodin, mensual } · 'abrir' { id } */
+       'comprar' { piezas, conjunto, comodin (paga con uno), comodines (cuántos compra) } · 'regalar' { para, piezas, conjunto, comodin, mensaje } · 'equipo' { piezas, comodin, mensual } · 'abrir' { id } */
 (function () {
 'use strict';
 var K = window.Vestidor, $ = function (i) { return document.getElementById(i); }, A = function () { return window.Accesorios; }, W = function () { return window.Launcher; };
@@ -15,6 +15,7 @@ function pedir(b, accion, datos, listo) {
   var t = b && b.textContent; if (b) { b.disabled = true; b.textContent = 'Un momento'; }
   (servidor ? servidor(accion, datos) : Promise.reject(new Error('Todavía no está disponible.'))).then(function (s) { saldo(s); listo(); }, function (e) { if (b) { b.disabled = false; b.textContent = t; } W().avisar({ titulo: 'No se pudo', texto: e && e.message || 'Vuelve a intentar en un momento.', icono: 'info', tono: 'danger' }); });
 }
+function conCuenta(f) { if (window.Conexion) Conexion.conCuenta(f); else f(); }
 function lote(sel) { return { piezas: sel.filter(function (c) { return c.q; }).map(function (c) { return c.id; }), conjunto: sel.filter(function (c) { return c.c; }).map(function (c) { return c.id; })[0] || null }; }
 function junta(a, b) { for (var k in b) a[k] = b[k]; return a; }
 function nuevo(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
@@ -37,8 +38,8 @@ function pintar() {
   var p = $('a-compra'), e = A().elegida(), suyo = e && e.piezas.every(mio), otras = puestas().filter(seVende), total = otras.reduce(function (n, q) { return n + q.precio; }, 0), b, g; p.textContent = '';
   p.hidden = !e && !otras.length; b = nuevo('button', 'ui-btn ui-btn--primary ui-btn--lg'); b.type = 'button'; b.dataset.k = 'comprar';
   if (e && suyo) { b.textContent = 'Ya es tuyo'; b.disabled = true; } else if (e && !e.piezas.some(seVende)) { b.textContent = 'Se gana jugando'; b.disabled = true; }
-  else { b.textContent = e ? 'Comprar por ' + soles(e.precio) : 'Comprar lo que llevas, ' + soles(total); b.onclick = function () { comprar(e); }; }
-  g = nuevo('button', 'ui-btn ui-btn--lg t-regalo'); g.type = 'button'; g.dataset.k = 'regalar'; g.innerHTML = caja(3); g.title = 'Regalar'; g.setAttribute('aria-label', e ? 'Regalar ' + e.n : 'Regalar'); g.disabled = !!(e && !e.piezas.some(seVende)); g.onclick = function () { regalar(e); };
+  else { b.textContent = e ? 'Comprar por ' + soles(e.precio) : 'Comprar lo que llevas, ' + soles(total); b.onclick = function () { conCuenta(function () { comprar(e); }); }; }
+  g = nuevo('button', 'ui-btn ui-btn--lg t-regalo'); g.type = 'button'; g.dataset.k = 'regalar'; g.innerHTML = caja(3); g.title = 'Regalar'; g.setAttribute('aria-label', e ? 'Regalar ' + e.n : 'Regalar'); g.disabled = !!(e && !e.piezas.some(seVende)); g.onclick = function () { conCuenta(function () { regalar(e); }); };
   p.appendChild(b); p.appendChild(g);
   llegada();
 }
@@ -67,12 +68,15 @@ function comprar(e) {
   var l = candidatas(e), sel = e ? [e] : l.slice(), vales = false;
   W().abrir('Comprar', '<div id="t-lista"></div><div id="t-pago"></div><p class="nota" id="t-nota"></p>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="t-si"></button>');
   l.forEach(function (c) { $('t-lista').appendChild(fila(c, sel.indexOf(c) >= 0, function (on) { if (on) sel.push(c); else sel.splice(sel.indexOf(c), 1); total(); })); });
+  // Sin comodines no hay contador arriba, así que el primero se compra desde aquí
+  var vende = { id: '*', n: 'Un comodín', t: 'Para usarlo después o regalarlo', precio: TOPE, piezas: [] };
+  if (!D.comodines) $('t-lista').appendChild(fila(vende, false, function (on) { if (on) sel.push(vende); else sel.splice(sel.indexOf(vende), 1); total(); }));
   function total() {
     var n = suma(sel), una = sel.length === 1 && sel[0].q, p = $('t-pago'); p.textContent = ''; if (!una || !D.comodines) vales = false;
     if (una && D.comodines) p.appendChild(fila({ id: '*', n: 'Usar un comodín', t: 'Tienes ' + D.comodines + '. Cubre cualquier precio.', p: '' }, vales, function (on) { vales = on; total(); }));
     $('t-nota').textContent = vales ? '' : minimo(n) || 'Los colores vienen incluidos.'; $('t-si').textContent = vales ? 'Usar 1 comodín' : n ? 'Pagar ' + soles(n) : 'Elige una pieza'; $('t-si').disabled = !vales && n < MINIMO;
   }
-  $('t-si').onclick = function () { pedir(this, 'comprar', junta(lote(sel), { comodin: vales }), function () { W().cerrar(); A().pintar(); W().gesto(12); W().avisar({ titulo: sel.length > 1 ? 'Ya son tuyos' : sel[0].n + ' ya es tuyo', texto: 'Se queda contigo en todas las temporadas.', icono: 'check', tono: 'success' }); }); }; total();
+  $('t-si').onclick = function () { pedir(this, 'comprar', junta(lote(sel), { comodin: vales, comodines: sel.indexOf(vende) >= 0 ? 1 : 0 }), function () { W().cerrar(); A().pintar(); W().gesto(12); W().avisar({ titulo: sel.length > 1 ? 'Ya son tuyos' : sel[0].n + ' ya es tuyo', texto: 'Se queda contigo en todas las temporadas.', icono: 'check', tono: 'success' }); }); }; total();
 }
 
 // ---------- Regalar ----------
@@ -124,13 +128,14 @@ function muestraRegalo(r, q, rep) {
   $('t-si').textContent = q && !rep ? 'Ponérmelo' : 'Elegir una pieza'; $('t-si').onclick = function () { W().cerrar(); if (q && !rep) A().probar(q.id); else A().pintar(); }; $('t-no').onclick = function () { W().cerrar(); A().pintar(); }; A().pintar(); W().gesto(18);
 }
 function comodines() {
-  W().abrir(D.comodines === 1 ? 'Tienes 1 comodín' : 'Tienes ' + D.comodines + ' comodines', '<div class="t-abierto"><div id="t-foto">' + vale(10) + '</div><p>Vale por una pieza o un disfraz de cualquier precio. Pruébate algo, pulsa Comprar y úsalo ahí.</p></div>', '<button class="ui-btn ui-btn--primary" id="t-si">Elegir una pieza</button><button class="ui-btn" id="t-no">Regalar uno</button>');
+  W().abrir(D.comodines === 1 ? 'Tienes 1 comodín' : 'Tienes ' + D.comodines + ' comodines', '<div class="t-abierto"><div id="t-foto">' + vale(10) + '</div><p>Vale por una pieza o un disfraz de cualquier precio. Pruébate algo, pulsa Comprar y úsalo ahí.</p></div>', '<button class="ui-btn ui-btn--primary" id="t-si">Elegir una pieza</button><button class="ui-btn" id="t-no">Regalar uno</button><button class="ui-btn" id="t-otro">Comprar otro por ' + soles(TOPE) + '</button>');
+  $('t-otro').onclick = function () { pedir(this, 'comprar', { piezas: [], conjunto: null, comodin: false, comodines: 1 }, function () { W().cerrar(); W().avisar({ titulo: 'Tienes ' + D.comodines + ' comodines', texto: 'No caducan.', icono: 'check', tono: 'success' }); }); };
   $('t-si').onclick = W().cerrar; $('t-no').onclick = function () { regalar(null); };
 }
 // Salir con piezas que no son tuyas
 function alSalir(salir) {
   var v = puestas().filter(seVende); W().abrir('No todo es tuyo', '<p></p>', (v.length ? '<button class="ui-btn ui-btn--primary" id="t-si">Comprar</button>' : '') + '<button class="ui-btn" id="t-no">Quitarlas y salir</button>');
-  $('velo').querySelector('p').textContent = 'Te estás probando: ' + puestas().map(function (q) { return q.n; }).join(', ') + '.'; if (v.length) $('t-si').onclick = function () { comprar(null); }; $('t-no').onclick = function () { W().cerrar(); A().quitarAjenas(mio); salir(); };
+  $('velo').querySelector('p').textContent = 'Te estás probando: ' + puestas().map(function (q) { return q.n; }).join(', ') + '.'; if (v.length) $('t-si').onclick = function () { conCuenta(function () { comprar(null); }); }; $('t-no').onclick = function () { W().cerrar(); A().quitarAjenas(mio); salir(); };
 }
-window.Tienda = { saldo: saldo, servidor: function (f) { servidor = f; }, pintar: pintar, llegada: llegada, etiqueta: etiqueta, faltan: faltan, alSalir: alSalir };
+window.Tienda = { saldo: saldo, comodines: function () { return D.comodines; }, precios: function (t) { MINIMO = +t.minimo || MINIMO; TOPE = +(t.comodin || {}).precio || TOPE; }, servidor: function (f) { servidor = f; }, pintar: pintar, llegada: llegada, etiqueta: etiqueta, faltan: faltan, alSalir: alSalir };
 })();
