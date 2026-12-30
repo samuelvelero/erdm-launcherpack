@@ -33,7 +33,7 @@ namespace Rincon
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
         readonly System.Threading.Timer vigia;
         readonly object candado = new object();
-        bool ocupado, jugando, parado, abriendo;
+        bool ocupado, jugando, parado, abriendo; volatile bool preparando;
         DateTime abiertoEn;
         int vueltas;
         string servidor = "";
@@ -506,55 +506,90 @@ namespace Rincon
             catch (Exception ex) { r.Log("pase: " + ex.GetType().Name); }
         }
 
-        volatile string rinconEnEspera; volatile bool rinconElegir;
-        /// <summary>La cuenta con el nombre que dice el Rincón, con sus mayúsculas exactas. Una cuenta de Microsoft elegida se deja como está.</summary>
-        public void CuentaDelRincon(string nombre, bool elegir = false) // elegir: el jugador la pidió, pasa por encima de la de Microsoft
+        public Cosmeticos Rincon;
+        volatile string rinconEnEspera;
+        /// <summary>Deja puesta la cuenta con el nombre que dice el Rincón, con sus mayúsculas exactas. Devuelve null, o lo que hay que cerrar antes.</summary>
+        string PonerDelRincon(string nombre)
         {
-            lock (cuentasCandado) try
+            lock (cuentasCandado)
             {
-                if (nombre == null || !Regex.IsMatch(nombre, "^[A-Za-z0-9_]{3,16}$")) return;
-                // Con Prism o el juego abiertos se perdería: espera y lo pone Vigilar al cerrarse
-                elegir |= rinconElegir && nombre == rinconEnEspera;
-                if (Impide() != null) { rinconEnEspera = nombre; rinconElegir = elegir; return; }
-                rinconEnEspera = null;
                 var l = Cuentas.Lista(); var activa = l.FirstOrDefault(x => (bool)x["activa"]) ?? (l.Count == 1 ? l[0] : null);
-                if (activa != null && (!elegir && (bool)activa["microsoft"] || !(bool)activa["microsoft"] && (string)activa["nombre"] == nombre)) return;
-                var ya = l.FirstOrDefault(x => string.Equals((string)x["nombre"], nombre, StringComparison.OrdinalIgnoreCase));
-                if (ya != null && (bool)ya["microsoft"]) return;
-                if (ya != null && (string)ya["nombre"] == nombre) Cuentas.Elegir((string)ya["id"]);
+                if (activa != null && (string)activa["nombre"] == nombre) return null; // también si es la de Microsoft
+                string cierra = Impide(); if (cierra != null) return cierra; // al cerrarse reescribe las cuentas y se perdería
+                var ya = l.FirstOrDefault(x => (string)x["nombre"] == nombre);
+                if (ya != null) Cuentas.Elegir((string)ya["id"]);
                 else
                 {
-                    if (ya != null) Cuentas.Quitar((string)ya["id"]); // mismo nombre con otras mayúsculas: el server lo trata como otro jugador
-                    string err = Cuentas.Agregar(nombre); if (err != null) { r.Log("cuenta del Rincón: " + err); return; }
+                    // Mismo nombre con otras mayúsculas: el server lo trata como otro jugador
+                    foreach (var x in l) if (!(bool)x["microsoft"] && string.Equals((string)x["nombre"], nombre, StringComparison.OrdinalIgnoreCase)) Cuentas.Quitar((string)x["id"]);
+                    string err = Cuentas.Agregar(nombre); if (err != null) throw new Explicado(err);
                     r.Log("cuenta del Rincón agregada");
                 }
-                EnviarCuentas();
+                EnviarCuentas(); return null;
             }
-            catch (Exception ex) { r.Log("cuenta del Rincón: " + ex.Message); }
         }
 
-        public void Jugar(bool alServer)
+        public void CuentaDelRincon(string nombre)
         {
-            string cuenta = null;
-            try
+            if (nombre == null || !Regex.IsMatch(nombre, "^[A-Za-z0-9_]{3,16}$")) return;
+            // Con Prism o el juego abiertos espera, y lo pone Vigilar al cerrarse
+            try { rinconEnEspera = PonerDelRincon(nombre) == null ? null : nombre; }
+            catch (Exception ex) { rinconEnEspera = null; r.Log("cuenta del Rincón: " + ex.Message); }
+        }
+
+        /// <summary>Al cerrar la sesión de Discord. Si no se puede ahora no pasa nada: sin Discord no se juega con ella.</summary>
+        public void QuitarDelRincon(string nombre)
+        {
+            rinconEnEspera = null;
+            lock (cuentasCandado) try
             {
-                var l = Cuentas.Lista(); var activa = l.FirstOrDefault(x => (bool)x["activa"]) ?? (l.Count == 1 ? l[0] : null);
-                if (activa == null) { EnviarCuentas(); enviar(M("pedirCuenta", true)); return; }
-                cuenta = (string)activa["nombre"];
+                if (Impide() == null) foreach (var x in Cuentas.Lista()) if (!(bool)x["microsoft"] && (string)x["nombre"] == nombre) Cuentas.Quitar((string)x["id"]);
             }
-            catch (IOException ex) { r.Log("cuentas: " + ex.Message); } // en uso: que decida Prism
-            catch (Exception ex)
-            {
-                // El archivo de cuentas está roto. Se aparta (no se borra) para que Prism empiece uno limpio
-                r.Log("cuentas dañadas: " + ex.GetType().Name);
-                if (!Mios("prismlauncher").Any()) try { string f = Path.Combine(r.Raiz, "accounts.json"), g = f + ".danado"; if (File.Exists(g)) File.Delete(g); File.Move(f, g); } catch (Exception e) { r.Log("cuentas: " + e.Message); }
-                EnviarCuentas(); enviar(M("caida", M("titulo", "Entra otra vez con tu cuenta", "texto", "El archivo que guardaba tu cuenta se dañó. Tus mundos y tu progreso en el server siguen igual.", "ayuda", "cuenta"))); return;
-            }
-            lock (candado) { if (ocupado || jugando || abriendo) return; abriendo = true; }
+            catch (Exception ex) { r.Log("cuenta del Rincón: " + ex.Message); }
+            EnviarCuentas();
+        }
+
+        /// <summary>La cuenta con la que se abre el juego. false: ya se le explicó al jugador qué falta.</summary>
+        bool Preparar(string modo, out string cuenta)
+        {
+            string nombre = null, falta = Rincon == null ? null : Rincon.Falta(out nombre); cuenta = nombre;
+            // Sin llegar a la web se puede abrir Minecraft, pero no entrar al server
+            if (falta != null && !(falta == "sinred" && modo == "sin-cuenta")) { enviar(M("puerta", falta)); return false; }
+            for (bool otra = true; ; otra = false)
+                try
+                {
+                    if (nombre != null)
+                    {
+                        string cierra = PonerDelRincon(nombre); if (cierra == null) return true;
+                        Aviso("Cierra " + cierra, "Hace falta para que entres como " + nombre + ". Después pulsa Jugar otra vez.", "danger"); return false;
+                    }
+                    var l = Cuentas.Lista(); var activa = l.FirstOrDefault(x => (bool)x["activa"]) ?? (l.Count == 1 ? l[0] : null);
+                    if (activa == null) { EnviarCuentas(); enviar(M("pedirCuenta", true)); return false; }
+                    cuenta = (string)activa["nombre"]; return true;
+                }
+                catch (IOException ex) { r.Log("cuentas: " + ex.Message); return true; } // en uso: que decida Prism
+                catch (Explicado ex) { Aviso("No se pudo poner tu cuenta", ex.Message, "danger"); return false; }
+                catch (Exception ex)
+                {
+                    // El archivo de cuentas está roto. Se aparta (no se borra) para que Prism empiece uno limpio
+                    r.Log("cuentas dañadas: " + ex.GetType().Name); bool limpio = false;
+                    if (!Mios("prismlauncher").Any()) try { string f = Path.Combine(r.Raiz, "accounts.json"), g = f + ".danado"; if (File.Exists(g)) File.Delete(g); File.Move(f, g); limpio = true; } catch (Exception e) { r.Log("cuentas: " + e.Message); }
+                    if (limpio && nombre != null && otra) continue; // con Discord se sabe quién es: la cuenta se hace de nuevo sola
+                    EnviarCuentas(); enviar(M("caida", M("titulo", "Entra otra vez con tu cuenta", "texto", "El archivo que guardaba tu cuenta se dañó. Tus mundos y tu progreso en el server siguen igual.", "ayuda", "cuenta"))); return false;
+                }
+        }
+
+        /// <summary>modo: null, "sin-server" (está apagado) o "sin-cuenta" (no se pudo comprobar el Discord: solo abre Minecraft).</summary>
+        public void Jugar(string modo)
+        {
+            bool alServer = modo == null; string antes = UltimoEstado;
+            lock (candado) { if (ocupado || jugando || abriendo) return; abriendo = preparando = true; }
+            Estado("abriendo");
             Task.Run(() =>
             {
                 try
                 {
+                    string cuenta; if (!Preparar(modo, out cuenta)) { abriendo = false; Estado(antes == "sinred" ? antes : "listo", "progreso", 1); return; }
                     if (Memoria > MemoriaMax() && !Mios("prismlauncher").Any()) { r.Log("memoria: " + Memoria + " GB no caben, queda en " + MemoriaMax()); PonerMemoria(MemoriaMax()); }
                     ParcharBat();
                     EscribirPase();
@@ -563,10 +598,10 @@ namespace Rincon
                     if (alServer && EntrarDirecto && Regex.IsMatch(servidor, @"^[\w.-]+(:\d+)?$")) mas += " --server " + servidor;
                     var i = new ProcessStartInfo(r.Prism, "--launch \"" + Rutas.Instancia + "\"" + mas) { WorkingDirectory = r.Raiz, UseShellExecute = false };
                     Entorno(i, true);
-                    Process.Start(i); abiertoEn = DateTime.UtcNow; lento = false;
-                    Estado("abriendo");
+                    abiertoEn = DateTime.UtcNow; lento = false; Process.Start(i);
                 }
                 catch (Exception ex) { abriendo = false; r.Log("ERROR " + ex); Estado("error", "error", "No se pudo abrir Prism. Vuelve a instalar el launcher."); }
+                finally { preparando = false; }
             });
         }
 
@@ -596,9 +631,9 @@ namespace Rincon
                     if (JuegoCambio != null) JuegoCambio(abierto);
                     if (!abierto) { Cerrado(); Revisar(false); }
                 }
-                else if (abriendo && DateTime.UtcNow - abiertoEn > TimeSpan.FromSeconds(12) && !Mios("prismlauncher").Any())
+                else if (abriendo && !preparando && DateTime.UtcNow - abiertoEn > TimeSpan.FromSeconds(12) && !Mios("prismlauncher").Any())
                 { abriendo = false; Estado("listo", "progreso", 1); }
-                else if (abriendo && !lento && DateTime.UtcNow - abiertoEn > TimeSpan.FromSeconds(90)) { lento = true; Estado("abriendo", "lento", true); }
+                else if (abriendo && !preparando && !lento && DateTime.UtcNow - abiertoEn > TimeSpan.FromSeconds(90)) { lento = true; Estado("abriendo", "lento", true); }
                 if (Cuentas.Cambio != cuentasVistas) { SkinEnEspera(); EnviarCuentas(); CuentaNueva(); }
                 string espera = rinconEnEspera; if (espera != null && !jugando && !abriendo) CuentaDelRincon(espera);
                 ProbarRed();

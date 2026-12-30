@@ -43,6 +43,10 @@ namespace Rincon
             }
         }
 
+        static string IdDe(byte[] xyd) { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(xyd, 0, 64)).Replace("-", "").ToLowerInvariant().Substring(0, 32); }
+        /// <summary>Cómo llama la web a la llave de esta PC. null si no hay.</summary>
+        public string Id() { lock (candado) { byte[] b = Leer(); return b == null ? null : IdDe(b); } }
+
         public void Hora(long delServer) { try { Rutas.Escribir(Reloj, (delServer - Ahora()).ToString()); } catch (IOException) { } }
 
         /// <summary>Deja en la carpeta del juego un pase nuevo, válido un día. No necesita internet. false: esta PC no tiene llave.</summary>
@@ -53,7 +57,7 @@ namespace Rincon
                 byte[] b = Leer(); if (b == null) return false;
                 var x = new byte[32]; var y = new byte[32]; var d = new byte[32]; Array.Copy(b, 0, x, 0, 32); Array.Copy(b, 32, y, 0, 32); Array.Copy(b, 64, d, 0, 32);
                 long dif; long.TryParse(Rutas.Leer(Reloj), out dif); long vence = Ahora() + dif + 86400;
-                string id; using (var h = SHA256.Create()) id = BitConverter.ToString(h.ComputeHash(Juntar(x, y))).Replace("-", "").ToLowerInvariant().Substring(0, 32);
+                string id = IdDe(b);
                 var s = Nueva(); string sxy = B64u(Juntar(s.Q.X, s.Q.Y)), firma;
                 using (var k = ECDsa.Create())
                 {

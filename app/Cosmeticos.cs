@@ -33,15 +33,26 @@ namespace Rincon
             try { return File.Exists(Archivo) ? Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(Archivo), Sal, DataProtectionScope.CurrentUser)) : null; }
             catch (Exception ex) { r.Log("cosméticos: no se pudo leer la llave: " + ex.GetType().Name); return null; } // carpeta traída de otra PC: se vincula otra vez
         }
-        void GuardarLlave(string t) { Rutas.Escribir(Archivo, ProtectedData.Protect(Encoding.UTF8.GetBytes(t), Sal, DataProtectionScope.CurrentUser)); llave = t; Pase.Borrar(); } // puede ser otro Discord: la llave de la PC se hace de nuevo
-        void OlvidarLlave() { llave = null; Pase.Borrar(); try { File.Delete(Archivo); } catch (IOException) { } }
+        void GuardarLlave(string t) { Rutas.Escribir(Archivo, ProtectedData.Protect(Encoding.UTF8.GetBytes(t), Sal, DataProtectionScope.CurrentUser)); llave = t; registrado = DateTime.MinValue; Pase.Borrar(); GuardarNombre(null); } // puede ser otro Discord: la llave de la PC se hace de nuevo
+        void OlvidarLlave() { llave = null; registrado = DateTime.MinValue; Pase.Borrar(); GuardarNombre(null); try { File.Delete(Archivo); } catch (IOException) { } }
+
+        // El nombre que la web dio a este Discord. Se recuerda para poder jugar aunque la web no responda
+        string ArchivoNombre { get { return r.Dato("rincon-nombre.txt"); } }
+        string NombreGuardado() { string n = llave == null ? "" : Rutas.Leer(ArchivoNombre); return Regex.IsMatch(n, "^[A-Za-z0-9_]{3,16}$") ? n : null; }
+        void GuardarNombre(string n)
+        {
+            try { if (n == null) File.Delete(ArchivoNombre); else if (n != Rutas.Leer(ArchivoNombre)) Rutas.Escribir(ArchivoNombre, n); }
+            catch (IOException ex) { r.Log("nombre del Rincón: " + ex.Message); } catch (UnauthorizedAccessException ex) { r.Log("nombre del Rincón: " + ex.Message); }
+        }
+        /// <summary>Ya confirmó en el navegador: el launcher vuelve al frente.</summary>
+        public event Action Vinculado;
 
         class Fallo : Exception { public readonly string Codigo; public Fallo(string codigo, string texto) : base(texto) { Codigo = codigo; } }
 
-        Dictionary<string, object> Pedir(string metodo, string ruta, object cuerpo, string conLlave)
+        Dictionary<string, object> Pedir(string metodo, string ruta, object cuerpo, string conLlave, int ms = 20000)
         {
             var q = (HttpWebRequest)WebRequest.Create(Sitio + "/api/v1/" + ruta);
-            q.Method = metodo; q.Timeout = q.ReadWriteTimeout = 20000; q.UserAgent = "RinconLauncher"; q.AllowAutoRedirect = false; q.Accept = "application/json";
+            q.Method = metodo; q.Timeout = q.ReadWriteTimeout = ms; q.UserAgent = "RinconLauncher"; q.AllowAutoRedirect = false; q.Accept = "application/json";
             if (conLlave != null) q.Headers["Authorization"] = "Bearer " + conLlave;
             try
             {
@@ -97,15 +108,16 @@ namespace Rincon
         }
 
         /// <summary>Quién es en el Rincón. disponible = false mientras la web no tenga esa parte: entonces se juega como siempre.</summary>
-        Dictionary<string, object> Identidad(string k)
+        Dictionary<string, object> Identidad(string k, int ms = 20000)
         {
             var a = new Dictionary<string, object> { { "disponible", true } };
             try
             {
-                var yo = Pedir("GET", "identidad/yo", null, k);
+                var yo = Pedir("GET", "identidad/yo", null, k, ms);
                 if (k == null) return a;
-                a["yo"] = yo; object h; if (yo.TryGetValue("hora", out h)) Pase.Hora(Convert.ToInt64(h));
-                ThreadPool.QueueUserWorkItem(_ => Registrar(k, true));
+                object h; if (yo.TryGetValue("hora", out h)) Pase.Hora(Convert.ToInt64(h));
+                a["yo"] = yo; if (llave == k) GuardarNombre(Texto(yo, "nombre"));
+                ThreadPool.QueueUserWorkItem(_ => Insistir(k));
             }
             catch (Fallo f)
             {
@@ -115,15 +127,54 @@ namespace Rincon
             return a;
         }
 
-        void Registrar(string k, bool otraVez)
+        /// <summary>
+        /// Antes de abrir el juego: con qué nombre se juega. Devuelve null si se puede, o lo que falta: "entrar" (Discord), "nombre" o "sinred".
+        /// Quien ya entró alguna vez no necesita la web. Con nombre null y sin faltar nada, la web todavía no tiene esta parte.
+        /// </summary>
+        public string Falta(out string nombre)
         {
+            string k = llave; nombre = NombreGuardado();
+            if (nombre == null)
+                try
+                {
+                    if (Equals(Identidad(k, 8000)["disponible"], false)) return null;
+                    if (k == null) return "entrar";
+                    nombre = NombreGuardado(); if (nombre == null) return "nombre";
+                }
+                catch (Fallo f) { return f.Codigo == "vincular" ? "entrar" : "sinred"; }
+            if (registrado == DateTime.MinValue) Registrar(k, true, 6000); // si no se puede, se juega igual: el server puede conocer ya esta PC
+            return null;
+        }
+
+        // La PC se registra al abrir y cada pocas horas. Si la red falla se insiste, cada vez con más pausa
+        DateTime registrado = DateTime.MinValue; readonly object registrando = new object(); int insistiendo;
+        void Insistir(string k)
+        {
+            if (Interlocked.Exchange(ref insistiendo, 1) == 1) return;
+            try { for (int espera = 30; llave == k && !Registrar(k, true, 20000); espera = Math.Min(espera * 2, 900)) for (int i = 0; i < espera && llave == k; i++) Thread.Sleep(1000); }
+            finally { insistiendo = 0; }
+            string otra = llave; if (otra != null && otra != k) Insistir(otra); // se vinculó de nuevo mientras esperaba
+        }
+
+        /// <summary>true: esta PC ya está registrada con ese Discord.</summary>
+        bool Registrar(string k, bool otraVez, int ms)
+        {
+            if (!Monitor.TryEnter(registrando, ms)) return false;
             try
             {
-                Pedir("PUT", "identidad/equipo", new Dictionary<string, object> { { "publica", Pase.Publica() }, { "equipo", Environment.MachineName } }, k);
-                if (llave == k) Pase.Escribir(); else Pase.Borrar();
+                if (DateTime.UtcNow - registrado < TimeSpan.FromHours(3)) return true;
+                Pedir("PUT", "identidad/equipo", new Dictionary<string, object> { { "publica", Pase.Publica() }, { "equipo", Environment.MachineName } }, k, ms);
+                if (llave != k) { Pase.Borrar(); return false; }
+                registrado = DateTime.UtcNow; Pase.Escribir(); return true;
             }
-            catch (Fallo f) { r.Log("pase: " + f.Codigo); if (otraVez && f.Codigo == "other_key") { Pase.Borrar(); Registrar(k, false); } }
-            catch (Exception ex) { r.Log("pase: " + ex.GetType().Name); }
+            catch (Fallo f)
+            {
+                r.Log("pase: " + f.Codigo);
+                if (otraVez && f.Codigo == "other_key") { Pase.Borrar(); return Registrar(k, false, ms); }
+                return false;
+            }
+            catch (Exception ex) { r.Log("pase: " + ex.GetType().Name); return false; }
+            finally { Monitor.Exit(registrando); }
         }
 
         /// <summary>Lo que la interfaz puede pedir. Nada fuera de esta lista llega a la web.</summary>
@@ -139,7 +190,7 @@ namespace Rincon
             {
                 case "yo": return Pedir("GET", "cosmeticos/yo", null, k);
                 case "destinatarios": return Pedir("GET", "cosmeticos/destinatarios", null, k);
-                case "nombre": return Pedir("PUT", "identidad/nombre", new Dictionary<string, object> { { "nombre", Texto(d, "nombre") } }, k);
+                case "nombre": var y = Pedir("PUT", "identidad/nombre", new Dictionary<string, object> { { "nombre", Texto(d, "nombre") } }, k); if (llave == k) GuardarNombre(Texto(y, "nombre")); return y;
                 case "skin": return Pedir("PUT", "cosmeticos/skin", d, k);
                 case "puesto": return Pedir("PUT", "cosmeticos/puesto", d, k);
                 case "comprar": return Pedir("POST", "cosmeticos/comprar", d, k);
@@ -150,6 +201,8 @@ namespace Rincon
                     string id = Texto(d, "id"); if (id == null || !Regex.IsMatch(id, Id)) throw new Fallo("datos", "Ese regalo ya no está.");
                     return Pedir("POST", "cosmeticos/regalos/" + id + "/abrir", new Dictionary<string, object>(), k);
                 case "desvincular":
+                    // Primero deja de valer la llave de esta PC: si no, contaría entre las PC de ese Discord para siempre
+                    string pc = Pase.Id(); if (pc != null) try { Pedir("DELETE", "identidad/equipos/" + pc, null, k); } catch (Fallo f) { if (f.Codigo == "sinred") throw; }
                     try { Pedir("DELETE", "launcher/vincular", null, k); } catch (Fallo f) { if (f.Codigo != "vincular") throw; }
                     OlvidarLlave(); return new Dictionary<string, object>();
             }
@@ -180,8 +233,9 @@ namespace Rincon
             // La dirección la manda el server: solo se abre si es una página del propio sitio
             if (url != null && url.StartsWith("/") && !url.StartsWith("//")) url = Sitio + url;
             if (codigo == null || secreto == null || !Uri.TryCreate(url, UriKind.Absolute, out u) || u.GetLeftPart(UriPartial.Authority) != new Uri(Sitio).GetLeftPart(UriPartial.Authority)) throw new Fallo("respuesta", "El Rincón no respondió bien. Prueba en un momento.");
-            m["datos"] = new Dictionary<string, object> { { "codigo", codigo } };
-            abrir(u.AbsoluteUri);
+            // Sin navegador predeterminado no se abre nada: la interfaz también muestra el enlace
+            m["datos"] = new Dictionary<string, object> { { "codigo", codigo }, { "url", u.AbsoluteUri } };
+            try { abrir(u.AbsoluteUri); } catch (Exception ex) { r.Log("cosméticos: no se abrió el navegador: " + ex.Message); }
             ThreadPool.QueueUserWorkItem(_ => Esperar(yo, secreto));
         }
 
@@ -206,7 +260,9 @@ namespace Rincon
                 catch (Fallo f) { if (f.Codigo != "sinred" && !f.Codigo.StartsWith("http5")) { r.Log("cosméticos: vincular: " + f.Codigo); break; } }
                 catch (Exception ex) { r.Log("cosméticos: vincular: " + ex); fin = "error"; break; }
             }
-            if (yo == intento) enviar(new Dictionary<string, object> { { "cos", new Dictionary<string, object> { { "evento", fin }, { "nombre", nombre }, { "vinculado", llave != null } } } });
+            if (yo != intento) return;
+            if (fin == "vinculado" && Vinculado != null) Vinculado();
+            enviar(new Dictionary<string, object> { { "cos", new Dictionary<string, object> { { "evento", fin }, { "nombre", nombre }, { "vinculado", llave != null } } } });
         }
     }
 }

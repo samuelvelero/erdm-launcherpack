@@ -35,7 +35,8 @@ namespace Rincon
             Controls.Add(web);
             motor = new Motor(rutas, Enviar);
             cosmeticos = new Cosmeticos(rutas, Enviar, url => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }));
-            motor.Pase = cosmeticos.Pase;
+            motor.Pase = cosmeticos.Pase; motor.Rincon = cosmeticos;
+            cosmeticos.Vinculado += () => EnHilo(Asomar);
             motor.JuegoCambio += abierto => EnHilo(() =>
             {
                 if (abierto && motor.CerrarAlJugar) Close();
@@ -172,7 +173,7 @@ namespace Rincon
             {
                 case "ventana": if ((v as string) == "cerrar") Close(); else WindowState = FormWindowState.Minimized; break;
                 case "listo": AvisarQueArranco(); motor.InterfazLista(); break;
-                case "jugar": motor.Jugar(!Equals(v, "sin-server")); break;
+                case "jugar": motor.Jugar(v as string); break;
                 case "recargar": recargar(); break;
                 case "reintentar": motor.Revisar(!Equals(v, "suave")); break;
                 case "version": motor.CambiarVersion(v as string); break;
@@ -180,7 +181,7 @@ namespace Rincon
                 case "ajustes": motor.EnviarJuego(); break;
                 case "juego": object que; m.TryGetValue("que", out que); motor.CambiarJuego(que as string, k as string, v); break;
                 case "skin": object quien, fino; m.TryGetValue("id", out quien); m.TryGetValue("fino", out fino); motor.Skin(k as string, quien as string, v as string, Equals(fino, true)); break;
-                case "cuenta": if (k as string == "rincon" || k as string == "rincon-elegir") { motor.CuentaDelRincon(v as string, k as string == "rincon-elegir"); break; } motor.Cuenta(k as string, v as string); break;
+                case "cuenta": if (k as string == "rincon" || k as string == "rincon-elegir") { motor.CuentaDelRincon(v as string); break; } if (k as string == "rincon-quitar") { motor.QuitarDelRincon(v as string); break; } motor.Cuenta(k as string, v as string); break;
                 case "accion": motor.Accion(v as string); break;
                 case "cos": object n, d; m.TryGetValue("n", out n); m.TryGetValue("datos", out d); Task.Run(() => cosmeticos.Atender(k as string, n, d as Dictionary<string, object>)); break;
             }

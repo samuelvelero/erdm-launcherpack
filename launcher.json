@@ -18,10 +18,10 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 35,
+    "version": 36,
     "archivos": {
       "accesorios.js": "114d5b460d9c560d2588e90e86a7896dde3cf51e3564b684e905c6d8e686026d",
-      "conexion.js": "78dacb56758c2ea2a800c9500c5a07875a9f7900917ba1c0bf24e22a97f60332",
+      "conexion.js": "4000293603cd721cd7c284d5e3bc744d7f5406d36edc9d30c5de9197a4fbfa7e",
       "cos-lotes.js": "e158c77bbed10b588006dd43bcdc02d349eff3e1c6c38388809f1f9b4bd62de2",
       "cos-mates.js": "51b8db9936e9c7c46129e8c5dc626927488e99057a6b9f850aeaee6c5671457c",
       "cos-motor.js": "ba9c1dec04d978c322fb0cd29fb382ab481a6e0d59c5313f5c15766908eb5ea4",
@@ -34,8 +34,8 @@
       "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
       "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
       "lar.png": "d76f72e9f6b7fdcb000b08cb6fea0db2013f8139ebb6e4dd0162f0291690e489",
-      "launcher.css": "d9a835535239a5370d609f543bb4757434568f8c63dcb8c2952e48e5fcddff5c",
-      "launcher.js": "2ff03ff0607ea8018240e3ab301a82093220aea69eeca5c135ed5ffc639e71d5",
+      "launcher.css": "07bb2ac37bcca005ce83e9a4d9c596ae855162eeaa631b687bd946e6045b3250",
+      "launcher.js": "a6e2bbec49bc7a71c31168c88ec4626b27ac9d9f9cc6d67e2f295df1dce9fb2e",
       "logo.png": "a85ee383421a6e8391b9d2f3daf1a43538d37892aa203ce6711c91c2e6031873",
       "tienda.css": "b3fa343fe05bfd704b4eeeb34d8146da270dd2d19a41f627f008a560bd1cebb6",
       "tienda.js": "fa8f12082b39f9b3a6dd070d5b74b9dac85cd506202119442efd24a88e58ffb0"
@@ -215,8 +215,8 @@
     "zoomify-2.16.1+26.2.jar"
   ],
   "app": {
-    "version": "2.9.2",
-    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.9.2.exe",
-    "sha256": "00103370b471c58ce741f4af30357b2763865f3c2eabe523f8caec1e34f70832"
+    "version": "2.10.0",
+    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.10.0.exe",
+    "sha256": "65c7bd4f0f680165179bc83244ceccaee6679764d97a727222c5c300e6cc9e30"
   }
 }
