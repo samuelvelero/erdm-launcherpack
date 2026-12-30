@@ -655,7 +655,21 @@ namespace Rincon
         void EnviarCuentas()
         {
             cuentasVistas = Cuentas.Cambio;
-            try { enviar(M("cuentas", Skins.Completar(Cuentas.Lista()))); } catch (Exception ex) { r.Log("cuentas: " + ex.Message); }
+            try { var lista = Skins.Completar(Cuentas.Lista()); enviar(M("cuentas", lista)); SkinsDeNombre(lista, cuentasVistas); } catch (Exception ex) { r.Log("cuentas: " + ex.Message); }
+        }
+
+        /// <summary>La cuenta que no trae skin lleva la de quien tiene ese nombre, como al copiar la de un jugador. La que se elija a mano manda (eso lo ve la interfaz).</summary>
+        void SkinsDeNombre(List<Dictionary<string, object>> lista, DateTime visto)
+        {
+            var sin = lista.Where(c => string.IsNullOrEmpty(c["piel"] as string)).ToList(); if (sin.Count == 0) return;
+            Task.Run(() =>
+            {
+                bool hay = false;
+                foreach (var c in sin)
+                    try { var p = Skins.DeVecino(c["nombre"] as string); if (p == null) continue; c["piel"] = p["png"]; c["fino"] = p["fino"]; c["pielDeNombre"] = true; hay = true; }
+                    catch (Exception ex) { r.Log("skin de la cuenta: " + ex.Message); } // se intenta otra vez al cambiar las cuentas o al abrir
+                if (hay && Cuentas.Cambio == visto) enviar(M("cuentas", lista)); // si las cuentas cambiaron, ya va otra lista en camino
+            });
         }
 
         /// <summary>Con Prism o el juego abiertos no se puede: al cerrarse reescriben sus archivos y se perdería el cambio.</summary>

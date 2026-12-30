@@ -201,7 +201,7 @@ function recordar(png, fino, de) {
 var pieles = {};
 function pielDe(id, v) { if (v) { pieles[id] = v; try { localStorage.setItem('piel-' + id, JSON.stringify(v)); } catch (e) {} return v; } try { return JSON.parse(localStorage.getItem('piel-' + id)) || pieles[id]; } catch (e) { return pieles[id]; } }
 function conSuSkin(c) {
-  c.deCuenta = c.piel || ''; var p = pielDe(c.id); if (!p || !/^[A-Za-z0-9+\/=]+$/.test(p.png || '')) return;
+  c.deCuenta = c.pielDeNombre ? '' : c.piel || ''; var p = pielDe(c.id); if (!p || !/^[A-Za-z0-9+\/=]+$/.test(p.png || '')) return;
   if (c.deCuenta !== p.png && [].concat(p.antes).indexOf(c.deCuenta) < 0) { delete pieles[c.id]; try { localStorage.removeItem('piel-' + c.id); } catch (e) {} return; }
   c.piel = p.png; c.fino = !!p.fino;
 }

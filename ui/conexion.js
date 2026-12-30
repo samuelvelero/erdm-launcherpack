@@ -14,12 +14,23 @@ function recibir(m) {
   var e = espera[m.n]; if (!e) return; delete espera[m.n]; if (m.ok) e[0](m.datos || {}); else e[1](error(m.codigo, m.texto));
 }
 // Lo último que dice el server. Si algo falla queda como estaba: nunca se abre la venta por un error
+// Lo tuyo que llevas puesto se guarda en la web para que el server lo muestre. Solo se manda cuando cambia
+var relojPuesto = null, saldoBien = false;
+function puesto() { clearTimeout(relojPuesto); relojPuesto = setTimeout(mandarPuesto, 1200); }
+function mandarPuesto() {
+  if (!vinculado || !saldoBien || !A().venta) return; var l = A().puesto(), look = {}, antes = null;
+  for (var s in l) if (s !== 'skin' && window.Tienda.tiene(l[s][0])) look[s] = { id: l[s][0], color: l[s][1] | 0 };
+  var k = JSON.stringify(look); try { antes = localStorage.getItem('puesto-server'); } catch (e) {}
+  if (k === antes || antes === null && k === '{}') return;
+  pedir('puesto', { look: look }).then(function () { try { localStorage.setItem('puesto-server', k); } catch (e) {} },
+    function (e) { if (!/^(sinred|vincular|http404|not_found|closed)$/.test(e.codigo)) W().avisar({ titulo: 'Los cosméticos no llegaron al server', texto: e.message, icono: 'info', tono: 'danger' }); });
+}
 function refrescar() {
   if (!hay()) return Promise.resolve(); var yo = ++mio;
   return pedir('tienda').then(function (t) { return vinculado ? pedir('yo').then(function (s) { return [t, s]; }, function () { return [t, null]; }) : [t, null]; }).then(function (r) {
     if (yo !== mio) return; var t = r[0], s = r[1]; abierta = !!(t.venta || s && s.venta) && !!t.precios; equipo = s && s.equipo || null;
     if (vinculado) mandarSkin(false); lista = true;
-    A().vender(abierta, t); A().saldo(abierta && s || {}); return s;
+    saldoBien = !!s; A().vender(abierta, t); A().saldo(abierta && s || {}); puesto(); return s;
   }, function () {});
 }
 // ---------- Tu skin en el server ----------
@@ -39,18 +50,37 @@ function unaVez(que, d) {
   var k = que + JSON.stringify(d); if (!intento || intento.k !== k) intento = { k: k, clave: clave() }; var x = {}; for (var i in d) x[i] = d[i]; x.clave = intento.clave;
   return pedir(que, x).then(function (r) { intento = null; return r; }, function (e) { if (e.codigo !== 'sinred' && !/^http5/.test(e.codigo)) intento = null; throw e; });
 }
-var DINERO = 'Pagar en soles desde el launcher todavía no está listo.';
+// Lo que cuesta dinero se paga en la web: se abre el navegador y aquí se espera a que el server lo dé
+var vigia = null;
+function tengo(s) { return JSON.stringify([(s.mios || []).slice().sort(), s.comodines | 0]); }
+function esperarPago() {
+  pedir('yo').then(function (s0) {
+    var antes = tengo(s0), tope = Date.now() + 10 * 60000; clearInterval(vigia);
+    vigia = setInterval(function () {
+      if (Date.now() > tope) return clearInterval(vigia);
+      pedir('yo').then(function (s) { if (tengo(s) === antes) return; clearInterval(vigia); equipo = s.equipo || null; A().saldo(s); A().pintar(); puesto(); W().avisar({ titulo: 'Pago confirmado', texto: 'Ya está en tu cuenta.', icono: 'check', tono: 'success' }); }, function () {});
+    }, 5000);
+  }, function () {});
+}
+function pagar(q) { return pedir('pagar', q).then(function () { esperarPago(); throw error('navegador', 'Sigue en tu navegador.'); }); }
+function destinatario(nombre) {
+  return pedir('destinatarios').then(function (r) {
+    var p = (r.destinatarios || []).filter(function (x) { return String(x.nombre).toLowerCase() === String(nombre).toLowerCase(); })[0]; if (!p) throw error('quien', 'No encontramos a ' + nombre + '. Tiene que haber entrado a la app del Rincón con su Discord.');
+    return String(p.id);
+  });
+}
+function compra(d) { var q = { piezas: d.piezas || [] }; if (d.conjunto) q.conjunto = d.conjunto; return q; }
 function hacer(accion, d) {
   if (accion === 'abrir') return pedir('abrir', { id: d.id });
-  if (accion === 'comprar') { if (!d.comodin) return Promise.reject(error('dinero', DINERO)); return unaVez('comprar', { piezas: d.piezas, comodin: true }); }
-  if (accion === 'equipo') { if (equipo && equipo.dado && !d.mensual) return pedir('equipo-apagar'); var q = { mensual: !!d.mensual }; if (d.comodin) q.comodin = true; else if (d.conjunto) q.conjunto = d.conjunto; else q.piezas = d.piezas; return pedir('equipo', q); }
-  if (accion === 'regalar') {
-    if (!d.comodin || !A().comodines()) return Promise.reject(error('dinero', DINERO));
-    return pedir('destinatarios').then(function (r) {
-      var p = (r.destinatarios || []).filter(function (x) { return String(x.nombre).toLowerCase() === d.para.toLowerCase(); })[0]; if (!p) throw error('quien', 'No encontramos a ' + d.para + '. Tiene que haber entrado a la app del Rincón con su Discord.');
-      var q = { para: p.id, piezas: [], comodin: true }; if (d.mensaje) q.mensaje = d.mensaje; return unaVez('regalar', q);
-    });
+  if (accion === 'comprar') {
+    if (d.comodin) return unaVez('comprar', { piezas: d.piezas, comodin: true });
+    var x = compra(d); if (d.comodines) x.comodin = true; return pagar(x);
   }
+  if (accion === 'equipo') { if (equipo && equipo.dado && !d.mensual) return pedir('equipo-apagar'); var q = { mensual: !!d.mensual }; if (d.comodin) q.comodin = true; else if (d.conjunto) q.conjunto = d.conjunto; else q.piezas = d.piezas; return pedir('equipo', q); }
+  if (accion === 'regalar') return destinatario(d.para).then(function (id) {
+    if (d.comodin && A().comodines()) { var q = { para: id, piezas: [], comodin: true }; if (d.mensaje) q.mensaje = d.mensaje; return unaVez('regalar', q); }
+    var x = d.comodin ? { piezas: [], comodin: true } : compra(d); x.para = id; return pagar(x);
+  });
   return Promise.reject(error('datos', 'Eso no se puede hacer desde aquí.'));
 }
 function servidor(accion, d) {
@@ -79,7 +109,7 @@ function desvincular() {
   W().abrir('Desvincular tu Discord', '<p>Tus comodines y lo que tienes no se pierden. Vuelven cuando te vincules otra vez.</p>', '<button class="ui-btn ui-btn--danger" id="si">Desvincular</button><button class="ui-btn" id="no">Mejor no</button>');
   $('no').onclick = W().cerrar; $('si').onclick = function () { var b = this; b.disabled = true; pedir('desvincular').then(function () { W().cerrar(); refrescar(); W().avisar({ titulo: 'Discord desvinculado', texto: 'Este launcher ya no usa tus comodines.', icono: 'check', tono: 'success' }); }, function (e) { b.disabled = false; W().avisar({ titulo: 'No se pudo', texto: e.message, icono: 'info', tono: 'danger' }); }); };
 }
-window.Conexion = {
+window.Conexion = { puesto: puesto,
   recibir: recibir, refrescar: refrescar, desvincular: desvincular, vincular: vincular,
   skin: skin, vinculado: function () { return vinculado; },
   // Para la skin hace falta que la web ya tenga esa parte

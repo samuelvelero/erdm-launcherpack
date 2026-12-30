@@ -33,10 +33,10 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 12,
+    "version": 13,
     "archivos": {
-      "accesorios.js": "d97a46efc5beb6e56cff56c315b737703ab76cac0389223197ffbaa054f76593",
-      "conexion.js": "d0e547f623863b325f92ada810ba4c80fb0492d03fca9ceb64fc3e67f0feb31b",
+      "accesorios.js": "114d5b460d9c560d2588e90e86a7896dde3cf51e3564b684e905c6d8e686026d",
+      "conexion.js": "79d7872046c75b1a4a22257b50197ad1a789524eae4760fc577e3cd95d352741",
       "cos-lotes.js": "e158c77bbed10b588006dd43bcdc02d349eff3e1c6c38388809f1f9b4bd62de2",
       "cos-mates.js": "51b8db9936e9c7c46129e8c5dc626927488e99057a6b9f850aeaee6c5671457c",
       "cos-motor.js": "ba9c1dec04d978c322fb0cd29fb382ab481a6e0d59c5313f5c15766908eb5ea4",
@@ -50,10 +50,10 @@
       "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
       "lar.png": "d76f72e9f6b7fdcb000b08cb6fea0db2013f8139ebb6e4dd0162f0291690e489",
       "launcher.css": "d9a835535239a5370d609f543bb4757434568f8c63dcb8c2952e48e5fcddff5c",
-      "launcher.js": "995be4435f7e09368698ebe3ac32df532da1b4b4c7dd62f618da7551c9f0d181",
+      "launcher.js": "f0354103c5bcaac9d2e0976dfdcbfa86c943b420466aab12fbe8c18a80220084",
       "logo.png": "a85ee383421a6e8391b9d2f3daf1a43538d37892aa203ce6711c91c2e6031873",
       "tienda.css": "b3fa343fe05bfd704b4eeeb34d8146da270dd2d19a41f627f008a560bd1cebb6",
-      "tienda.js": "a7a6efd09b2d91a8ef899ee51e7236539152c9e62619ce7f1bf9e4dbf9fa5c74"
+      "tienda.js": "fa8f12082b39f9b3a6dd070d5b74b9dac85cd506202119442efd24a88e58ffb0"
     }
   },
   "repartidos": [
@@ -230,8 +230,8 @@
     "zoomify-2.16.1+26.2.jar"
   ],
   "app": {
-    "version": "2.7.0",
-    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher/exe/Rincon-2.7.0.exe",
-    "sha256": "d22f606d7ebd0f73af222fcf331b5775a1feca1b4ed8b28ed5b0c35e094a744c"
+    "version": "2.8.2",
+    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher/exe/Rincon-2.8.2.exe",
+    "sha256": "2a8f5c134119fba22e0b0960e92fc4880bbd0c671527f3393a700be032bf9375"
   }
 }

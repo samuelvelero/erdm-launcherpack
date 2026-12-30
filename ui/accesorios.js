@@ -31,7 +31,7 @@ function guardar(id, k, v) { memoria[k + id] = v; try { localStorage.setItem(k +
 // Un look guardado puede traer piezas que ya se retiraron o cambiaron de sitio
 function sano(l) { var r = {}; for (var s in l || {}) { var x = l[s]; if (Array.isArray(x) && K.POR[x[0]] && s !== 'skin' && !FALTAN[x[0]]) r[s] = [x[0], Math.min(Math.max(0, x[1] | 0), K.POR[x[0]].cs.length - 1)]; } return K.alDia(r); }
 function look(id) { return K && VENTA ? sano(leer(id, 'look')) : {}; }
-function anota() { if (VENTA) guardar(cuenta, 'look', L); }
+function anota() { if (VENTA) { guardar(cuenta, 'look', L); if (window.Conexion) Conexion.puesto(); } }
 function igual(a, b) { return RANURAS.every(function (r) { return JSON.stringify(a[r] || 0) === JSON.stringify(b[r] || 0); }); }
 function lleva(c) { return c.piezas.every(function (q) { return L[q.s] && L[q.s][0] === q.id; }); }
 

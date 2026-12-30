@@ -75,6 +75,26 @@ namespace Rincon
 
         static string Texto(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) ? v as string : null; }
 
+        /// <summary>La dirección de la página de cobro. Solo identificadores: nada de lo que mande la interfaz cambia de sitio ni de ruta.</summary>
+        static string Consulta(Dictionary<string, object> d)
+        {
+            var q = new List<string>(); object v;
+            if (d.TryGetValue("piezas", out v) && v is System.Collections.IEnumerable && !(v is string))
+            {
+                var ids = new List<string>();
+                foreach (object o in (System.Collections.IEnumerable)v) { var s = o as string; if (s == null || !Regex.IsMatch(s, Id)) throw new Fallo("datos", "Esa pieza no existe."); ids.Add(s); }
+                if (ids.Count > 0) q.Add("prendas=" + string.Join(",", ids));
+            }
+            foreach (string c in new[] { "conjunto", "para" })
+            {
+                var s = Texto(d, c); if (s == null) continue; if (!Regex.IsMatch(s, Id)) throw new Fallo("datos", "Esa compra no se puede abrir.");
+                q.Add(c + "=" + Uri.EscapeDataString(s));
+            }
+            if (d.TryGetValue("comodin", out v) && Equals(v, true)) q.Add("comodin=1");
+            if (q.Count == 0) throw new Fallo("datos", "Elige una pieza.");
+            return string.Join("&", q);
+        }
+
         /// <summary>Lo que la interfaz puede pedir. Nada fuera de esta lista llega a la web.</summary>
         Dictionary<string, object> Hacer(string que, Dictionary<string, object> d)
         {
@@ -82,11 +102,13 @@ namespace Rincon
             // Con llave, a quien prueba con la venta cerrada le llega completa
             if (que == "tienda") try { return Pedir("GET", "cosmeticos/tienda", null, k); } catch (Fallo f) { if (k == null || f.Codigo != "vincular") throw; return Pedir("GET", "cosmeticos/tienda", null, null); }
             if (k == null) throw new Fallo("vincular", "Vincula tu Discord para seguir.");
+            if (que == "pagar") { abrir(Sitio + "/api/v1/pagos/comprar?" + Consulta(d)); return new Dictionary<string, object>(); }
             switch (que)
             {
                 case "yo": return Pedir("GET", "cosmeticos/yo", null, k);
                 case "destinatarios": return Pedir("GET", "cosmeticos/destinatarios", null, k);
                 case "skin": return Pedir("PUT", "cosmeticos/skin", d, k);
+                case "puesto": return Pedir("PUT", "cosmeticos/puesto", d, k);
                 case "comprar": return Pedir("POST", "cosmeticos/comprar", d, k);
                 case "regalar": return Pedir("POST", "cosmeticos/regalos", d, k);
                 case "equipo": return Pedir("POST", "cosmeticos/equipo", d, k);

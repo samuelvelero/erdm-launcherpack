@@ -9,11 +9,11 @@
 var K = window.Vestidor, $ = function (i) { return document.getElementById(i); }, A = function () { return window.Accesorios; }, W = function () { return window.Launcher; };
 var MINIMO = 10, TOPE = Math.max.apply(null, K.PRENDAS.filter(function (q) { return !q.premio; }).map(function (q) { return q.precio || 0; }));
 var D = { mios: {}, comodines: 0, regalos: [], equipo: null }, servidor = null, MES = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
-function saldo(s) { s = s || {}; D.mios = {}; (s.mios || []).forEach(function (i) { D.mios[i] = 1; }); D.comodines = Math.max(0, s.comodines | 0); D.regalos = (s.regalos || []).filter(function (r) { return r.pieza === '*' || K.POR[r.pieza]; }); D.equipo = s.equipo || null; llegada(); }
+function saldo(s) { s = s || {}; D.mios = {}; (s.mios || []).forEach(function (i) { D.mios[i] = 1; }); D.comodines = Math.max(0, s.comodines | 0); D.regalos = (s.regalos || []).filter(function (r) { return r.pieza === '*' || K.POR[r.pieza]; }); D.equipo = s.equipo || null; llegada(); if (window.Conexion && Conexion.puesto) Conexion.puesto(); }
 // Pide algo al server con el botón en espera; solo si responde bien se da por hecho
 function pedir(b, accion, datos, listo) {
   var t = b && b.textContent; if (b) { b.disabled = true; b.textContent = 'Un momento'; }
-  (servidor ? servidor(accion, datos) : Promise.reject(new Error('Todavía no está disponible.'))).then(function (s) { saldo(s); listo(); }, function (e) { if (b) { b.disabled = false; b.textContent = t; } W().avisar({ titulo: 'No se pudo', texto: e && e.message || 'Vuelve a intentar en un momento.', icono: 'info', tono: 'danger' }); });
+  (servidor ? servidor(accion, datos) : Promise.reject(new Error('Todavía no está disponible.'))).then(function (s) { saldo(s); listo(); }, function (e) { if (e && e.codigo === 'navegador') { W().cerrar(); W().avisar({ titulo: 'Sigue en tu navegador', texto: 'Cuando el pago se confirme, aparecerá aquí.', icono: 'info' }); return; } if (b) { b.disabled = false; b.textContent = t; } W().avisar({ titulo: 'No se pudo', texto: e && e.message || 'Vuelve a intentar en un momento.', icono: 'info', tono: 'danger' }); });
 }
 function conCuenta(f) { if (window.Conexion) Conexion.conCuenta(f); else f(); }
 function lote(sel) { return { piezas: sel.filter(function (c) { return c.q; }).map(function (c) { return c.id; }), conjunto: sel.filter(function (c) { return c.c; }).map(function (c) { return c.id; })[0] || null }; }
@@ -31,7 +31,7 @@ function cosa(q) { return { id: q.id, n: q.n, precio: q.precio || 0, q: q, pieza
 function puestas() { var l = A().puesto(), r = []; for (var s in l) { var q = K.POR[l[s][0]]; if (q && s !== 'skin' && !mio(q) && !q.de) r.push(q); } return r; }
 function seVende(q) { return !q.premio && q.precio > 0; }
 function faltan() { return puestas().length; }
-function etiqueta(q) { return q.premio ? 'Se gana' : mio(q) ? 'Tuyo' : q.precio ? soles(q.precio) : ''; }
+function etiqueta(q) { return mio(q) ? 'Tuyo' : q.premio ? 'Se gana' : q.precio ? soles(q.precio) : ''; }
 
 // ---------- La fila de Comprar y el regalo, bajo la pieza elegida ----------
 function pintar() {
@@ -137,5 +137,5 @@ function alSalir(salir) {
   var v = puestas().filter(seVende); W().abrir('No todo es tuyo', '<p></p>', (v.length ? '<button class="ui-btn ui-btn--primary" id="t-si">Comprar</button>' : '') + '<button class="ui-btn" id="t-no">Quitarlas y salir</button>');
   $('velo').querySelector('p').textContent = 'Te estás probando: ' + puestas().map(function (q) { return q.n; }).join(', ') + '.'; if (v.length) $('t-si').onclick = function () { conCuenta(function () { comprar(null); }); }; $('t-no').onclick = function () { W().cerrar(); A().quitarAjenas(mio); salir(); };
 }
-window.Tienda = { saldo: saldo, comodines: function () { return D.comodines; }, precios: function (t) { MINIMO = +t.minimo || MINIMO; TOPE = +(t.comodin || {}).precio || TOPE; }, servidor: function (f) { servidor = f; }, pintar: pintar, llegada: llegada, etiqueta: etiqueta, faltan: faltan, alSalir: alSalir };
+window.Tienda = { tiene: function (id) { var q = K.POR[id]; return !!q && mio(q); }, saldo: saldo, comodines: function () { return D.comodines; }, precios: function (t) { MINIMO = +t.minimo || MINIMO; TOPE = +(t.comodin || {}).precio || TOPE; }, servidor: function (f) { servidor = f; }, pintar: pintar, llegada: llegada, etiqueta: etiqueta, faltan: faltan, alSalir: alSalir };
 })();
