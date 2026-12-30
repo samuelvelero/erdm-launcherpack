@@ -45,7 +45,7 @@ namespace Rincon
             Dictionary<string, object> ev = null; for (int i = 0; i < 24 && ev == null; i++) { Thread.Sleep(500); lock (llegan) ev = llegan.Find(x => x.ContainsKey("evento")); } Ver("el launcher se entera", Equals(D(ev, "evento"), "vinculado"), ev);
             string dat = r.Dato("cosmeticos.dat"); Ver("la llave queda cifrada en disco", File.Exists(dat) && !Regex.IsMatch(Encoding.ASCII.GetString(File.ReadAllBytes(dat)), "[A-Za-z0-9_-]{24,}"), null);
             lock (llegan) Ver("la llave nunca llega a la interfaz", !js.Serialize(llegan).Contains("token"), null);
-            c = new Cosmeticos(r, m => { lock (llegan) llegan.Add((Dictionary<string, object>)m["cos"]); }, u => { }); t = pide("yo", null); Ver("tras reiniciar sigue vinculado", Equals(D(t, "ok"), true), t); Console.WriteLine("    yo: " + js.Serialize(D(t, "datos")));
+            c = new Cosmeticos(r, m => { lock (llegan) llegan.Add((Dictionary<string, object>)m["cos"]); }, u => abierta = u); t = pide("yo", null); Ver("tras reiniciar sigue vinculado", Equals(D(t, "ok"), true), t); Console.WriteLine("    yo: " + js.Serialize(D(t, "datos")));
             t = pide("destinatarios", null); Ver("destinatarios", Equals(D(t, "ok"), true), t);
             if (a.Length > 2)
             {
