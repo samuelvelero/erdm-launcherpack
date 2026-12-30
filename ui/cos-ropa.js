@@ -323,7 +323,7 @@ const PRENDAS=[
   {id:'curtida',s:'hombros',n:'Hombrera que crece: días vivo',premio:1,para:'guerrero',ini:3,m:[23.5,46],cs:etapas(['Día 1','#8d97a8'],['Día 10','#5d6678'],['Día 50','#d8364a'],['Día 100','#e8b52e'])},
   {id:'maquinas',s:'muneca',n:'Brazalete que crece: máquinas',premio:1,para:'tecnico',ini:3,m:[16.5,46,-4],cs:etapas(['1 máquina','#a5673a'],['5 máquinas','#e8b52e'],['15 máquinas','#c67a42'],['40 máquinas','#5ff0ff'])},
   {id:'minigato',s:'posado',n:'Mini Gatit0neh',s_:18,para:'payaso',m:[29,42],cs:etapas(['Calicó, el de Gatit0neh','#e79a7c'],['Naranja atigrado','#e08a44'],['Negro','#33323f'],['Siamés','#e8d6be'],['Gris','#8088a0'])},
-  {id:'balita',s:'posado',n:'Balita con pañuelo',s_:20,para:'payaso',m:[30,46],cs:col(['Pañuelo rojo','#e8b53a','#d8303c'],['Pañuelo azul','#e8b53a','#2f7fe0'],['Plateada','#c3cbdb','#ff7fb4'])},
+  {id:'balita',s:'posado',n:'Balita con capa',s_:20,para:'payaso',m:[30,46],cs:col(['Capa roja','#e8b53a','#d8303c'],['Capa azul','#e8b53a','#2f7fe0'],['Plateada','#c3cbdb','#ff7fb4'])},
   {id:'cuy',s:'cabeza',n:'Cuy con chullo',s_:18,para:'payaso',m:[34,52],cs:col(['Naranja','#d8843c','#f4ecdc'],['Negro','#3a3440','#f4ecdc'],['Gris','#9a94a0','#f4ecdc'])},
   {id:'pollo',s:'cabeza',n:'Pollo a la brasa',s_:20,para:'payaso',tapa:3,m:[34,56],cs:col(['Con papas','#c8752c'])},
   {id:'parlante',s:'espalda',n:'Parlante que retumba',s_:22,para:'payaso',m:[20,60],cs:col(['Rojo','#3a3d52','#ff4f6d'],['Celeste','#3a3d52','#46f0ff'],['Dorado','#5a2f3a','#ffd34a'])},
