@@ -31,7 +31,7 @@ function cosa(q) { return { id: q.id, n: q.n, precio: q.precio || 0, q: q, pieza
 function puestas() { var l = A().puesto(), r = []; for (var s in l) { var q = K.POR[l[s][0]]; if (q && s !== 'skin' && !mio(q) && !q.de) r.push(q); } return r; }
 function seVende(q) { return !q.premio && q.precio > 0; }
 function faltan() { return puestas().length; }
-function etiqueta(q) { return q.premio ? 'Se gana' : mio(q) ? 'Tuyo' : q.precio ? soles(q.precio) : ''; }
+function etiqueta(q) { return mio(q) ? 'Tuyo' : q.premio ? 'Se gana' : q.precio ? soles(q.precio) : ''; }
 
 // ---------- La fila de Comprar y el regalo, bajo la pieza elegida ----------
 function pintar() {

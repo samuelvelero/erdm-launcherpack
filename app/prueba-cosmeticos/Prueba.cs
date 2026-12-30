@@ -53,6 +53,8 @@ namespace Rincon
                 t = pide("skin", s(a[1])); Ver("skin propia", Equals(D(t, "ok"), true), t); t = pide("skin", s("OtraPersona")); Ver("skin de otro, rechazada", Equals(D(t, "ok"), false), t); Console.WriteLine("    " + D(t, "codigo") + ": " + D(t, "texto"));
             }
             t = pide("comprar", new Dictionary<string, object> { { "piezas", new[] { "pirata" } }, { "comodin", true }, { "clave", Guid.NewGuid().ToString("N") } }); Ver("comprar sin permiso, rechazado", Equals(D(t, "ok"), false), t); Console.WriteLine("    " + D(t, "codigo") + ": " + D(t, "texto"));
+            abierta = null; t = pide("pagar", new Dictionary<string, object> { { "piezas", new object[] { "cuernos", "pirata" } }, { "comodin", true }, { "para", "d9" } }); Ver("pagar abre la página de cobro", Equals(D(t, "ok"), true) && abierta == a[0] + "/api/v1/pagos/comprar?prendas=cuernos,pirata&para=d9&comodin=1", abierta);
+            abierta = null; t = pide("pagar", new Dictionary<string, object> { { "piezas", new object[] { "x&comodin=1" } } }); Ver("pagar con un id raro, rechazado", Equals(D(t, "ok"), false) && abierta == null, t);
             t = pide("desvincular", null); Ver("desvincular borra la llave", Equals(D(t, "ok"), true) && !File.Exists(dat), t);
             Directory.Delete(r.Dir, true); Console.WriteLine(mal == 0 ? "TODO BIEN" : mal + " MAL"); return mal;
         }
