@@ -1,6 +1,11 @@
 {
   "novedades": [
     {
+      "titulo": "Tu personaje, al centro",
+      "texto": "El launcher ahora es una isla en 3D con tu skin y quienes están conectados. En Personalizar cambias tu skin y te pruebas accesorios.",
+      "fecha": "30 dic"
+    },
+    {
       "titulo": "Lar App",
       "texto": "La app del Rincón ahora se abre desde el launcher, en su propia ventana.",
       "fecha": "27 dic"
@@ -13,17 +18,22 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 17,
+    "version": 18,
     "archivos": {
-      "avatar.js": "0783bbd9346fb5d8127fe243befc671ecbff373eda10341eaa215591c07a7a7c",
-      "index.html": "e7eb0bfb9c0800f01bf965d4a7d609834cc1ce1cc67827c3e9372cf9bc9d253e",
+      "accesorios.js": "58ea76bc8744dbdb2ff911e913945cddb983677eb5a7f5bc4313d820f31f5574",
+      "cos-mates.js": "51b8db9936e9c7c46129e8c5dc626927488e99057a6b9f850aeaee6c5671457c",
+      "cos-motor.js": "a2efee6bae780ce84b7f0fc3a784f91c4ae51774a62d02c8775afde29a1b96b7",
+      "cos-ropa.js": "d86b62c4d316b7f19f9a862c00b000933f5026dacdd35fe9c4fd3ec003071a6d",
+      "cos-vivo.js": "928366c74842ec4171ffc27631477405265f01f1b9a2320c6c05e21652efaccc",
+      "escena.js": "bc71874bc647ce56bad72e2ce06aef22917d19b5966337cde608336a5010fd7b",
+      "index.html": "b621362767885adfce403f7cadee1bdf9aa7ed57725d5fa39d6fa6a282f2a809",
       "isla.js": "5140fba53c676b3d731364ffcf0b6a1365ad8ba43340c7c81705d330eed76d70",
       "jersey10.woff2": "a606eb9b440abe7386c0e8aa2c081fb40d4a241758e2b0e49fdd963741ac4590",
       "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
       "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
       "lar.png": "d76f72e9f6b7fdcb000b08cb6fea0db2013f8139ebb6e4dd0162f0291690e489",
-      "launcher.css": "db63756c62fbc9c79fa3d750d1760af93fb088ff2303e7c99f32ec49e39ef06b",
-      "launcher.js": "25170d2bf0b39287d5065a80a435c85beaecc16c0bed6117d35c5a027129c90c",
+      "launcher.css": "444b53bff747a66d42aa911c6cb59ba1f965885509c38ef441e45c9b9bbb703a",
+      "launcher.js": "e6eeaffd2fce8d9708166db8d7da6128ad2704a87b9fbbd631a42067bdb586ab",
       "logo.png": "a85ee383421a6e8391b9d2f3daf1a43538d37892aa203ce6711c91c2e6031873"
     }
   },
@@ -201,8 +211,8 @@
     "zoomify-2.16.1+26.2.jar"
   ],
   "app": {
-    "version": "2.5.2",
-    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.5.2.exe",
-    "sha256": "63df61f1d0188feb14687b7b945a8cfb0847d101ba6eeacdd25a0cca8a298f0c"
+    "version": "2.6.0",
+    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.6.0.exe",
+    "sha256": "9a222456ea6db7009f60b79e3bb6ca675abeda89676a1706ce29cd19ee5dbf52"
   }
 }

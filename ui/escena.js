@@ -4,6 +4,7 @@
      e.yo(nombre)                      quién eres; e.skin(imagen, fino?) -> bool; e.fino(bool); e.esFino; e.png(); e.gesto()
      e.jugadores([nombre...])          quien está en el server; e.pieles({ nombre: { png, fino } }) sus skins
      e.clicYo / e.sobreYo(bool)        avisos: te hicieron clic, o el mouse está encima tuyo
+     e.ropa(look)                      accesorios del catálogo (cos-ropa.js); e.acercar([alto, cerca]) y e.girarA(ángulo) para enseñarlos
      e.progreso(0..1, yaMismo?)        construye la isla bloque a bloque; e.vista('portada'|'vestidor'); e.hora(h); e.dormir(bool); e.muestra(ctx, hora)
    Medidas: 1 = un bloque = 16 píxeles de textura. El jugador mide 1,875 bloques, como en el juego. */
 (function () {
@@ -279,19 +280,33 @@ window.Escena = function (canvas, nombres) {
   var raton = [0, 0], tomado = null, inercia = 0, rumbo = -.28, velo = 1, brote = 0, vista = { x: 0, d: 0, y: 0, z: 0 }, modo = 'portada', arranque = 0, encima = null, PV, almas = [], gente = [], pieles = {}, yoNombre = '';
   function ser(nombre) { var l = document.createElement('canvas'); l.width = l.height = 64; return { nombre: nombre, lienzo: l, tex: null, fino: false, saluda: 9, salto: 9, golpe: 9, asiente: 9, pres: 1, fase: Math.random() * 9, mira: 0, x: 0, z: 0, y: 0, giro: 0 }; }
   function vestir(s, img, fino) { if (!esSkin(img)) return false; normalizar(s.lienzo, img); s.fino = fino == null ? esFina(s.lienzo) : !!fino; if (!s.tex) s.tex = textura(s.lienzo); else { gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.lienzo); } return true; }
-  var yo = ser(''); vestir(yo, pielDe('?'), false); yo.x = HX; yo.z = HZ;
+  var yo = ser(''); vestir(yo, pielDe('?'), false); yo.x = HX; yo.z = HZ; yo.susto = 9; yo.lat = yo.latv = yo.vuelta = 0;
+  // ---------- Lo que llevas puesto: lo dibuja el motor del Vestidor (cos-motor.js) con la postura y la luz de aquí ----------
+  var puesto = null, look = null, ropero3d = null, crece = 0, meta3d = null, foco = null;
+  function ponerRopa() {
+    var K = window.Vestidor; puesto = null; if (!K || !K.VIVO || !look || !Object.keys(look).length) return;
+    if (!ropero3d) ropero3d = K.Motor(canvas, { gl: gl }); if (!ropero3d) return;
+    var l = { skin: ['tuya', 0, 1] }; for (var k in look) l[k] = look[k]; puesto = K.partes3d(l, yo.fino); puesto.piel = K.componer(l, yo.fino, yo.lienzo); puesto.alto = altoDe(puesto.vivos);
+  }
+  // Cuánto sobresale lo de la cabeza, en píxeles: la cámara le hace sitio y tu nombre queda encima
+  function altoDe(vivos) {
+    var y = 8, e = { t: 2.4, k: 0, g: 0, fase: 18, camina: 0, sube: 0, sa: 0, vy: 0, lat: 0, susto: 9, P: {} };
+    function baja(n, m) { if (n.suelto || n.varios || n.brillo && n.ver) return; if (n.f) m = por(m, n.f(e)); var c = typeof n.c === 'function' ? n.c(e) : n.c; if (c && c.b1) for (var i = 0; i < 8; i++) { var p = [i & 1 ? c.b0[0] : c.b1[0], i & 2 ? c.b0[1] : c.b1[1], i & 4 ? c.b0[2] : c.b1[2]]; y = Math.max(y, m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]); } (n.h || []).forEach(function (q) { baja(q, m); }); }
+    try { vivos.forEach(function (n) { if (n.a === 'ca') baja(n, mover(0, 0, 0)); }); } catch (x) { return 0; } return tope(y - 8, 0, 20);
+  }
 
   // Cámara sin inclinar, con el encuadre corrido: las verticales quedan rectas y tú ocupas casi todo el alto
   var TG = .247, OJO = 1.2;
   function encuadre() {
     var asp = W / H, movil = canvas.clientWidth <= 820, v = modo === 'vestidor';
     // Dónde van los pies y la coronilla, en fracción del alto (0 arriba)
-    var pies = movil ? (v ? .45 : .655) : v ? .93 : .865, cab = movil ? (v ? .2 : .27) : v ? .17 : .2, x = v && !movil ? -.42 : 0;
-    var ojo = OJO, D = 1.98 / ((pies - cab) * 2 * TG), sy = (1 - 2 * pies) + ojo / (D * TG);
+    var pies = movil ? (v ? .45 : .655) : v ? .93 : .865, cab = movil ? (v ? .2 : .27) : v ? .17 : .2, x = v && !movil ? -.47 : 0;
+    var ojo = OJO, D = (1.98 + (v ? crece : crece * .8) * S) / ((pies - cab) * 2 * TG), sy = (1 - 2 * pies) + ojo / (D * TG);
+    if (v && foco) { D *= movil ? foco[1] * .92 : foco[1]; sy = (1 - 2 * (movil ? .27 : .54)) + (ojo - foco[0]) / (D * TG); } // de cerca, con esa altura del cuerpo al centro
     return { x: x, d: D, y: sy, asp: asp };
   }
   function camara(dt) {
-    var e = encuadre(), k = arranque < 2 || quieto ? 1 : 1 - Math.exp(-dt * 5.5); arranque++;
+    crece = entre(crece, puesto ? Math.max(0, puesto.alto - 1) : 0, arranque < 2 ? 1 : 1 - Math.exp(-dt * 5)); var e = encuadre(), k = arranque < 2 || quieto ? 1 : 1 - Math.exp(-dt * 5.5); arranque++;
     vista.x = entre(vista.x, e.x, k); vista.d = entre(vista.d, e.d, k); vista.y = entre(vista.y, e.y, k);
     var n = .4, f = 220, t = 1 / TG;
     var L = new Float32Array([t / e.asp, 0, 0, 0, 0, t, 0, 0, -vista.x, -vista.y, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]);
@@ -308,7 +323,8 @@ window.Escena = function (canvas, nombres) {
     // El cuerpo cuelga del cuello, así al agacharse o correr se inclina como en el juego
     var inc = ag * .5 + (s.corre ? an * .12 : 0), tor = por(por(base, mover(0, 24 - 3.2 * ag, 0)), por(girar('x', inc), mover(0, -12, 0))), cad = -12 * Math.sin(inc) * (ag > .01 ? .7 : 1);
     if (!sent && an < .1) tor = por(tor, girar('y', Math.sin(t * .7) * .03 + gol * .25));
-    function pinta(k, m) { gl.uniformMatrix4fv(o.u.m, false, m); for (var i = 0; i < 2; i++) { gl.uniform1f(o.u.capa, i); if (i) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE); gl.drawArrays(gl.TRIANGLES, PIEZAS[k + f + i], 36); } }
+    var Q = esYo && puesto ? {} : null;
+    function pinta(k, m) { if (Q) { Q[k] = m; return; } gl.uniformMatrix4fv(o.u.m, false, m); for (var i = 0; i < 2; i++) { gl.uniform1f(o.u.capa, i); if (i) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE); gl.drawArrays(gl.TRIANGLES, PIEZAS[k + f + i], 36); } }
     gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.uniform1f(o.u.ve, s.pres); var g = s.brillo || (s.brillo = M.brillo([s.x, s.y + 1.1, s.z])); if (esYo && velo < 1) g = g.map(function (q) { return q * velo; }); gl.uniform3fv(o.u.g, g); gl.uniform1f(o.u.claro, esYo ? Math.min(1, h.claro + .22) : h.claro); gl.uniform3fv(o.u.borde, h.borde);
     var cy = s.mira + (esYo || an > .1 ? 0 : Math.sin(t * .53) * .1), cx = (s.miraX || 0) + Math.sin(t * .37) * .04;
     pinta('to', tor); pinta('ca', por(por(por(base, mover(0, 24 - 4.2 * ag, 0)), girar('y', cy)), girar('x', cx)));
@@ -317,13 +333,22 @@ window.Escena = function (canvas, nombres) {
     else { bD = por(por(bD, girar('x', (sent ? -.55 : va) * (1 - sal) - paso - gol * 1.5 - hab * (.8 + Math.sin(t * 5) * .2) - ag * .1)), girar('z', -resp * (1 - sal) + sal * (-2.6 + Math.sin(s.saluda * 9) * .35))); bI = por(por(bI, girar('x', (sent ? -.5 : -va) + paso - hab * (.4 + Math.cos(t * 4) * .15) - ag * .1)), girar('z', resp)); }
     pinta('bD', bD); pinta('bI', bI);
     var pz = sent ? .12 : esYo ? .035 : .02; pinta('pD', por(por(por(base, mover(-1.95, 12, cad)), girar('y', sent ? -.12 : 0)), por(girar('x', sent ? -1.42 : paso), girar('z', -pz)))); pinta('pI', por(por(por(base, mover(1.95, 12, cad)), girar('y', sent ? .12 : 0)), por(girar('x', sent ? -1.42 : -paso), girar('z', pz))));
+    if (!Q) return;
+    var fz = h.fuerza * (quieto ? 1 : 1 + Math.sin(T * 9) * .03 + Math.sin(T * 23) * .03), aire = salto / S, vy = salto ? .42 / S * Math.PI / .56 * Math.cos(s.salto / .56 * Math.PI) : 0;
+    ropero3d.piel(puesto.piel); puesto.t = T; puesto.k = puesto.camina = 0; puesto.sube = puesto.sa = aire; puesto.vy = vy; puesto.lat = quieto ? 0 : s.lat; puesto.susto = s.susto; puesto.golpe = s.susto < .35 ? (1 - s.susto / .35) * .35 : 0; puesto.fino = s.fino; puesto.noche = !!h.noche; puesto.lejos = 1; puesto.reposo = s.reposo = salto || Math.abs(s.lat) > .1 ? 0 : (s.reposo || 0) + .016;
+    puesto.ext = { pv: PV, ojo: [HX, OJO, HZ + vista.d], s: S, base: por(mover(s.x, s.y, s.z), por(girar('y', s.giro + rumbo), escala(S))), cuerpo: base, Q: Q, amb: h.tinte, bri: g.map(function (q) { return q * fz; }), bor: h.borde, claro: Math.min(1, h.claro + .22) };
+    ropero3d.dibuja(puesto);
   }
   function alma(x, y, z, n) { for (var i = 0; i < n && almas.length < 250; i++) almas.push({ x: x + (Math.random() - .5) * .8, y: y + Math.random() * 1.6, z: z + (Math.random() - .5) * .6, v: .4 + Math.random() * .9, e: 0, d: .7 + Math.random() * .8, f: Math.random() * 6 }); }
   function vivir(dt) {
     if (!quieto && Math.min(prg, velo) > .9) { if (Math.random() < dt * 5) almas.push({ x: FUEGO[0] + .5 + (Math.random() - .5) * .6, y: .7, z: FUEGO[2] + .5 + (Math.random() - .5) * .5, v: .45 + Math.random() * .4, e: 0, d: 2 + Math.random() * 1.6, f: Math.random() * 6 }); if (Math.random() < dt * 3) almas.push({ x: PORTAL[0] + (Math.random() - .5) * 2, y: PORTAL[1] + 1 + Math.random() * 3, z: PORTAL[2] + .8, v: .1, e: 0, d: 2, f: Math.random() * 6 }); if (Math.random() < dt * 1.6) almas.push({ x: (Math.random() - .5) * 15, y: .3 + Math.random() * 1.2, z: -2 - Math.random() * 8, v: .13, e: 0, d: 4, f: Math.random() * 6 }); }
     almas = almas.filter(function (a) { a.e += dt; a.y += a.v * dt; a.x += Math.sin(T * 1.6 + a.f) * .16 * dt; return a.e < a.d; });
-    var seg = modo === 'vestidor' ? .5 : 1; yo.mira = entre(yo.mira, tope(-(rumbo + inercia * 0) + raton[0] * .85 * seg, -1.05, 1.05), 1 - Math.exp(-dt * 7)); yo.miraX = entre(yo.miraX || 0, tope(raton[1] * .3, -.3, .26), 1 - Math.exp(-dt * 7));
-    if (!tomado) { rumbo += inercia * dt; inercia *= Math.exp(-dt * 4); } yo.saluda += dt; yo.salto += dt;
+    var seg = modo === 'vestidor' ? .5 : 1; yo.mira = entre(yo.mira, Math.cos(rumbo) < 0 ? 0 : tope(-Math.atan2(Math.sin(rumbo), Math.cos(rumbo)) + raton[0] * .85 * seg, -1.05, 1.05), 1 - Math.exp(-dt * 7)); yo.miraX = entre(yo.miraX || 0, tope(raton[1] * .3, -.3, .26), 1 - Math.exp(-dt * 7));
+    if (!tomado) { rumbo += inercia * dt; inercia *= Math.exp(-dt * 4); } yo.saluda += dt; yo.salto += dt; yo.susto += dt;
+    // Lo de la espalda se enseña solo: das la vuelta y te quedas así hasta que te giren
+    if (meta3d != null && !tomado) { var gi = Math.atan2(Math.sin(meta3d - rumbo), Math.cos(meta3d - rumbo)); rumbo += gi * (quieto ? 1 : 1 - Math.exp(-dt * 5)); inercia = 0; if (Math.abs(gi) < .01) meta3d = null; }
+    // Lo que cuelga se queda atrás al girar y vuelve con rebote
+    if (puesto) { var w = tope((rumbo - (yo.ru == null ? rumbo : yo.ru)) / Math.max(dt, .001), -9, 9); yo.latv += (-70 * yo.lat - 6 * yo.latv) * dt + (w - yo.vuelta) * .55; yo.vuelta = w; yo.lat = tope(yo.lat + yo.latv * dt, -.8, .8); } yo.ru = rumbo;
     brote = Math.max(0, brote - dt * 1.1); velo = tope(velo + (modo === 'vestidor' ? -1 : 1) * dt * 2, 0, 1);
     gente = gente.filter(function (s) { if (vivirUno(s, dt)) return true; if (s.et) s.et.remove(); return false; });
   }
@@ -437,7 +462,7 @@ window.Escena = function (canvas, nombres) {
   }
   // Nombres sobre cada cabeza; si dos chocan, gana quien está más cerca
   function etiquetas() {
-    if (!nombres) return; var an = canvas.clientWidth, al = canvas.clientHeight, puestas = [], hy = proyectar(yo.x, yo.y + 1.95, yo.z); puestas.push([hy[0] * an - 80, hy[1] * al - 44, 160, 150]);
+    if (!nombres) return; var an = canvas.clientWidth, al = canvas.clientHeight, puestas = [], hy = proyectar(yo.x, yo.y + 1.95 + crece * S, yo.z); puestas.push([hy[0] * an - 80, hy[1] * al - 44, 160, 150]);
     if (yoNombre) { if (!yo.et) { yo.et = document.createElement('span'); yo.et.className = 'yo'; nombres.appendChild(yo.et); } if (yo.et.textContent !== yoNombre) { yo.et.textContent = yoNombre; yo.an = 0; } if (!yo.an) yo.an = yo.et.offsetWidth; yo.et.style.transform = 'translate(' + Math.round(hy[0] * an - yo.an / 2) + 'px,' + Math.round(hy[1] * al - 44) + 'px)'; } else if (yo.et) { yo.et.remove(); yo.et = null; }
     gente.slice().sort(function (a, b) { return (b === encima) - (a === encima) || (b.visto ? 3 : 0) + b.z - (a.visto ? 3 : 0) - a.z; }).forEach(function (s) {
       var e = s.et; if (!e) { e = s.et = document.createElement('span'); e.appendChild(document.createElement('b')).textContent = s.nombre; e.appendChild(document.createElement('small')).textContent = 'Conectado'; nombres.appendChild(e); s.an = 0; } if (!s.an) s.an = e.offsetWidth;
@@ -462,8 +487,8 @@ window.Escena = function (canvas, nombres) {
   addEventListener('pointermove', function (e) { var p = donde(e), hy = PV ? proyectar(yo.x, 1.6, yo.z) : [.5, .3]; raton = [tope((p[0] - hy[0]) * 2, -1.2, 1.2), tope((p[1] - hy[1]) * 2, -1, 1.2)]; if (tomado) { if (tomado.giro) canvas.style.cursor = 'grabbing'; var d = (e.clientX - tomado.x) * .011; if (Math.abs(e.clientX - tomado.x0) > 4) tomado.giro = true; tomado.x = e.clientX; rumbo += d; inercia = d * 40; } });
   canvas.addEventListener('pointermove', function (e) { if (tomado) return; var s = PV && quien(donde(e)); encima = s && s !== yo ? s : null; canvas.style.cursor = s === yo && modo !== 'portada' ? 'grab' : s ? 'pointer' : ''; if (api.sobreYo) api.sobreYo(s === yo); });
   canvas.addEventListener('pointerleave', function () { encima = null; });
-  canvas.addEventListener('pointerdown', function (e) { var s = quien(donde(e)); if (s && s !== yo) { if (s.sale) return; s.veces = (s.veces || 0) + 1; s.hola = { t: 0, k: (s.veces + (s.fase | 0)) % 2 }; s.salto = s.hola.k || s.pose === 'sentado' ? 9 : 0; s.saluda = s.hola.k && s.pose !== 'sentado' ? 9 : 0; alma(s.x, s.y + .3, s.z, 10); return; } tomado = { x: e.clientX, x0: e.clientX, yo: s === yo }; inercia = 0; canvas.setPointerCapture(e.pointerId); });
-  ['pointerup', 'pointercancel'].forEach(function (k) { canvas.addEventListener(k, function () { var t = tomado; tomado = null; canvas.style.cursor = ''; if (k !== 'pointerup' || !t || !t.yo || t.giro) return; if (modo === 'portada' && api.clicYo) return api.clicYo(); yo.salto = 0; yo.saluda = 0; }); });
+  canvas.addEventListener('pointerdown', function (e) { var s = quien(donde(e)); if (s && s !== yo) { if (s.sale) return; s.veces = (s.veces || 0) + 1; s.hola = { t: 0, k: (s.veces + (s.fase | 0)) % 2 }; s.salto = s.hola.k || s.pose === 'sentado' ? 9 : 0; s.saluda = s.hola.k && s.pose !== 'sentado' ? 9 : 0; alma(s.x, s.y + .3, s.z, 10); return; } tomado = { x: e.clientX, x0: e.clientX, yo: s === yo }; inercia = 0; meta3d = null; canvas.setPointerCapture(e.pointerId); });
+  ['pointerup', 'pointercancel'].forEach(function (k) { canvas.addEventListener(k, function () { var t = tomado; tomado = null; canvas.style.cursor = ''; if (k !== 'pointerup' || !t || !t.yo || t.giro) return; if (modo === 'portada' && api.clicYo) return api.clicYo(); yo.salto = 0; yo.saluda = 0; yo.susto = 0; }); });
   canvas.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') rumbo -= .3; if (e.key === 'ArrowRight') rumbo += .3; });
   requestAnimationFrame(cuadro);
 
@@ -474,8 +499,10 @@ window.Escena = function (canvas, nombres) {
   var primera = true, ultimos = [];
   var api = {
     esFino: false,
-    skin: function (img, f) { if (!vestir(yo, img, f)) return false; api.esFino = yo.fino; return true; },
-    fino: function (f) { api.esFino = yo.fino = !!f; },
+    skin: function (img, f) { if (!vestir(yo, img, f)) return false; api.esFino = yo.fino; api.sello++; ponerRopa(); return true; },
+    fino: function (f) { api.esFino = yo.fino = !!f; api.sello++; ponerRopa(); },
+    // Accesorios: l = { ranura: [pieza, color] }. sello cambia con la skin; piel es su lienzo, para las miniaturas
+    sello: 0, piel: yo.lienzo, ropa: function (l) { look = l; ponerRopa(); }, susto: function () { yo.susto = 0; }, girarA: function (a) { meta3d = a; }, deEspaldas: function () { return Math.cos(meta3d == null ? rumbo : meta3d) < .2; }, acercar: function (f) { foco = f; },
     yo: function (n) { if (n === yoNombre) return; yoNombre = n; api.jugadores(ultimos); },
     gesto: function (n) { yo.saluda = 0; if (n) { yo.salto = 0; alma(yo.x, yo.y, yo.z, n); } },
     png: function () { return yo.lienzo.toDataURL('image/png').split(',')[1]; },
@@ -495,7 +522,7 @@ window.Escena = function (canvas, nombres) {
       if (ns.length) primera = false;
     },
     progreso: function (p, ya) { meta = tope(p, 0, 1); if (ya) prg = meta; },
-    vista: function (v) { modo = v; if (v !== 'portada') almas.forEach(function (a) { a.d = Math.min(a.d, a.e + .5); }); if (v === 'portada') rumbo = Math.atan2(Math.sin(rumbo), Math.cos(rumbo)); },
+    vista: function (v) { modo = v; if (v === 'portada') { foco = null; if (Math.cos(rumbo) < .2) meta3d = -.28; } if (v !== 'portada') almas.forEach(function (a) { a.d = Math.min(a.d, a.e + .5); }); if (v === 'portada') rumbo = Math.atan2(Math.sin(rumbo), Math.cos(rumbo)); },
     hora: function (h) { hora = h; },
     dormir: function (s) { dormido = s; },
     // La misma isla a otra hora, copiada en un lienzo chico

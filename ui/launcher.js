@@ -31,6 +31,7 @@ function falta(s) { return s < 50 ? 'queda menos de 1 min' : s < 3600 ? 'quedan 
 // La isla en 3D. En un equipo sin WebGL queda la de antes, plana y sin personaje
 var Mundo = window.Escena && Escena($('isla'), $('nombres')), en3d = !!Mundo;
 if (!en3d) { Isla.iniciar($('isla'), $('nombres')); Mundo = Isla; }
+if (window.Accesorios) { if (en3d) Accesorios.mundo(Mundo); else window.Accesorios = null; }
 function pintar() {
   var e = ESTADOS[S.estado] || ESTADOS.comprobando, b = $('b-jugar'), d = e.d || '';
   $('titulo').textContent = e.t;
@@ -173,12 +174,12 @@ function perfiles(jugar) {
 // ---------- Tu personaje ----------
 function imagen(src, listo, mal) { var i = new Image(); i.onload = function () { listo(i); }; i.onerror = mal || null; i.src = src; }
 function uri(c) { return c && /^[A-Za-z0-9+\/=]+$/.test(c.piel || '') ? 'data:image/png;base64,' + c.piel : Escena.pielDe(c ? c.nombre : 'Rincón').toDataURL(); }
-var yoPuesta = '';
+var yoPuesta = '', yoRopa = null;
 function personaje() {
   var c = activa();
   $('b-personalizar').textContent = c ? 'Personalizar' : S.cuentas.length ? 'Elegir perfil' : 'Agregar cuenta'; $('b-personalizar').hidden = !en3d;
   if (!en3d) return;
-  Mundo.yo(c ? c.nombre : '');
+  Mundo.yo(c ? c.nombre : ''); if (window.Accesorios && yoRopa !== (yoRopa = c ? c.id : '')) Mundo.ropa(c ? Accesorios.look(c.id) : null);
   if (V && V.cambiada) return; // se está probando otra: no pisarla
   var k = c ? c.id + (c.piel || '') + (c.fino ? 'f' : '') : '-'; if (k === yoPuesta) return; var antes = yoPuesta; yoPuesta = k;
   imagen(uri(c), function (i) { if (k !== yoPuesta) return; Mundo.skin(i, c && c.piel ? c.fino : null); if (antes) Mundo.gesto(16); });
@@ -198,17 +199,13 @@ function vestidor() {
   var c = activa(); if (!c) return perfiles();
   if (!$('velo').hidden) cerrar();
   V = { id: c.id, microsoft: c.microsoft, cambiada: false, puesta: '' };
-  $('app').classList.add('vistiendo'); $('app').classList.remove('sobre-yo'); $('vestidor').hidden = $('v-volver').hidden = false; Mundo.vista('vestidor'); pestana('skin'); $('guardar').disabled = true;
+  $('app').classList.add('vistiendo'); $('app').classList.remove('sobre-yo'); $('vestidor').hidden = $('v-volver').hidden = false; Mundo.vista('vestidor'); if (window.Accesorios) Accesorios.abrir(V.id); $('guardar').disabled = true;
   decir(!c.microsoft ? 'Para usar una imagen propia necesitas una cuenta de Microsoft. En el server puedes escribir /skin set y un nombre.' : c.skinPendiente ? 'Tu skin nueva se aplica cuando pulses Jugar.' : '');
   if (c.piel) poner(uri(c), c.fino); else { finos(); listarRopero(); }
   $('v-volver').focus({ preventScroll: true });
 }
 function salir() {
-  if (!V) return; var volver = V.cambiada; V = null; if (volver) yoPuesta = '-'; $('vestidor').hidden = $('v-volver').hidden = true; $('app').classList.remove('vistiendo'); Mundo.vista('portada'); personaje(); $('b-personalizar').focus({ preventScroll: true });
-}
-function pestana(k) {
-  $('vestidor').querySelectorAll('.ui-tab').forEach(function (t) { t.setAttribute('aria-selected', t.dataset.id === k); });
-  $('v-skin').hidden = k !== 'skin'; $('v-accesorios').hidden = k !== 'accesorios'; $('vestidor').querySelector('.v-pie').hidden = k !== 'skin';
+  if (!V) return; if (window.Accesorios) Accesorios.cerrar(); var volver = V.cambiada; V = null; if (volver) yoPuesta = '-'; $('vestidor').hidden = $('v-volver').hidden = true; $('app').classList.remove('vistiendo'); Mundo.vista('portada'); personaje(); $('b-personalizar').focus({ preventScroll: true });
 }
 function finos() { $('s-finos').textContent = ''; interruptor($('s-finos'), 'Brazos finos', Mundo.esFino, function (f) { Mundo.fino(f); cambio(); }); }
 function poner(src, fino, nueva) {
@@ -245,8 +242,11 @@ function iniciarVestidor() {
     enviar({ cmd: 'skin', clave: 'guardar', id: V.id, valor: png, fino: Mundo.esFino });
   };
   $('v-volver').innerHTML = '<svg viewBox="0 0 16 16" width="48" height="48" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 2h2v2H7zM5 4h2v2H5zM3 6h2v1h9v2H5v1H3V9H2V7h1zM5 10h2v2H5zM7 12h2v2H7z"/></svg>'; $('v-volver').onclick = salir;
-  ERDMUI.mejorar($('vestidor')); $('vestidor').querySelector('.ui-tabs').addEventListener('ui-cambio', function (e) { pestana(e.detail); });
+  ERDMUI.mejorar($('vestidor'));
   addEventListener('keydown', function (e) { if (e.key === 'Escape' && V && $('velo').hidden) salir(); });
+  // A dónde va lo que se paga: se queda al pie del panel hasta que lo cierren
+  var pr = $('v-promesa'); try { pr.hidden = localStorage.getItem('promesa') === 'vista'; } catch (e) {}
+  pr.querySelector('button').innerHTML = svg('close'); pr.querySelector('button').onclick = function () { pr.hidden = true; try { localStorage.setItem('promesa', 'vista'); } catch (e) {} $('v-volver').focus({ preventScroll: true }); };
   $('b-personalizar').onclick = vestidor;
   // Tu personaje es el botón grande de Personalizar
   if (en3d) { Mundo.clicYo = function () { $('b-personalizar').click(); }; Mundo.sobreYo = function (s) { $('app').classList.toggle('sobre-yo', s && !V); }; }

@@ -44,27 +44,32 @@
   </section>
 
   <button class="ui-btn ui-btn--icon" id="v-volver" aria-label="Atrás" title="Atrás" hidden></button>
-  <section class="ui-window" id="vestidor" aria-label="Personalizar tu jugador" hidden>
-    <div class="ui-window__bar"><h2 class="ui-window__title">Personalizar</h2></div>
-    <div class="ui-tabs" role="tablist" aria-label="Qué cambiar">
-      <button class="ui-tab" role="tab" data-id="skin" aria-selected="true">Skin</button>
-      <button class="ui-tab" role="tab" data-id="accesorios" aria-selected="false">Accesorios</button>
-    </div>
-    <div class="ui-panel" role="tabpanel" id="v-hoja">
+  <section id="vestidor" aria-label="Personalizar tu jugador" hidden>
+    <div id="a-partes" role="tablist" aria-orientation="vertical" aria-label="Qué cambiar"></div>
+    <div class="ui-window" id="v-ventana">
+      <div class="ui-window__bar"><h2 class="ui-window__title" id="a-titulo">Skin</h2>
+        <div id="a-pie">
+          <button type="button" id="a-azar"></button>
+          <button type="button" id="a-deshacer"></button>
+          <button type="button" id="a-quitar"></button>
+        </div>
+      </div>
       <div id="v-skin">
         <div id="v-ropero" aria-label="Mis skins"></div>
         <input type="file" id="v-archivo" accept="image/png" hidden>
         <form class="ui-field" id="buscar"><label for="quien">Copiar la skin de un jugador</label><div class="fila"><input class="ui-field__input" id="quien" maxlength="16" placeholder="Nombre" autocomplete="off" spellcheck="false"><button class="ui-btn">Buscar</button></div></form>
         <div id="s-finos"></div>
       </div>
-      <div id="v-accesorios" hidden>
-        <h3>Pronto</h3>
-        <p>Gorros, prendas, mochilas y mascotas para que te reconozcan en el Rincón.</p>
+      <div id="a-rejilla" hidden></div>
+      <div id="a-pieza" hidden></div>
+      <div class="v-pie">
+        <p class="nota" id="s-nota" role="status"></p>
+        <button class="ui-btn ui-btn--primary ui-btn--lg" id="guardar" disabled>Guardar skin</button>
       </div>
-    </div>
-    <div class="v-pie">
-      <p class="nota" id="s-nota" role="status"></p>
-      <button class="ui-btn ui-btn--primary ui-btn--lg" id="guardar" disabled>Guardar skin</button>
+      <aside id="v-promesa" aria-label="A dónde va lo que compras">
+        <p>Lo que se reúne aquí va únicamente a pagar el server y a mejorar el Discord y las demás experiencias de la comunidad. Cada cosmético que compres seguirá contigo en todas las temporadas de Tierras Distantes.</p>
+        <button type="button" aria-label="Cerrar este mensaje" title="Cerrar"></button>
+      </aside>
     </div>
   </section>
 
@@ -74,6 +79,11 @@
 <script src="kit.js"></script>
 <script src="isla.js"></script>
 <script src="escena.js"></script>
+<script src="cos-mates.js"></script>
+<script src="cos-motor.js"></script>
+<script src="cos-ropa.js"></script>
+<script src="cos-vivo.js"></script>
+<script src="accesorios.js"></script>
 <script src="launcher.js"></script>
 </body>
 </html>

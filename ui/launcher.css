@@ -78,13 +78,11 @@ body:has(#velo:not([hidden])) .ui-toasts{top:auto;bottom:var(--space-4)}
 .perfil__elegir:hover,.perfil__elegir:focus-visible{border-color:var(--focus)}
 .perfil__elegir[aria-pressed=true]{background:var(--panel-deep);box-shadow:inset 0 0 0 4px var(--primary)}
 /* Personalizar: la cámara se acerca a ti y el panel entra por la derecha; la isla sigue detrás */
-#vestidor{position:absolute;right:var(--space-4);top:76px;bottom:var(--space-4);width:min(430px,44vw);display:flex;flex-direction:column;animation:entra .28s cubic-bezier(.2,.8,.2,1)}
+#vestidor{position:absolute;right:var(--space-4);top:76px;bottom:var(--space-4);width:min(540px,50vw);display:flex;align-items:flex-start;animation:entra .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes entra{from{transform:translateX(60px);opacity:0}}
-#vestidor .ui-tabs{padding:var(--space-3) var(--space-3) 0}
-#v-hoja{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--secondary) var(--well)}
-#v-skin,#v-accesorios{display:flex;flex-direction:column;gap:var(--space-4)}
-#v-hoja h3{margin:0;font-weight:400;font-size:30px;line-height:30px;color:var(--text-strong)}
-#v-hoja p{margin:0}
+#v-ventana{flex:1;min-width:0;height:100%;box-sizing:border-box;display:flex;flex-direction:column}
+#v-ventana .ui-window__bar{padding-right:var(--space-2)}
+#v-skin{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:var(--space-4);padding:var(--space-4);scrollbar-width:thin;scrollbar-color:var(--secondary) var(--well)}#v-skin[hidden],#a-rejilla[hidden],#a-pieza[hidden],#a-pie[hidden],.v-pie[hidden]{display:none!important}
 #v-ropero{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-2)}
 #v-ropero button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-2);height:132px;padding:8px 4px;font:inherit;font-size:20px;line-height:20px;text-align:center;color:var(--text);background:var(--well);border:var(--px) solid var(--ink);cursor:pointer;outline:none}
 #v-ropero button:hover,#v-ropero button:focus-visible{border-color:var(--focus);color:var(--text-strong)}
@@ -94,6 +92,30 @@ body:has(#velo:not([hidden])) .ui-toasts{top:auto;bottom:var(--space-4)}
 .v-pie p{margin:0}.v-pie p:empty{display:none}
 .vistiendo #noticia,.vistiendo #b-personalizar,.vistiendo #mando,.vistiendo #piso{display:none}
 .vistiendo #logo{visibility:hidden}
+/* El menú son las partes del cuerpo, como en el Vestidor; al lado, sus piezas, y abajo la que llevas puesta */
+#a-partes{max-height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:var(--px);padding:var(--px);background:var(--ink);overflow:auto;scrollbar-width:none}
+.ran{flex:1 1 48px;min-height:34px;width:54px;padding:0;display:grid;place-items:center;background:var(--well);border:0;color:#5c86d8;cursor:pointer;outline:none}
+.ran.puesto{color:#a9c6ff;box-shadow:inset -4px 0 0 var(--primary)}
+.ran:hover{background:var(--panel-deep)}.ran:focus-visible{outline:var(--px) solid var(--focus);outline-offset:-2px}
+.ran[aria-selected=true]{background:var(--title);box-shadow:inset 0 0 0 3px var(--primary);color:var(--text-strong)}
+#a-rejilla{position:relative;flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));align-content:start;gap:var(--space-2);padding:var(--space-2) var(--space-3) var(--space-3);scrollbar-width:thin;scrollbar-color:var(--secondary) var(--well);overscroll-behavior:contain}
+#a-rejilla h3{grid-column:1/-1;margin:4px 0 -2px;font-weight:400;font-size:20px;line-height:20px;color:var(--text)}#a-rejilla .ancho{grid-column:1/-1;margin:4px 0 0;text-align:center;color:var(--text-muted)}
+.pre{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:0 0 6px;font:inherit;font-size:20px;line-height:20px;text-align:center;color:var(--text);background:var(--well);border:var(--px) solid var(--ink);cursor:pointer;outline:none}
+.pre canvas,.pre .hueco{display:block;width:100%;height:92px;object-fit:contain;background:var(--panel-deep);margin-bottom:6px}
+.pre .hueco{display:grid;place-items:center;color:#5c86d8}.pre:disabled{opacity:.5;cursor:default}
+.pre b{font-weight:400;padding:0 4px;color:var(--text-strong);overflow-wrap:anywhere}.pre small{font-size:20px;line-height:20px;color:var(--accent)}
+.pre:hover:not(:disabled),.pre:focus-visible{border-color:var(--focus)}
+.pre[aria-pressed=true]{background:var(--title);box-shadow:inset 0 0 0 4px var(--primary)}.pre[aria-pressed=true] canvas{background:var(--title-lo);box-shadow:inset 0 0 0 4px var(--primary)}
+.con-borra{position:relative;display:grid}.borra{position:absolute;right:4px;top:4px;width:32px;height:32px;padding:0;display:grid;place-items:center;color:var(--text);background:var(--ink);border:0;cursor:pointer;outline:none}.borra:hover,.borra:focus-visible{color:var(--text-strong);box-shadow:inset 0 0 0 3px var(--focus)}
+#a-pieza{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);min-height:64px;box-sizing:border-box;padding:var(--space-2) var(--space-3);background:var(--panel-deep);border-top:var(--px) solid var(--ink)}
+#a-pieza p{flex:1 1 130px;margin:0;min-width:0;line-height:22px}#a-pieza b{display:block;font-weight:400;color:var(--text-strong)}#a-pieza span{color:var(--text)}
+#a-colores{order:-1;flex:0 1 auto;max-width:100%;display:flex;flex-wrap:wrap;gap:6px}
+.color{width:36px;height:36px;padding:0;border:var(--px) solid var(--ink);cursor:pointer;outline:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}.color:hover,.color:focus-visible{border-color:var(--focus)}
+.color[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink),0 0 0 2px var(--primary);border-color:var(--primary)}
+#a-pie{display:flex;gap:4px;margin-left:auto}#a-pie button{width:36px;height:32px;padding:0;display:grid;place-items:center;color:var(--on-title);background:var(--title-lo);border:0;cursor:pointer;outline:none}#a-pie button:hover:not(:disabled),#a-pie button:focus-visible{box-shadow:inset 0 0 0 2px var(--focus)}#a-pie button:disabled{opacity:.4;cursor:default}
+#v-promesa{display:flex;align-items:flex-start;gap:var(--space-2);padding:var(--space-2) var(--space-2) var(--space-3) var(--space-4);border-top:2px solid var(--panel-deep);color:#98a1b5}#v-promesa[hidden]{display:none}
+#v-promesa p{flex:1;margin:0;font-size:20px;line-height:20px;text-wrap:pretty}
+#v-promesa button{flex:none;width:32px;height:32px;padding:0;display:grid;place-items:center;color:inherit;background:none;border:0;cursor:pointer;outline:none}#v-promesa button:hover,#v-promesa button:focus-visible{color:var(--text-strong);box-shadow:inset 0 0 0 2px var(--focus)}
 #v-volver{position:absolute;left:var(--space-5);top:var(--space-5);width:80px;height:80px;padding:0}#v-volver[hidden]{display:none}
 body:has(.vistiendo) .ui-toasts{top:16px;left:30%;right:auto;transform:translateX(-50%)}
 #filtro{position:sticky;top:0;z-index:1;width:100%;user-select:text}
@@ -117,7 +139,8 @@ body:has(.vistiendo) .ui-toasts{top:16px;left:30%;right:auto;transform:translate
   #mando{left:var(--space-4);right:var(--space-4);bottom:var(--space-4);width:auto;gap:var(--space-2)}
   #b-personalizar{bottom:214px}
   #noticia{display:none}
-  #vestidor{left:0;right:0;bottom:0;top:46%;width:auto}#v-ropero{display:flex;overflow-x:auto}#v-ropero button{flex:0 0 84px}
+  #vestidor{left:0;right:0;bottom:0;top:42%;width:auto;flex-direction:column;align-items:stretch}#v-ventana{height:auto;min-height:0}#v-ropero{display:flex;overflow-x:auto}#v-ropero button{flex:0 0 84px}
+  #a-partes{flex-direction:row}.ran{flex:1 0 44px;width:auto;height:44px}.ran.puesto{box-shadow:inset 0 -4px 0 var(--primary)}#a-colores{flex-wrap:nowrap;overflow-x:auto}
   .ajustes .ui-tabs{overflow-x:auto}.ajustes .ui-tab{flex:none;padding:0 var(--space-2) var(--px)}
   .packs{grid-template-columns:1fr}.pack canvas{display:none}
 }
