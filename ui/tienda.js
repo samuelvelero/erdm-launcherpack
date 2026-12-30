@@ -13,7 +13,7 @@ function saldo(s) { s = s || {}; D.mios = {}; (s.mios || []).forEach(function (i
 // Pide algo al server con el botón en espera; solo si responde bien se da por hecho
 function pedir(b, accion, datos, listo) {
   var t = b && b.textContent; if (b) { b.disabled = true; b.textContent = 'Un momento'; }
-  (servidor ? servidor(accion, datos) : Promise.reject(new Error('Todavía no está disponible.'))).then(function (s) { saldo(s); listo(); }, function (e) { if (b) { b.disabled = false; b.textContent = t; } W().avisar({ titulo: 'No se pudo', texto: e && e.message || 'Vuelve a intentar en un momento.', icono: 'info', tono: 'danger' }); });
+  (servidor ? servidor(accion, datos) : Promise.reject(new Error('Todavía no está disponible.'))).then(function (s) { saldo(s); listo(); }, function (e) { if (e && e.codigo === 'navegador') { W().cerrar(); W().avisar({ titulo: 'Sigue en tu navegador', texto: 'Cuando el pago se confirme, aparecerá aquí.', icono: 'info' }); return; } if (b) { b.disabled = false; b.textContent = t; } W().avisar({ titulo: 'No se pudo', texto: e && e.message || 'Vuelve a intentar en un momento.', icono: 'info', tono: 'danger' }); });
 }
 function conCuenta(f) { if (window.Conexion) Conexion.conCuenta(f); else f(); }
 function lote(sel) { return { piezas: sel.filter(function (c) { return c.q; }).map(function (c) { return c.id; }), conjunto: sel.filter(function (c) { return c.c; }).map(function (c) { return c.id; })[0] || null }; }

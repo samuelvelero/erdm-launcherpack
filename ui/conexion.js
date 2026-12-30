@@ -39,18 +39,37 @@ function unaVez(que, d) {
   var k = que + JSON.stringify(d); if (!intento || intento.k !== k) intento = { k: k, clave: clave() }; var x = {}; for (var i in d) x[i] = d[i]; x.clave = intento.clave;
   return pedir(que, x).then(function (r) { intento = null; return r; }, function (e) { if (e.codigo !== 'sinred' && !/^http5/.test(e.codigo)) intento = null; throw e; });
 }
-var DINERO = 'Pagar en soles desde el launcher todavía no está listo.';
+// Lo que cuesta dinero se paga en la web: se abre el navegador y aquí se espera a que el server lo dé
+var vigia = null;
+function tengo(s) { return JSON.stringify([(s.mios || []).slice().sort(), s.comodines | 0]); }
+function esperarPago() {
+  pedir('yo').then(function (s0) {
+    var antes = tengo(s0), tope = Date.now() + 10 * 60000; clearInterval(vigia);
+    vigia = setInterval(function () {
+      if (Date.now() > tope) return clearInterval(vigia);
+      pedir('yo').then(function (s) { if (tengo(s) === antes) return; clearInterval(vigia); equipo = s.equipo || null; A().saldo(s); A().pintar(); W().avisar({ titulo: 'Pago confirmado', texto: 'Ya está en tu cuenta.', icono: 'check', tono: 'success' }); }, function () {});
+    }, 5000);
+  }, function () {});
+}
+function pagar(q) { return pedir('pagar', q).then(function () { esperarPago(); throw error('navegador', 'Sigue en tu navegador.'); }); }
+function destinatario(nombre) {
+  return pedir('destinatarios').then(function (r) {
+    var p = (r.destinatarios || []).filter(function (x) { return String(x.nombre).toLowerCase() === String(nombre).toLowerCase(); })[0]; if (!p) throw error('quien', 'No encontramos a ' + nombre + '. Tiene que haber entrado a la app del Rincón con su Discord.');
+    return String(p.id);
+  });
+}
+function compra(d) { var q = { piezas: d.piezas || [] }; if (d.conjunto) q.conjunto = d.conjunto; return q; }
 function hacer(accion, d) {
   if (accion === 'abrir') return pedir('abrir', { id: d.id });
-  if (accion === 'comprar') { if (!d.comodin) return Promise.reject(error('dinero', DINERO)); return unaVez('comprar', { piezas: d.piezas, comodin: true }); }
-  if (accion === 'equipo') { if (equipo && equipo.dado && !d.mensual) return pedir('equipo-apagar'); var q = { mensual: !!d.mensual }; if (d.comodin) q.comodin = true; else if (d.conjunto) q.conjunto = d.conjunto; else q.piezas = d.piezas; return pedir('equipo', q); }
-  if (accion === 'regalar') {
-    if (!d.comodin || !A().comodines()) return Promise.reject(error('dinero', DINERO));
-    return pedir('destinatarios').then(function (r) {
-      var p = (r.destinatarios || []).filter(function (x) { return String(x.nombre).toLowerCase() === d.para.toLowerCase(); })[0]; if (!p) throw error('quien', 'No encontramos a ' + d.para + '. Tiene que haber entrado a la app del Rincón con su Discord.');
-      var q = { para: p.id, piezas: [], comodin: true }; if (d.mensaje) q.mensaje = d.mensaje; return unaVez('regalar', q);
-    });
+  if (accion === 'comprar') {
+    if (d.comodin) return unaVez('comprar', { piezas: d.piezas, comodin: true });
+    var x = compra(d); if (d.comodines) x.comodin = true; return pagar(x);
   }
+  if (accion === 'equipo') { if (equipo && equipo.dado && !d.mensual) return pedir('equipo-apagar'); var q = { mensual: !!d.mensual }; if (d.comodin) q.comodin = true; else if (d.conjunto) q.conjunto = d.conjunto; else q.piezas = d.piezas; return pedir('equipo', q); }
+  if (accion === 'regalar') return destinatario(d.para).then(function (id) {
+    if (d.comodin && A().comodines()) { var q = { para: id, piezas: [], comodin: true }; if (d.mensaje) q.mensaje = d.mensaje; return unaVez('regalar', q); }
+    var x = d.comodin ? { piezas: [], comodin: true } : compra(d); x.para = id; return pagar(x);
+  });
   return Promise.reject(error('datos', 'Eso no se puede hacer desde aquí.'));
 }
 function servidor(accion, d) {
