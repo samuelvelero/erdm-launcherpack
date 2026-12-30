@@ -1,12 +1,14 @@
 /* Accesorios: la pestaña de Personalizar donde te pruebas las piezas del Vestidor.
    El catálogo viene de cos-ropa.js y cos-vivo.js (herramientas/cosmeticos.py lo trae); aquí solo está cómo se eligen.
-     Accesorios.look(cuenta)     lo que lleva esa cuenta en este equipo: { ranura: [pieza, color] }
+     Accesorios.look(cuenta)     lo que lleva esa cuenta en este equipo (nada, mientras no se vendan): { ranura: [pieza, color] }
      Accesorios.abrir(cuenta) / Accesorios.cerrar() */
 (function () {
 'use strict';
 var K = window.Vestidor, Mundo = null, $ = function (i) { return document.getElementById(i); }, quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Piezas del Vestidor que Samuel todavía no aprueba: no salen aquí hasta que lo haga
 var FALTAN = { loro: 1, pantuflas: 1 };
+// Mientras no estén a la venta solo se prueban: nada queda puesto al salir de Personalizar ni al cerrar el launcher
+var VENTA = false;
 var MENU = {skin:'000000000111000000001111000000011110000000111100000001111000000011110000001001100000011100000000011110000000011110000000111100000000111000000000',cabeza:'000000000000000111111000000111111000000111111000000111111000000111111000000000000000000111111000111111111111111111111111000000000000000000000000',cara:'000000000000011111111110011111111110011111111110011001100110011001100110011111111110011111111110011100001110011111111110011111111110000000000000',brazos:'000011110000000011110000000011110000000011110000111111111111111111111111111000000111111000000111111000000111111000000111111000000111000000000000',conj:'001110011100001010010100000111111000000000000000111110011111111110011111000000000000011110011110011110011110011110011110011110011110011110011110',traje:'000011110000000011110000000011110000001111111100001111111100001111111100001111111100001111111100000011110000000011110000000011110000000011110000',torso:'000000000000011100001110111111111111111111111111111111111111110111111011000111111000000111111000000111111000000111111000000111111000000000000000',piernas:'000000000000001111111100001111111100001111111100001111111100001110011100001110011100001110011100001110011100001110011100001110011100000000000000',pies:'000000000000001111100000001111100000001111100000001111100000001111110000001111111100001111111110001111111110000000000000001111111110000000000000',hada:'000001100000000001100000000011110000000011110000111111111111011111111110001111111100000111111000001111111100001110011100011100001110011000000110',eventos:'001100001100001100001100111111111111111111111111000000000000111111111111100110011001100110011001111111111111100110011111100110011111111111111111',looks:'000011100000000010110000000000110000000001100000000001100000000011110000000110011000001100001100011000000110110000000011111111111111000000000000'};
 // Cada parte: nombre, ranuras y dónde mira la cámara [altura en bloques, cuánto se acerca]; sin eso, cuerpo entero
 var PARTES = [['skin', 'Skin', []], ['cabeza', 'Cabeza', ['cabeza'], [1.62, .66]], ['cara', 'Cara', ['cara3', 'ojos', 'cara'], [1.62, .5]], ['brazos', 'Brazos', ['posado', 'hombros', 'manos', 'muneca'], [1.12, .84]], ['torso', 'Torso', ['pecho', 'cuello', 'torso', 'espalda', 'cola'], [1.12, .7]], ['piernas', 'Piernas', ['piernas', 'cintura', 'rodillas'], [.62, .66]], ['pies', 'Pies', ['medias', 'pies'], [.35, .58]], ['piel', 'Tu piel', ['material']], ['hada', 'Alrededor', ['aura', 'pasa', 'hada']], ['traje', 'Disfraces', ['traje']], ['conj', 'Conjuntos', []], ['looks', 'Mis looks', []]];
@@ -27,7 +29,8 @@ function leer(id, k) { try { return JSON.parse(localStorage.getItem(k + '-' + id
 function guardar(id, k, v) { memoria[k + id] = v; try { localStorage.setItem(k + '-' + id, JSON.stringify(v)); } catch (e) {} }
 // Un look guardado puede traer piezas que ya se retiraron o cambiaron de sitio
 function sano(l) { var r = {}; for (var s in l || {}) { var x = l[s]; if (Array.isArray(x) && K.POR[x[0]] && s !== 'skin' && !FALTAN[x[0]]) r[s] = [x[0], Math.min(Math.max(0, x[1] | 0), K.POR[x[0]].cs.length - 1)]; } return K.alDia(r); }
-function look(id) { return K ? sano(leer(id, 'look')) : {}; }
+function look(id) { return K && VENTA ? sano(leer(id, 'look')) : {}; }
+function anota() { if (VENTA) guardar(cuenta, 'look', L); }
 function igual(a, b) { return RANURAS.every(function (r) { return JSON.stringify(a[r] || 0) === JSON.stringify(b[r] || 0); }); }
 function lleva(c) { return c.piezas.every(function (q) { return L[q.s] && L[q.s][0] === q.id; }); }
 
@@ -61,7 +64,7 @@ function dePieza(q, i) { return q.s === 'material' ? miniatura('material', deTi(
 
 // ---------- Ponerse y quitarse ----------
 function vestir(l) { Mundo.ropa(l || L); }
-function cambia(f) { antes.push(copia(L)); if (antes.length > 40) antes.shift(); previa = false; f(); guardar(cuenta, 'look', L); vestir(); pintar(); }
+function cambia(f) { antes.push(copia(L)); if (antes.length > 40) antes.shift(); previa = false; f(); anota(); vestir(); pintar(); }
 function mirar(s) { if (/^(espalda|cola)$/.test(s)) Mundo.girarA(Math.PI + .6); else if (Mundo.deEspaldas()) Mundo.girarA(-.28); }
 function pon(q, i) {
   cambia(function () { var a = L[q.s]; ranura = q.s; if (i == null && a && a[0] === q.id) return K.quitarDe(L, q.s); K.ponerEn(L, q, i != null ? i : a && a[0] === q.id ? a[1] : q.ini || 0); if (q.golpea) Mundo.susto(); });
@@ -113,7 +116,7 @@ function rejilla() {
       b = tarjeta(dePieza(q, on ? a[1] : q.ini || 0), q.n, q.premio ? 'Se gana' : q.para === 'evento' ? 'De evento' : '', on, function () { pon(q); }); b.dataset.k = q.id; prueba(b, function () { return on ? L : K.ponerEn(copia(L), q, q.ini || 0); }); g.appendChild(b);
     });
   }
-  g.appendChild(nuevo('p', 'ancho', 'Por ahora solo se ven aquí, en tu launcher.'));
+  g.appendChild(nuevo('p', 'ancho', VENTA ? 'Por ahora solo se ven aquí, en tu launcher.' : 'Puedes probártelos aquí. Todavía no están a la venta.'));
   if (ojos) g.querySelectorAll('canvas').forEach(function (c) { ojos.observe(c); }); g.scrollTop = y;
 }
 function boton(cl, dib, t, f) { var b = nuevo('button', 'ui-btn ui-btn--icon' + cl); b.type = 'button'; b.innerHTML = icono(16, IC[dib]); b.title = t; b.setAttribute('aria-label', t); b.onclick = f; return b; }
@@ -131,7 +134,7 @@ function pie() { $('a-quitar').disabled = !Object.keys(L).length; $('a-deshacer'
 function iniciar() {
   [['azar', 'dado', 'Al azar'], ['deshacer', 'deshacer', 'Deshacer'], ['quitar', 'nada', 'Quitar todo']].forEach(function (x) { var b = $('a-' + x[0]); b.innerHTML = icono(16, IC[x[1]]); b.title = x[2]; b.setAttribute('aria-label', x[2]); }); $('a-azar').onclick = azar;
   $('a-quitar').onclick = function () { cambia(function () { L = {}; ranura = null; }); };
-  $('a-deshacer').onclick = function () { if (!antes.length) return; L = antes.pop(); guardar(cuenta, 'look', L); vestir(); ranura = PARTES.filter(function (p) { return p[0] === parte; })[0][2].filter(function (s) { return L[s]; })[0] || null; pintar(); };
+  $('a-deshacer').onclick = function () { if (!antes.length) return; L = antes.pop(); anota(); vestir(); ranura = PARTES.filter(function (p) { return p[0] === parte; })[0][2].filter(function (s) { return L[s]; })[0] || null; pintar(); };
   $('a-partes').addEventListener('keydown', function (e) { var d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], i; if (!d) return; e.preventDefault(); i = PARTES.findIndex(function (p) { return p[0] === parte; }); elige(PARTES[(i + d + PARTES.length) % PARTES.length][0]); $('a-partes').querySelector('[aria-selected=true]').focus(); });
 }
 window.Accesorios = K && K.VIVO ? {
@@ -140,6 +143,8 @@ window.Accesorios = K && K.VIVO ? {
     if (!lienzo) { lienzo = hazLienzo(); mini = K.Motor(lienzo, { fija: true }); if (window.IntersectionObserver) ojos = new IntersectionObserver(function (l) { l.forEach(function (x) { x.target.fuera = !x.isIntersecting; }); }, { rootMargin: '40px' }); iniciar(); }
     if (id !== cuenta) antes = []; cuenta = id; L = look(id); parte = 'skin'; corre = true; previo = 0; requestAnimationFrame(cuadro); elige(parte);
   },
-  cerrar: function () { corre = false; if (previa) { previa = false; vestir(); } Mundo.acercar(null); }
+  // Lo que impide salir: hay algo puesto que todavía no se puede usar
+  debeQuitar: function () { return !VENTA && Object.keys(L).length > 0; },
+  cerrar: function () { corre = false; previa = false; if (!VENTA) { L = {}; antes = []; } vestir(); Mundo.acercar(null); }
 } : null;
 })();

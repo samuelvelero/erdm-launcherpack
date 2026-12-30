@@ -132,7 +132,7 @@ function abrir(titulo, cuerpo, acciones, ancha, fija) {
 function cerrar() { abierta = null; $('velo').hidden = true; $('velo').textContent = ''; if (foco) foco.focus({ preventScroll: true }); if (S.recargar) setTimeout(function () { if ($('velo').hidden) enviar({ cmd: 'recargar' }); }, 400); }
 addEventListener('keydown', function (e) {
   if ($('velo').hidden) return;
-  if (e.key === 'Escape' && !$('velo').dataset.fija) cerrar();
+  if (e.key === 'Escape' && !$('velo').dataset.fija) { e.preventDefault(); cerrar(); }
   if (e.key === 'Tab') { var f = $('velo').querySelectorAll('button:not(:disabled),input'), a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { z.focus(); e.preventDefault(); } else if (!e.shiftKey && document.activeElement === z) { a.focus(); e.preventDefault(); } }
 });
 function elegirVersion(primera) {
@@ -204,8 +204,14 @@ function vestidor() {
   if (c.piel) poner(uri(c), c.fino); else { finos(); listarRopero(); }
   $('v-volver').focus({ preventScroll: true });
 }
+// Los cosméticos solo se prueban: hasta que estén a la venta no se sale con ellos puestos
+function volver() {
+  if (!V) return; if (!window.Accesorios || !Accesorios.debeQuitar()) return salir();
+  abrir('Quítate los cosméticos', '<p>Todavía no están a la venta, así que por ahora solo puedes probártelos aquí.</p>', '<button class="ui-btn ui-btn--primary" id="quitar-salir">Quitar todo y salir</button><button class="ui-btn" id="seguir">Seguir probando</button>');
+  $('quitar-salir').onclick = function () { cerrar(); salir(); }; $('seguir').onclick = cerrar; $('quitar-salir').focus({ preventScroll: true });
+}
 function salir() {
-  if (!V) return; if (window.Accesorios) Accesorios.cerrar(); var volver = V.cambiada; V = null; if (volver) yoPuesta = '-'; $('vestidor').hidden = $('v-volver').hidden = true; $('app').classList.remove('vistiendo'); Mundo.vista('portada'); personaje(); $('b-personalizar').focus({ preventScroll: true });
+  if (!V) return; if (window.Accesorios) Accesorios.cerrar(); var otra = V.cambiada; V = null; if (otra) yoPuesta = '-'; $('vestidor').hidden = $('v-volver').hidden = true; $('app').classList.remove('vistiendo'); Mundo.vista('portada'); personaje(); $('b-personalizar').focus({ preventScroll: true });
 }
 function finos() { $('s-finos').textContent = ''; interruptor($('s-finos'), 'Brazos finos', Mundo.esFino, function (f) { Mundo.fino(f); cambio(); }); }
 function poner(src, fino, nueva) {
@@ -241,9 +247,9 @@ function iniciarVestidor() {
     var png = Mundo.png(); recordar(png, Mundo.esFino); V.cambiada = false; $('guardar').disabled = true; decir(''); listarRopero(); Mundo.gesto(24); yoPuesta = '';
     enviar({ cmd: 'skin', clave: 'guardar', id: V.id, valor: png, fino: Mundo.esFino });
   };
-  $('v-volver').innerHTML = '<svg viewBox="0 0 16 16" width="48" height="48" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 2h2v2H7zM5 4h2v2H5zM3 6h2v1h9v2H5v1H3V9H2V7h1zM5 10h2v2H5zM7 12h2v2H7z"/></svg>'; $('v-volver').onclick = salir;
+  $('v-volver').innerHTML = '<svg viewBox="0 0 16 16" width="48" height="48" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 2h2v2H7zM5 4h2v2H5zM3 6h2v1h9v2H5v1H3V9H2V7h1zM5 10h2v2H5zM7 12h2v2H7z"/></svg>'; $('v-volver').onclick = volver;
   ERDMUI.mejorar($('vestidor'));
-  addEventListener('keydown', function (e) { if (e.key === 'Escape' && V && $('velo').hidden) salir(); });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' && V && $('velo').hidden && !e.defaultPrevented) volver(); });
   // A dónde va lo que se paga: se queda al pie del panel hasta que lo cierren
   var pr = $('v-promesa'); try { pr.hidden = localStorage.getItem('promesa') === 'vista'; } catch (e) {}
   pr.querySelector('button').innerHTML = svg('close'); pr.querySelector('button').onclick = function () { pr.hidden = true; try { localStorage.setItem('promesa', 'vista'); } catch (e) {} $('v-volver').focus({ preventScroll: true }); };
