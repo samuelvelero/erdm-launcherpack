@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>Launcher del Rincón</title>
-<meta name="claude:search" content="Launcher de Minecraft de El Rincón. Una isla de bloques se construye sola mientras se descarga la actualización del modpack. Tiene botón de jugar, novedades, elección de versión y ajustes. Incluye una barra para ver cada estado de la interfaz.">
+<meta name="claude:search" content="Launcher de Minecraft de El Rincón en 3D. Tu personaje está al frente con su skin y detrás, en una isla de bloques, quienes están conectados. La isla se construye sola mientras baja la actualización. Tiene botón de jugar, pantalla para cambiar la skin, novedades y ajustes, y una barra para ver cada estado.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="kit.css">
 <link rel="stylesheet" href="launcher.css">
 </head>
 <body class="ui-root">
 <div id="app">
-  <canvas id="isla" aria-hidden="true"></canvas>
+  <canvas id="isla" tabindex="0" aria-label="Tu personaje en la isla, con quienes están conectados. Gíralo con las flechas o arrastrando"></canvas>
   <div id="nombres" aria-hidden="true"></div>
+  <div id="piso" aria-hidden="true"></div>
 
   <header>
     <img id="logo" src="logo.png" alt="Tierras Distantes" draggable="false">
@@ -27,28 +28,51 @@
     </div>
   </header>
 
-  <section class="ui-window" id="novedades" aria-label="Novedades">
-    <div class="ui-window__bar"><h2 class="ui-window__title">Novedades</h2></div>
-    <div id="lista" tabindex="0"></div>
-  </section>
-
-  <footer>
-    <button class="ui-btn" id="b-version"><span id="t-version"></span></button>
+  <button id="noticia" hidden><small>Novedades</small><b></b><span></span></button>
+  <button class="ui-btn" id="b-personalizar"></button>
+  <section id="mando" aria-label="Jugar">
     <div id="estado" role="status">
       <p id="titulo"></p>
       <p id="detalle"></p>
       <div class="ui-bar" id="barra" role="progressbar" aria-label="Actualización" aria-valuemin="0" aria-valuemax="100"><div class="ui-bar__fill"></div></div>
     </div>
-    <button class="ui-btn" id="b-extra" hidden></button>
     <button class="ui-btn ui-btn--primary" id="b-jugar"></button>
-  </footer>
+    <div id="debajo">
+      <button class="ui-btn" id="b-version" title="Cambiar la versión del juego"></button>
+      <button class="ui-btn" id="b-extra" hidden></button>
+    </div>
+  </section>
+
+  <section class="ui-window" id="vestidor" aria-label="Personalizar tu jugador" hidden>
+    <div class="ui-window__bar"><h2 class="ui-window__title">Personalizar</h2><button class="ui-window__close" id="v-volver" aria-label="Volver a la portada"></button></div>
+    <div class="ui-tabs" role="tablist" aria-label="Qué cambiar">
+      <button class="ui-tab" role="tab" data-id="skin" aria-selected="true">Skin</button>
+      <button class="ui-tab" role="tab" data-id="accesorios" aria-selected="false">Accesorios</button>
+    </div>
+    <div class="ui-panel" role="tabpanel" id="v-hoja">
+      <div id="v-skin">
+        <div id="v-ropero" aria-label="Mis skins"></div>
+        <input type="file" id="v-archivo" accept="image/png" hidden>
+        <form class="ui-field" id="buscar"><label for="quien">Copiar la skin de un jugador</label><div class="fila"><input class="ui-field__input" id="quien" maxlength="16" placeholder="Nombre" autocomplete="off" spellcheck="false"><button class="ui-btn">Buscar</button></div></form>
+        <div id="s-finos"></div>
+      </div>
+      <div id="v-accesorios" hidden>
+        <h3>Pronto</h3>
+        <p>Gorros, prendas, mochilas y mascotas para que te reconozcan en el Rincón.</p>
+      </div>
+    </div>
+    <div class="v-pie">
+      <p class="nota" id="s-nota" role="status"></p>
+      <button class="ui-btn ui-btn--primary ui-btn--lg" id="guardar" disabled>Guardar skin</button>
+    </div>
+  </section>
 
   <div id="velo" hidden></div>
 </div>
 <nav id="demo" aria-label="Estados de la interfaz" hidden></nav>
 <script src="kit.js"></script>
 <script src="isla.js"></script>
-<script src="avatar.js"></script>
+<script src="escena.js"></script>
 <script src="launcher.js"></script>
 </body>
 </html>

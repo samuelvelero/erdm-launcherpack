@@ -219,7 +219,7 @@ namespace Rincon
         {
             EnviarAjustes();
             EnviarCuentas();
-            vueltas = 0; vigia.Change(0, 2500);
+            vueltas = 0; vecinos = new HashSet<string>(); vigia.Change(0, 2500);
             // Tras recargarse con una interfaz nueva, lo que el jugador pausó sigue en pausa
             if (pausada) { if (novedades != null) enviar(M("novedades", novedades)); Estado("pausada"); } else Revisar(false);
         }
@@ -627,8 +627,26 @@ namespace Rincon
         void Ping()
         {
             if (servidor == "") { vueltas = 0; return; }
-            try { enviar(M("server", Servidor.Preguntar(servidor))); }
+            try { var s = Servidor.Preguntar(servidor); enviar(M("server", s)); PielesDe((List<string>)s["nombres"]); }
             catch (Exception) { enviar(M("server", M("encendido", false, "jugando", 0, "nombres", new string[0]))); }
+        }
+
+        // La interfaz recuerda las que ya recibió: solo se mandan las de quien acaba de llegar
+        HashSet<string> vecinos = new HashSet<string>(); int buscandoPieles;
+        void PielesDe(List<string> nombres)
+        {
+            if (Interlocked.Exchange(ref buscandoPieles, 1) == 1) return;
+            var ya = vecinos; var faltan = nombres.Where(n => !ya.Contains(n)).ToList();
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                foreach (string n in faltan)
+                {
+                    if (parado) break;
+                    try { var p = Skins.DeVecino(n); ya.Add(n); if (p != null) enviar(M("pieles", M(n, p))); }
+                    catch (Exception ex) { r.Log("skin de " + n + ": " + ex.Message); } // se reintenta en la próxima vuelta
+                }
+                buscandoPieles = 0;
+            });
         }
 
         // ---------------------------------------------------------------- perfiles
