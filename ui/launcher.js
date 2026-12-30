@@ -8,7 +8,7 @@
 var $ = function (id) { return document.getElementById(id); }, svg = ERDMUI.svg;
 var host = window.chrome && window.chrome.webview;
 function enviar(m) { if (host) host.postMessage(m); else Demo.recibir(m); }
-var S = { estado: 'comprobando', progreso: 0, version: 'esencial', ajustes: { memoria: 4, memoriaMax: 16, memoriaIdeal: 4, cerrar: false, companera: host ? '' : 'Lar App', app: '2.5.1' }, server: null, novedades: [], cuentas: [], juego: null, mods: null };
+var S = { estado: 'comprobando', progreso: 0, version: 'esencial', ajustes: { memoria: 4, memoriaMax: 16, memoriaIdeal: 4, cerrar: false, companera: host ? '' : 'Lar App', app: '2.5.2' }, server: null, novedades: [], cuentas: [], juego: null, mods: null };
 var PACKS = {
   'esencial': { nombre: 'Esencial', texto: 'Ligera y fluida. Para laptops o si juegas mucho rato.' },
   'graficos-sofisticados': { nombre: 'Gráficos sofisticados', texto: 'Sombras, animaciones y sonido ambiente. Pide tarjeta de video.' }
@@ -88,7 +88,7 @@ function avisar(a) {
 
 // ---------- Cuando algo sale mal ----------
 function caida(c) {
-  var otra = { memoria: ['Ver memoria', function () { tab = 'juego'; ajustes(); }], mods: ['Ver mis mods', function () { tab = 'mods'; ajustes(); }], cuenta: ['Agregar cuenta', agregar] }[c.ayuda], reparar = c.ayuda === 'reparar' || c.ayuda === 'mods';
+  var otra = { memoria: ['Ver memoria', function () { tab = 'juego'; ajustes(); }], mods: ['Ver mis mods', function () { tab = 'mods'; ajustes(); }], cuenta: ['Agregar cuenta', function () { perfiles(); }] }[c.ayuda], reparar = c.ayuda === 'reparar' || c.ayuda === 'mods';
   abrir(c.titulo, '<p id="q"></p>', (otra ? '<button class="ui-btn ui-btn--primary" id="otra"></button>' : '') + (reparar ? '<button class="ui-btn' + (otra ? '' : ' ui-btn--primary') + '" id="reparar">Reparar el juego</button>' : '') + '<button class="ui-btn" id="ayuda">Copiar resumen para Discord</button>');
   $('q').textContent = c.texto; if (otra) { $('otra').textContent = otra[0]; $('otra').onclick = otra[1]; }
   if (reparar) $('reparar').onclick = function () { cerrar(); enviar({ cmd: 'accion', valor: 'reparar' }); };
@@ -157,9 +157,11 @@ function perfil() {
 }
 var abierta = null; // la ventana que se vuelve a pintar cuando la app manda datos: 'perfiles' o 'ajustes'
 function perfiles(jugar) {
-  var w = abrir(S.cuentas.length ? 'Tus perfiles' : 'Agrega tu cuenta', '<div id="perfiles"></div>', '<button class="ui-btn ui-btn--block' + (S.cuentas.length ? '' : ' ui-btn--primary') + '" id="agregar">' + svg('plus') + 'Agregar cuenta de Microsoft</button>');
+  var w = abrir(S.cuentas.length ? 'Tus perfiles' : 'Agrega tu cuenta', '<div id="perfiles"></div>',
+    '<button class="ui-btn ui-btn--block' + (S.cuentas.length ? '' : ' ui-btn--primary') + '" id="agregar-cuenta">' + svg('plus') + 'Agregar cuenta</button>' +
+    '<button class="ui-btn ui-btn--block" id="agregar">' + svg('plus') + 'Agregar cuenta de Microsoft</button>');
   abierta = 'perfiles'; w.dataset.jugar = jugar ? '1' : '';
-  $('agregar').onclick = agregar; listaPerfiles();
+  $('agregar-cuenta').onclick = agregarCuenta; $('agregar').onclick = agregar; listaPerfiles();
 }
 // ---------- Skin ----------
 var muneco = null;
@@ -193,7 +195,7 @@ function skin(c) {
 }
 function listaPerfiles() {
   var l = $('perfiles'), act = activa(); if (!l) return; l.textContent = '';
-  if (!S.cuentas.length) { l.appendChild(nuevo('p', '', 'Para jugar necesitas entrar una vez con tu cuenta de Microsoft. Después eliges tu perfil aquí.')); return; }
+  if (!S.cuentas.length) { l.appendChild(nuevo('p', '', 'Agrega tu cuenta para jugar. Después eliges tu perfil aquí.')); return; }
   var deJugar = l.closest('.ui-window').dataset.jugar;
   if (deJugar && !act) l.appendChild(nuevo('p', '', '¿Con cuál juegas?'));
   S.cuentas.forEach(function (c) {
@@ -205,8 +207,22 @@ function listaPerfiles() {
   });
   if (act && !deJugar) { if (act.skinPendiente) l.appendChild(nuevo('p', 'nota', 'Tu skin nueva se aplica cuando pulses Jugar.')); boton(l, 'Cambiar skin', function () { skin(act); }); }
 }
+function agregarCuenta() {
+  abrir('Agregar cuenta',
+    '<form class="ui-field" id="f-cuenta"><label for="nombre-cuenta">Nombre</label><input class="ui-field__input" id="nombre-cuenta" maxlength="16" placeholder="Tu nombre en Minecraft" autocomplete="off" spellcheck="false"><span class="ui-field__hint" id="e-cuenta" role="alert"></span></form>',
+    '<button class="ui-btn ui-btn--primary" id="si">Agregar</button><button class="ui-btn" id="no">Volver</button>');
+  var inp = $('nombre-cuenta'), err = $('e-cuenta'), f = $('f-cuenta');
+  function guardar(e) {
+    if (e) e.preventDefault();
+    var n = inp.value.trim();
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) { f.classList.add('ui-field--error'); err.textContent = 'Usa entre 3 y 16 letras, números o _.'; inp.focus(); return; }
+    enviar({ cmd: 'cuenta', clave: 'nueva', valor: n }); perfiles();
+  }
+  inp.oninput = function () { f.classList.remove('ui-field--error'); err.textContent = ''; };
+  f.onsubmit = guardar; $('si').onclick = guardar; $('no').onclick = function () { perfiles(); };
+}
 function agregar() {
-  abrir('Agregar cuenta', '<ol class="pasos"><li>Se abre Prism, el programa que guarda tu cuenta. Arriba a la derecha entra a Cuentas y luego a Administrar cuentas.</li><li>Pulsa Agregar Microsoft y entra con tu cuenta.</li></ol><p>Al terminar, vuelves aquí solo.</p>', '<button class="ui-btn ui-btn--primary" id="si">Abrir Prism</button><button class="ui-btn" id="no">Volver</button>');
+  abrir('Agregar cuenta de Microsoft', '<ol class="pasos"><li>Se abre Prism, el programa que guarda tu cuenta. Arriba a la derecha entra a Cuentas y luego a Administrar cuentas.</li><li>Pulsa Agregar Microsoft y entra con tu cuenta.</li></ol><p>Al terminar, vuelves aquí solo.</p>', '<button class="ui-btn ui-btn--primary" id="si">Abrir Prism</button><button class="ui-btn" id="no">Volver</button>');
   $('si').onclick = function () { enviar({ cmd: 'cuenta', clave: 'agregar' }); perfiles(); }; $('no').onclick = function () { perfiles(); };
 }
 function quitar(c) {
@@ -345,6 +361,10 @@ var Demo = {
     else if (m.cmd === 'version') { recibir({ version: m.valor }); Demo.ir('actualizando'); }
     else if (m.cmd === 'skin' && m.clave === 'buscar') recibir({ skinBuscada: { error: 'Buscar jugadores solo funciona en la app.' } });
     else if (m.cmd === 'skin') recibir({ cuentas: S.cuentas.map(function (c) { return c.id === m.id ? Object.assign({}, c, { piel: m.valor, fino: m.fino }) : c; }), aviso: { titulo: 'Skin guardada', texto: 'Se verá la próxima vez que entres.', icono: 'check', tono: 'success' } });
+    else if (m.cmd === 'cuenta' && m.clave === 'nueva') {
+      if (S.cuentas.some(function (c) { return c.nombre.toLowerCase() === m.valor.toLowerCase(); })) avisar({ titulo: 'No se agregó', texto: 'Ya tienes una cuenta con ese nombre.', icono: 'info', tono: 'danger' });
+      else recibir({ cuentas: S.cuentas.map(function (c) { return Object.assign({}, c, { activa: false }); }).concat([{ id: 'off-' + Date.now(), nombre: m.valor, activa: true, microsoft: false }]), cuentaNueva: m.valor });
+    }
     else if (m.cmd === 'cuenta' && m.clave !== 'agregar') recibir({ cuentas: S.cuentas.filter(function (c) { return m.clave !== 'quitar' || c.id !== m.valor; }).map(function (c) { return { id: c.id, nombre: c.nombre, piel: c.piel, fino: c.fino, microsoft: c.microsoft, activa: m.clave === 'elegir' ? c.id === m.valor : c.activa }; }) });
     else if (m.cmd === 'accion' || m.cmd === 'cuenta') avisar({ titulo: 'Solo en la app', texto: 'Aquí es una demostración.', icono: 'info', tono: 'info' });
   },

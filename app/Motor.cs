@@ -652,8 +652,20 @@ namespace Rincon
         public void Cuenta(string que, string id)
         {
             if (que == "agregar") { try { cuentasAntes = new HashSet<string>(Cuentas.Lista().Select(x => (string)x["id"])); } catch (Exception) { cuentasAntes = new HashSet<string>(); } Accion("cuenta"); return; }
-            if (Libre()) { if (que == "elegir") Cuentas.Elegir(id); else if (que == "quitar") Cuentas.Quitar(id); }
+            bool nueva = false;
+            if (Libre())
+            {
+                if (que == "elegir") Cuentas.Elegir(id);
+                else if (que == "quitar") Cuentas.Quitar(id);
+                else if (que == "nueva")
+                {
+                    string err = Cuentas.Agregar(id);
+                    if (err != null) Aviso("No se agregó", err, "danger");
+                    else { r.Log("cuenta agregada"); nueva = true; }
+                }
+            }
             EnviarCuentas();
+            if (nueva) enviar(M("cuentaNueva", (id ?? "").Trim()));
         }
 
         // ---------------------------------------------------------------- skin

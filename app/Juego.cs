@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
@@ -188,6 +189,51 @@ namespace Rincon
 
         public bool Elegir(string id) { return Cambiar(id, (l, c) => { foreach (var x in l) x.Remove("active"); c["active"] = true; }); }
         public bool Quitar(string id) { return Cambiar(id, (l, c) => { l.Remove(c); if (l.Count == 1) l[0]["active"] = true; }); }
+
+        /// <summary>Agrega una cuenta local compatible con PollyMC y la deja activa. Devuelve null si salió bien, o el motivo si no.</summary>
+        public string Agregar(string nombre)
+        {
+            nombre = (nombre ?? "").Trim();
+            if (!Regex.IsMatch(nombre, "^[A-Za-z0-9_]{3,16}$")) return "Usa entre 3 y 16 letras, números o _.";
+            List<Dictionary<string, object>> l; var raiz = Abrir(out l);
+            if (raiz == null) raiz = new Dictionary<string, object> { { "accounts", l }, { "formatVersion", 3 } };
+            string id = OfflineId(nombre);
+            if (l.Any(x => Txt(Sub(x, "profile"), "id") == id || Txt(Sub(x, "profile"), "name").Equals(nombre, StringComparison.OrdinalIgnoreCase)))
+                return "Ya tienes una cuenta con ese nombre.";
+            foreach (var x in l) x.Remove("active");
+            long iat = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+            l.Add(new Dictionary<string, object>
+            {
+                { "active", true },
+                { "entitlement", new Dictionary<string, object> { { "canPlayMinecraft", true }, { "ownsMinecraft", true } } },
+                { "profile", new Dictionary<string, object> {
+                    { "capes", new object[0] },
+                    { "id", id },
+                    { "name", nombre },
+                    { "skin", new Dictionary<string, object> { { "id", "" }, { "url", "" }, { "variant", "" } } }
+                } },
+                { "type", "Offline" },
+                { "ygg", new Dictionary<string, object> {
+                    { "extra", new Dictionary<string, object> { { "clientToken", Guid.NewGuid().ToString("N") }, { "userName", nombre } } },
+                    { "iat", iat },
+                    { "token", "0" }
+                } }
+            });
+            raiz["accounts"] = l;
+            Rutas.Escribir(archivo, js.Serialize(raiz));
+            return null;
+        }
+
+        static string OfflineId(string nombre)
+        {
+            using (var md5 = MD5.Create())
+            {
+                byte[] b = md5.ComputeHash(Encoding.UTF8.GetBytes("OfflinePlayer:" + nombre));
+                b[6] = (byte)((b[6] & 0x0f) | 0x30);
+                b[8] = (byte)((b[8] & 0x3f) | 0x80);
+                return string.Concat(b.Select(x => x.ToString("x2")));
+            }
+        }
 
         bool Cambiar(string id, Action<List<Dictionary<string, object>>, Dictionary<string, object>> f)
         {
