@@ -1,6 +1,6 @@
 /* Interfaz del launcher. Habla con la app de Windows por mensajes:
      UI  -> app : {cmd:'listo'|'jugar'|'reintentar'|'version'|'ajuste'|'accion'|'ventana'|'cuenta'|'ajustes'|'juego'|'skin', ...}
-     app -> UI  : {estado?, progreso?, archivo?, hechos?, total?, mb?, error?, minecraft?, fecha?, version?, ajustes?, server?, novedades?, cuentas?, juego?, recursos?, shaders?, mods?, entrar?, skinBuscada?,
+     app -> UI  : {estado?, progreso?, archivo?, hechos?, total?, mb?, error?, minecraft?, fecha?, version?, ajustes?, server?, novedades?, cuentas?, juego?, recursos?, shaders?, mods?, entrar?, skinBuscada?, pieles?,
                     queda?, lento?, caida?, cuentaNueva?, copiado?, resumen?, recargar?}
    Sin app (en un navegador) corre una demostración con datos de ejemplo. */
 (function () {
@@ -8,7 +8,7 @@
 var $ = function (id) { return document.getElementById(id); }, svg = ERDMUI.svg;
 var host = window.chrome && window.chrome.webview;
 function enviar(m) { if (host) host.postMessage(m); else Demo.recibir(m); }
-var S = { estado: 'comprobando', progreso: 0, version: 'esencial', ajustes: { memoria: 4, memoriaMax: 16, memoriaIdeal: 4, cerrar: false, app: '2.4.4' }, server: null, novedades: [], cuentas: [], juego: null, mods: null };
+var S = { estado: 'comprobando', progreso: 0, version: 'esencial', ajustes: { memoria: 4, memoriaMax: 16, memoriaIdeal: 4, cerrar: false, companera: host ? '' : 'El Rincón', app: '2.6.1' }, server: null, novedades: [], cuentas: [], juego: null, mods: null };
 var PACKS = {
   'esencial': { nombre: 'Esencial', texto: 'Ligera y fluida. Para laptops o si juegas mucho rato.' },
   'graficos-sofisticados': { nombre: 'Gráficos sofisticados', texto: 'Sombras, animaciones y sonido ambiente. Pide tarjeta de video.' }
@@ -28,6 +28,10 @@ var ALMA = '<svg class="ui-icon" viewBox="0 0 8 8" width="24" height="24" aria-h
   return f.split('').map(function (c, x) { return c === '.' ? '' : '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="var(--' + { a: 'hilo-2', b: 'alma', c: 'alma-luz' }[c] + ')"/>'; }).join('');
 }).join('') + '</svg>';
 function falta(s) { return s < 50 ? 'queda menos de 1 min' : s < 3600 ? 'quedan cerca de ' + Math.max(1, Math.round(s / 60)) + ' min' : 'queda más de 1 hora'; }
+// La isla en 3D. En un equipo sin WebGL queda la de antes, plana y sin personaje
+var Mundo = window.Escena && Escena($('isla'), $('nombres')), en3d = !!Mundo;
+if (!en3d) { Isla.iniciar($('isla'), $('nombres')); Mundo = Isla; }
+if (window.Accesorios) { if (en3d) Accesorios.mundo(Mundo); else window.Accesorios = null; }
 function pintar() {
   var e = ESTADOS[S.estado] || ESTADOS.comprobando, b = $('b-jugar'), d = e.d || '';
   $('titulo').textContent = e.t;
@@ -41,16 +45,21 @@ function pintar() {
   $('barra').hidden = !e.barra; $('detalle').hidden = !d;
   var v = Math.round(S.progreso * 100); $('barra').firstElementChild.style.setProperty('--v', S.progreso); $('barra').setAttribute('aria-valuenow', v);
   b.innerHTML = e.i ? svg(e.i, 32) : ''; b.appendChild(document.createTextNode(e.b)); b.disabled = !!e.off;
-  Isla.progreso(S.estado === 'actualizando' ? S.progreso : S.estado === 'error' ? Math.min(S.progreso, .9) : 1);
-  Isla.dormir(S.estado === 'jugando');
-  var t = $('t-version'); t.textContent = ''; var s = document.createElement('small'); s.textContent = 'Versión'; t.appendChild(s); t.appendChild(document.createTextNode(PACKS[S.version].nombre));
+  Mundo.progreso(S.estado === 'actualizando' ? S.progreso : S.estado === 'error' ? Math.min(S.progreso, .9) : 1);
+  Mundo.dormir(S.estado === 'jugando');
+  $('b-version').textContent = S.version === 'esencial' ? 'Versión Esencial' : PACKS[S.version].nombre;
   $('b-version').disabled = S.estado === 'actualizando' || S.estado === 'abriendo' || S.estado === 'jugando';
+  var ap = $('b-companera'), an = S.ajustes.companera; ap.hidden = !an; // un .exe de antes no la manda: no hay botón
+  if (an) { ap.title = an; ap.setAttribute('aria-label', an); }
   var o = $('online'), sv = S.server; o.hidden = !sv;
   if (sv) { o.className = 'ui-stat' + (sv.encendido ? '' : ' ui-stat--danger'); o.innerHTML = sv.encendido ? ALMA : ''; o.appendChild(document.createTextNode(!sv.encendido ? 'Server apagado' : sv.jugando === 1 ? '1 alma en la isla' : sv.jugando + ' almas en la isla')); }
 }
 function novedades() {
-  var l = $('lista'); l.textContent = '';
-  $('novedades').hidden = !S.novedades.length;
+  var n = S.novedades[0], b = $('noticia'); b.hidden = !n; if (!n) return;
+  b.children[1].textContent = n.titulo; b.children[2].textContent = n.texto || '';
+}
+function verNovedades() {
+  abrir('Novedades', '<div id="lista" tabindex="0"></div>', '', true); var l = $('lista');
   S.novedades.forEach(function (n) {
     var a = document.createElement('article');
     [['h3', n.titulo], ['p', n.texto], ['time', n.fecha]].forEach(function (p) { if (!p[1]) return; var e = document.createElement(p[0]); e.textContent = p[1]; a.appendChild(e); });
@@ -62,12 +71,13 @@ function recibir(m) {
   if (m.estado) { S.lento = false; if (m.estado !== antesE) { S.queda = -1; if (m.estado !== 'error') S.error = null; } }
   Object.assign(S, m);
   if (m.pedirVersion) elegirVersion(true);
-  if (m.cuentas) { perfil(); if (abierta === 'perfiles') perfiles(!!$('velo').firstElementChild.dataset.jugar); }
+  if (m.cuentas) { perfil(); personaje(); if (V && (!activa() || activa().id !== V.id)) salir(); if (abierta === 'perfiles') perfiles(!!$('velo').firstElementChild.dataset.jugar); }
   if (abierta === 'ajustes' && ('juego' in m || m.mods || (m.estado && m.estado !== antesE))) hoja();
   if (m.pedirCuenta) perfiles(true);
-  if (m.skinBuscada && abierta === 'skin') $('velo').firstElementChild.poner(m.skinBuscada);
+  if (m.pieles && en3d) Mundo.pieles(m.pieles);
+  if (m.skinBuscada && V) { if (m.skinBuscada.error) decir(m.skinBuscada.error); else poner('data:image/png;base64,' + m.skinBuscada.png, m.skinBuscada.fino, 'propia'); }
   if (S.novedades !== antesN) novedades();
-  if (m.server && JSON.stringify(S.server) !== antesS) Isla.jugadores(S.server.nombres || []);
+  if (m.server && JSON.stringify(S.server) !== antesS) Mundo.jugadores(S.server.nombres || []);
   if (m.aviso) avisar(m.aviso);
   if (m.caida) caida(m.caida);
   if (m.cuentaNueva) bienvenida(m.cuentaNueva);
@@ -86,7 +96,7 @@ function avisar(a) {
 
 // ---------- Cuando algo sale mal ----------
 function caida(c) {
-  var otra = { memoria: ['Ver memoria', function () { tab = 'juego'; ajustes(); }], mods: ['Ver mis mods', function () { tab = 'mods'; ajustes(); }], cuenta: ['Agregar cuenta', agregar] }[c.ayuda], reparar = c.ayuda === 'reparar' || c.ayuda === 'mods';
+  var otra = { memoria: ['Ver memoria', function () { tab = 'juego'; ajustes(); }], mods: ['Ver mis mods', function () { tab = 'mods'; ajustes(); }], cuenta: ['Agregar cuenta', function () { perfiles(); }] }[c.ayuda], reparar = c.ayuda === 'reparar' || c.ayuda === 'mods';
   abrir(c.titulo, '<p id="q"></p>', (otra ? '<button class="ui-btn ui-btn--primary" id="otra"></button>' : '') + (reparar ? '<button class="ui-btn' + (otra ? '' : ' ui-btn--primary') + '" id="reparar">Reparar el juego</button>' : '') + '<button class="ui-btn" id="ayuda">Copiar resumen para Discord</button>');
   $('q').textContent = c.texto; if (otra) { $('otra').textContent = otra[0]; $('otra').onclick = otra[1]; }
   if (reparar) $('reparar').onclick = function () { cerrar(); enviar({ cmd: 'accion', valor: 'reparar' }); };
@@ -122,18 +132,18 @@ function abrir(titulo, cuerpo, acciones, ancha, fija) {
 function cerrar() { abierta = null; $('velo').hidden = true; $('velo').textContent = ''; if (foco) foco.focus({ preventScroll: true }); if (S.recargar) setTimeout(function () { if ($('velo').hidden) enviar({ cmd: 'recargar' }); }, 400); }
 addEventListener('keydown', function (e) {
   if ($('velo').hidden) return;
-  if (e.key === 'Escape' && !$('velo').dataset.fija) cerrar();
+  if (e.key === 'Escape' && !$('velo').dataset.fija) { e.preventDefault(); cerrar(); }
   if (e.key === 'Tab') { var f = $('velo').querySelectorAll('button:not(:disabled),input'), a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { z.focus(); e.preventDefault(); } else if (!e.shiftKey && document.activeElement === z) { a.focus(); e.preventDefault(); } }
 });
 function elegirVersion(primera) {
   var sel = S.version;
   var w = abrir(primera ? 'Elige tu versión' : 'Versión del juego',
-    '<div class="packs" role="radiogroup" aria-label="Versión">' + Object.keys(PACKS).map(function (k) { return '<button class="pack" role="radio" data-k="' + k + '" aria-checked="' + (k === sel) + '"><canvas width="140" height="66"></canvas><b>' + PACKS[k].nombre + '</b><span>' + PACKS[k].texto + '</span></button>'; }).join('') + '</div><p class="nota">Puedes cambiarla cuando quieras. Tus controles y mundos no se tocan.</p>',
+    '<div class="packs" role="radiogroup" aria-label="Versión">' + Object.keys(PACKS).map(function (k) { return '<button class="pack" role="radio" data-k="' + k + '" aria-checked="' + (k === sel) + '"><canvas width="280" height="132"></canvas><b>' + PACKS[k].nombre + '</b><span>' + PACKS[k].texto + '</span></button>'; }).join('') + '</div><p class="nota">Puedes cambiarla cuando quieras. Tus controles y mundos no se tocan.</p>',
     '<button class="ui-btn ui-btn--primary ui-btn--lg" id="ok"></button>', true, primera);
   function rot() { $('ok').textContent = primera ? 'Instalar ' + PACKS[sel].nombre : sel === S.version ? 'Seguir con ' + PACKS[sel].nombre : 'Cambiar a ' + PACKS[sel].nombre; } rot();
   w.querySelectorAll('.pack').forEach(function (b) {
     // Muestra: la misma isla de día, y al atardecer con sus luces
-    Isla.muestra(b.querySelector('canvas').getContext('2d'), b.dataset.k === 'esencial' ? 'dia' : 'atardecer');
+    Mundo.muestra(b.querySelector('canvas').getContext('2d'), b.dataset.k === 'esencial' ? 'dia' : 'atardecer');
     b.onclick = function () { sel = b.dataset.k; w.querySelectorAll('.pack').forEach(function (o) { o.setAttribute('aria-checked', o === b); }); rot(); };
   });
   $('ok').onclick = function () { var cambio = primera || sel !== S.version; cerrar(); if (cambio) enviar({ cmd: 'version', valor: sel }); };
@@ -155,43 +165,101 @@ function perfil() {
 }
 var abierta = null; // la ventana que se vuelve a pintar cuando la app manda datos: 'perfiles' o 'ajustes'
 function perfiles(jugar) {
-  var w = abrir(S.cuentas.length ? 'Tus perfiles' : 'Agrega tu cuenta', '<div id="perfiles"></div>', '<button class="ui-btn ui-btn--block' + (S.cuentas.length ? '' : ' ui-btn--primary') + '" id="agregar">' + svg('plus') + 'Agregar cuenta de Microsoft</button>');
+  var w = abrir(S.cuentas.length ? 'Tus perfiles' : 'Agrega tu cuenta', '<div id="perfiles"></div>',
+    '<button class="ui-btn ui-btn--block' + (S.cuentas.length ? '' : ' ui-btn--primary') + '" id="agregar-cuenta">' + svg('plus') + 'Agregar cuenta</button>' +
+    '<button class="ui-btn ui-btn--block" id="agregar">' + svg('plus') + 'Agregar cuenta de Microsoft</button>');
   abierta = 'perfiles'; w.dataset.jugar = jugar ? '1' : '';
-  $('agregar').onclick = agregar; listaPerfiles();
+  $('agregar-cuenta').onclick = agregarCuenta; $('agregar').onclick = agregar; listaPerfiles();
 }
-// ---------- Skin ----------
-var muneco = null;
-function skin(c) {
-  var w = abrir('Tu skin', '<div class="skin"><canvas id="muneco" tabindex="0" aria-label="Tu skin en 3D. Gírala con las flechas o arrastrando"></canvas><div class="skin__lado">' +
-    '<label class="ui-btn ui-btn--block" id="elegir-img" tabindex="0" role="button">Elegir una imagen<input type="file" accept="image/png" hidden></label>' +
-    '<form class="ui-field" id="buscar"><label for="quien">Copiar la skin de un jugador</label><div class="fila"><input class="ui-field__input" id="quien" maxlength="16" placeholder="Nombre" autocomplete="off" spellcheck="false"><button class="ui-btn">Buscar</button></div></form>' +
-    '<div id="s-finos"></div><p class="nota" id="s-nota" role="status"></p></div></div>',
-    '<button class="ui-btn ui-btn--primary ui-btn--lg" id="guardar" disabled>Guardar skin</button><button class="ui-btn" id="no">Volver</button>', true);
-  abierta = 'skin'; w.dataset.id = c.id;
-  muneco = window.Avatar && Avatar($('muneco')); var finos, nota = $('s-nota');
-  if (!muneco) { nota.textContent = 'Tu equipo no puede mostrar 3D aquí.'; return; }
-  function decir(t) { nota.textContent = t; }
-  function poner(src, fino, nueva) {
-    var i = new Image(); i.onload = function () {
-      if (!muneco.skin(i, fino)) return decir('Esa imagen no es una skin: tiene que medir 64×64 o 64×32.');
-      $('s-finos').textContent = ''; finos = interruptor($('s-finos'), 'Brazos finos', muneco.esFino, function (v) { muneco.fino(v); $('guardar').disabled = !c.microsoft; });
-      if (nueva) { muneco.gesto(); $('guardar').disabled = !c.microsoft; if (c.microsoft) decir('Así te verán en el Rincón.'); }
-    }; i.onerror = function () { decir('No se pudo leer esa imagen.'); }; i.src = src;
-  }
-  w.poner = function (m) { if (m.error) decir(m.error); else poner('data:image/png;base64,' + m.png, m.fino, true); };
-  function archivo(f) { if (f) { var l = new FileReader(); l.onload = function () { poner(l.result, null, true); }; l.readAsDataURL(f); } }
-  decir(!c.microsoft ? 'Para usar una imagen propia necesitas una cuenta de Microsoft. En el server puedes escribir /skin set y un nombre.' : c.skinPendiente ? 'Tu skin nueva se aplica cuando pulses Jugar.' : 'Arrastra para girar. También puedes soltar una imagen aquí.');
-  if (c.piel) poner('data:image/png;base64,' + c.piel, c.fino);
-  var el = $('elegir-img'); el.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.querySelector('input').click(); } };
-  el.querySelector('input').onchange = function () { archivo(this.files[0]); this.value = ''; };
-  w.addEventListener('dragover', function (e) { e.preventDefault(); }); w.addEventListener('drop', function (e) { e.preventDefault(); archivo(e.dataTransfer.files[0]); });
+// ---------- Tu personaje ----------
+function imagen(src, listo, mal) { var i = new Image(); i.onload = function () { listo(i); }; i.onerror = mal || null; i.src = src; }
+function uri(c) { return c && /^[A-Za-z0-9+\/=]+$/.test(c.piel || '') ? 'data:image/png;base64,' + c.piel : Escena.pielDe(c ? c.nombre : 'Rincón').toDataURL(); }
+var yoPuesta = '', yoRopa = null;
+function personaje() {
+  var c = activa();
+  $('b-personalizar').textContent = c ? 'Personalizar' : S.cuentas.length ? 'Elegir perfil' : 'Agregar cuenta'; $('b-personalizar').hidden = !en3d;
+  if (!en3d) return;
+  Mundo.yo(c ? c.nombre : ''); if (window.Accesorios && yoRopa !== (yoRopa = c ? c.id : '')) Mundo.ropa(c ? Accesorios.look(c.id) : null);
+  if (V && V.cambiada) return; // se está probando otra: no pisarla
+  var k = c ? c.id + (c.piel || '') + (c.fino ? 'f' : '') : '-'; if (k === yoPuesta) return; var antes = yoPuesta; yoPuesta = k;
+  imagen(uri(c), function (i) { if (k !== yoPuesta) return; Mundo.skin(i, c && c.piel ? c.fino : null); if (antes) Mundo.gesto(16); });
+}
+
+// ---------- Personalizar ----------
+var V = null; // la cuenta que se está vistiendo
+// Las últimas skins usadas en este equipo, para volver a una sin buscar el archivo
+function ropero() { try { return JSON.parse(localStorage.getItem('ropero')) || []; } catch (e) { return enMemoria; } }
+var enMemoria = [];
+function recordar(png, fino) {
+  var l = ropero(); if (l.some(function (x) { return x.png === png; })) l.forEach(function (x) { if (x.png === png) x.fino = !!fino; }); else l.unshift({ png: png, fino: !!fino });
+  enMemoria = l.slice(0, 11); try { localStorage.setItem('ropero', JSON.stringify(enMemoria)); } catch (e) {}
+}
+function decir(t) { $('s-nota').textContent = t; }
+function vestidor() {
+  var c = activa(); if (!c) return perfiles();
+  if (!$('velo').hidden) cerrar();
+  V = { id: c.id, microsoft: c.microsoft, cambiada: false, puesta: '' };
+  $('app').classList.add('vistiendo'); $('app').classList.remove('sobre-yo'); $('vestidor').hidden = $('v-volver').hidden = false; Mundo.vista('vestidor'); if (window.Accesorios) Accesorios.abrir(V.id); $('guardar').disabled = true;
+  decir(!c.microsoft ? 'Para usar una imagen propia necesitas una cuenta de Microsoft. En el server puedes escribir /skin set y un nombre.' : c.skinPendiente ? 'Tu skin nueva se aplica cuando pulses Jugar.' : '');
+  if (c.piel) poner(uri(c), c.fino); else { finos(); listarRopero(); }
+  $('v-volver').focus({ preventScroll: true });
+}
+// Los cosméticos solo se prueban: hasta que estén a la venta no se sale con ellos puestos
+function volver() {
+  if (!V) return; if (!window.Accesorios || !Accesorios.debeQuitar()) return salir();
+  abrir('Quítate los cosméticos', '<p>Todavía no están a la venta, así que por ahora solo puedes probártelos aquí.</p>', '<button class="ui-btn ui-btn--primary" id="quitar-salir">Quitar todo y salir</button><button class="ui-btn" id="seguir">Seguir probando</button>');
+  $('quitar-salir').onclick = function () { cerrar(); salir(); }; $('seguir').onclick = cerrar; $('quitar-salir').focus({ preventScroll: true });
+}
+function salir() {
+  if (!V) return; if (window.Accesorios) Accesorios.cerrar(); var otra = V.cambiada; V = null; if (otra) yoPuesta = '-'; $('vestidor').hidden = $('v-volver').hidden = true; $('app').classList.remove('vistiendo'); Mundo.vista('portada'); personaje(); $('b-personalizar').focus({ preventScroll: true });
+}
+function finos() { $('s-finos').textContent = ''; interruptor($('s-finos'), 'Brazos finos', Mundo.esFino, function (f) { Mundo.fino(f); cambio(); }); }
+function poner(src, fino, nueva) {
+  var v = V;
+  imagen(src, function (i) {
+    if (V !== v) return;
+    if (!Mundo.skin(i, fino)) return decir('Esa imagen no es una skin: tiene que medir 64×64 o 64×32.');
+    V.puesta = Mundo.png(); if (!nueva || nueva === 'propia') recordar(V.puesta, Mundo.esFino); listarRopero(); finos();
+    if (nueva) { Mundo.gesto(18); cambio(); }
+  }, function () { decir('No se pudo leer esa imagen.'); });
+}
+function cambio() { V.cambiada = true; $('guardar').disabled = !V.microsoft; if (V.microsoft) decir('Así te verán en el Rincón. Falta guardar.'); }
+// Tu skin de frente, en plano: cada parte con su segunda capa encima
+function deFrente(c, png, fino) {
+  var w = fino ? 3 : 4, x = c.getContext('2d'); c.width = 18; c.height = 34; x.imageSmoothingEnabled = false;
+  imagen('data:image/png;base64,' + png, function (i) { [[8, 8, 8, 8, 5, 1], [40, 8, 8, 8, 5, 1], [20, 20, 8, 12, 5, 9], [20, 36, 8, 12, 5, 9], [44, 20, w, 12, 5 - w, 9], [44, 36, w, 12, 5 - w, 9], [36, 52, w, 12, 13, 9], [52, 52, w, 12, 13, 9], [4, 20, 4, 12, 5, 21], [4, 36, 4, 12, 5, 21], [20, 52, 4, 12, 9, 21], [4, 52, 4, 12, 9, 21]].forEach(function (p) { x.drawImage(i, p[0], p[1], p[2], p[3], p[4], p[5], p[2], p[3]); }); });
+}
+function listarRopero() {
+  var r = $('v-ropero'), b = nuevo('button'); r.textContent = ''; b.innerHTML = svg('plus', 24); b.appendChild(nuevo('span', '', 'Elegir imagen')); b.onclick = function () { $('v-archivo').click(); }; r.appendChild(b);
+  ropero().forEach(function (x, n) {
+    if (!/^[A-Za-z0-9+\/=]+$/.test(x.png)) return; var b = nuevo('button'), k = nuevo('canvas'); deFrente(k, x.png, x.fino); b.appendChild(k);
+    b.setAttribute('aria-pressed', x.png === V.puesta); b.setAttribute('aria-label', 'Skin guardada ' + (n + 1)); b.onclick = function () { if (x.png !== V.puesta) poner('data:image/png;base64,' + x.png, x.fino, 'otra'); }; r.appendChild(b);
+  });
+}
+function iniciarVestidor() {
+  var zona = $('app'), inp = $('v-archivo');
+  function archivo(f) { if (f && en3d) { if (!V) vestidor(); if (!V) return; var l = new FileReader(); l.onload = function () { poner(l.result, null, 'propia'); }; l.readAsDataURL(f); } }
+  inp.onchange = function () { archivo(this.files[0]); this.value = ''; };
+  // Soltar una skin en cualquier parte del launcher te la prueba
+  zona.addEventListener('dragover', function (e) { e.preventDefault(); }); zona.addEventListener('drop', function (e) { e.preventDefault(); archivo(e.dataTransfer.files[0]); });
   $('buscar').onsubmit = function (e) { e.preventDefault(); var q = $('quien').value.trim(); if (!/^\w{2,16}$/.test(q)) return decir('Escribe el nombre exacto del jugador.'); decir('Buscando a ' + q); enviar({ cmd: 'skin', clave: 'buscar', valor: q }); };
-  $('guardar').onclick = function () { enviar({ cmd: 'skin', clave: 'guardar', id: c.id, valor: muneco.png(), fino: muneco.esFino }); perfiles(); };
-  $('no').onclick = function () { perfiles(); };
+  $('guardar').onclick = function () {
+    var png = Mundo.png(); recordar(png, Mundo.esFino); V.cambiada = false; $('guardar').disabled = true; decir(''); listarRopero(); Mundo.gesto(24); yoPuesta = '';
+    enviar({ cmd: 'skin', clave: 'guardar', id: V.id, valor: png, fino: Mundo.esFino });
+  };
+  $('v-volver').innerHTML = '<svg viewBox="0 0 16 16" width="48" height="48" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 2h2v2H7zM5 4h2v2H5zM3 6h2v1h9v2H5v1H3V9H2V7h1zM5 10h2v2H5zM7 12h2v2H7z"/></svg>'; $('v-volver').onclick = volver;
+  ERDMUI.mejorar($('vestidor'));
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' && V && $('velo').hidden && !e.defaultPrevented) volver(); });
+  // A dónde va lo que se paga: se queda al pie del panel hasta que lo cierren
+  var pr = $('v-promesa'); try { pr.hidden = localStorage.getItem('promesa') === 'vista'; } catch (e) {}
+  pr.querySelector('button').innerHTML = svg('close'); pr.querySelector('button').onclick = function () { pr.hidden = true; try { localStorage.setItem('promesa', 'vista'); } catch (e) {} $('v-volver').focus({ preventScroll: true }); };
+  $('b-personalizar').onclick = vestidor;
+  // Tu personaje es el botón grande de Personalizar
+  if (en3d) { Mundo.clicYo = function () { $('b-personalizar').click(); }; Mundo.sobreYo = function (s) { $('app').classList.toggle('sobre-yo', s && !V); }; }
 }
 function listaPerfiles() {
   var l = $('perfiles'), act = activa(); if (!l) return; l.textContent = '';
-  if (!S.cuentas.length) { l.appendChild(nuevo('p', '', 'Para jugar necesitas entrar una vez con tu cuenta de Microsoft. Después eliges tu perfil aquí.')); return; }
+  if (!S.cuentas.length) { l.appendChild(nuevo('p', '', 'Agrega tu cuenta para jugar. Después eliges tu perfil aquí.')); return; }
   var deJugar = l.closest('.ui-window').dataset.jugar;
   if (deJugar && !act) l.appendChild(nuevo('p', '', '¿Con cuál juegas?'));
   S.cuentas.forEach(function (c) {
@@ -201,10 +269,24 @@ function listaPerfiles() {
     q.innerHTML = svg('close'); q.setAttribute('aria-label', 'Quitar ' + c.nombre); q.title = 'Quitar'; q.onclick = function () { quitar(c); };
     f.appendChild(b); f.appendChild(q); l.appendChild(f);
   });
-  if (act && !deJugar) { if (act.skinPendiente) l.appendChild(nuevo('p', 'nota', 'Tu skin nueva se aplica cuando pulses Jugar.')); boton(l, 'Cambiar skin', function () { skin(act); }); }
+  if (act && !deJugar) { boton(l, 'Personalizar', vestidor); }
+}
+function agregarCuenta() {
+  abrir('Agregar cuenta',
+    '<form class="ui-field" id="f-cuenta"><label for="nombre-cuenta">Nombre</label><input class="ui-field__input" id="nombre-cuenta" maxlength="16" placeholder="Tu nombre en Minecraft" autocomplete="off" spellcheck="false"><span class="ui-field__hint" id="e-cuenta" role="alert"></span></form>',
+    '<button class="ui-btn ui-btn--primary" id="si">Agregar</button><button class="ui-btn" id="no">Volver</button>');
+  var inp = $('nombre-cuenta'), err = $('e-cuenta'), f = $('f-cuenta');
+  function guardar(e) {
+    if (e) e.preventDefault();
+    var n = inp.value.trim();
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) { f.classList.add('ui-field--error'); err.textContent = 'Usa entre 3 y 16 letras, números o _.'; inp.focus(); return; }
+    enviar({ cmd: 'cuenta', clave: 'nueva', valor: n }); perfiles();
+  }
+  inp.oninput = function () { f.classList.remove('ui-field--error'); err.textContent = ''; };
+  f.onsubmit = guardar; $('si').onclick = guardar; $('no').onclick = function () { perfiles(); };
 }
 function agregar() {
-  abrir('Agregar cuenta', '<ol class="pasos"><li>Se abre Prism, el programa que guarda tu cuenta. Arriba a la derecha entra a Cuentas y luego a Administrar cuentas.</li><li>Pulsa Agregar Microsoft y entra con tu cuenta.</li></ol><p>Al terminar, vuelves aquí solo.</p>', '<button class="ui-btn ui-btn--primary" id="si">Abrir Prism</button><button class="ui-btn" id="no">Volver</button>');
+  abrir('Agregar cuenta de Microsoft', '<ol class="pasos"><li>Se abre Prism, el programa que guarda tu cuenta. Arriba a la derecha entra a Cuentas y luego a Administrar cuentas.</li><li>Pulsa Agregar Microsoft y entra con tu cuenta.</li></ol><p>Al terminar, vuelves aquí solo.</p>', '<button class="ui-btn ui-btn--primary" id="si">Abrir Prism</button><button class="ui-btn" id="no">Volver</button>');
   $('si').onclick = function () { enviar({ cmd: 'cuenta', clave: 'agregar' }); perfiles(); }; $('no').onclick = function () { perfiles(); };
 }
 function quitar(c) {
@@ -315,22 +397,13 @@ $('b-min').onclick = function () { enviar({ cmd: 'ventana', valor: 'minimizar' }
 
 // ---------- Demostración (solo en navegador) ----------
 var Demo = {
-  piel: function () { // una skin inventada, sin arte de nadie
-    var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 64;
-    function r(k, a, b, w, h) { x.fillStyle = k; x.fillRect(a, b, w, h); }
-    r('#c98f68', 0, 0, 32, 16); r('#3a2418', 8, 0, 8, 8); r('#3a2418', 0, 8, 32, 3); r('#3a2418', 24, 8, 8, 6); r('#fff', 9, 12, 1, 1); r('#fff', 14, 12, 1, 1); r('#2f6f4f', 10, 12, 1, 1); r('#2f6f4f', 13, 12, 1, 1); r('#8f5a3d', 11, 14, 2, 1);
-    r('#2b8f86', 16, 16, 24, 16); r('#1f6d66', 16, 29, 24, 3); r('#f2b01e', 23, 20, 2, 9);
-    [[40, 16], [32, 48]].forEach(function (p) { r('#2b8f86', p[0], p[1], 16, 10); r('#c98f68', p[0], p[1] + 10, 16, 6); r('#c98f68', p[0] + 8, p[1], 4, 4); });
-    [[0, 16], [16, 48]].forEach(function (p) { r('#35415f', p[0], p[1], 16, 13); r('#23242b', p[0], p[1] + 13, 16, 3); r('#23242b', p[0] + 8, p[1], 4, 4); });
-    r('#e2574c', 32, 8, 32, 2); r('#e2574c', 40, 0, 8, 8); r('#b8433a', 40, 9, 8, 1);
-    return c.toDataURL().split(',')[1];
-  },
+  piel: function () { return Escena.pielDe('Samukis').toDataURL().split(',')[1]; },
   reloj: 0,
   ir: function (k) {
     clearInterval(Demo.reloj); if (!$('velo').hidden) cerrar();
-    if (k === 'primera') { recibir({ estado: 'comprobando' }); Isla.progreso(0, true); return elegirVersion(true); }
+    if (k === 'primera') { recibir({ estado: 'comprobando' }); Mundo.progreso(0, true); return elegirVersion(true); }
     if (k !== 'actualizando') { recibir({ estado: k, progreso: k === 'error' ? .62 : 1, error: 'Se cortó la descarga de Sodium. Lo que ya bajó se conserva.' }); return; }
-    var n = 0, T = 166; Isla.progreso(0, true); recibir({ estado: k, progreso: 0, hechos: 0, total: T, queda: 150 });
+    var n = 0, T = 166; Mundo.progreso(0, true); recibir({ estado: k, progreso: 0, hechos: 0, total: T, queda: 150 });
     Demo.reloj = setInterval(function () { n = Math.min(T, n + 1 + Math.floor(Math.random() * 4)); if (n >= T) { clearInterval(Demo.reloj); return recibir({ estado: 'listo', progreso: 1 }); } recibir({ progreso: n / T, hechos: n, queda: Math.ceil(150 * (1 - n / T)) }); }, 130);
   },
   recibir: function (m) {
@@ -343,6 +416,10 @@ var Demo = {
     else if (m.cmd === 'version') { recibir({ version: m.valor }); Demo.ir('actualizando'); }
     else if (m.cmd === 'skin' && m.clave === 'buscar') recibir({ skinBuscada: { error: 'Buscar jugadores solo funciona en la app.' } });
     else if (m.cmd === 'skin') recibir({ cuentas: S.cuentas.map(function (c) { return c.id === m.id ? Object.assign({}, c, { piel: m.valor, fino: m.fino }) : c; }), aviso: { titulo: 'Skin guardada', texto: 'Se verá la próxima vez que entres.', icono: 'check', tono: 'success' } });
+    else if (m.cmd === 'cuenta' && m.clave === 'nueva') {
+      if (S.cuentas.some(function (c) { return c.nombre.toLowerCase() === m.valor.toLowerCase(); })) avisar({ titulo: 'No se agregó', texto: 'Ya tienes una cuenta con ese nombre.', icono: 'info', tono: 'danger' });
+      else recibir({ cuentas: S.cuentas.map(function (c) { return Object.assign({}, c, { activa: false }); }).concat([{ id: 'off-' + Date.now(), nombre: m.valor, activa: true, microsoft: false }]), cuentaNueva: m.valor });
+    }
     else if (m.cmd === 'cuenta' && m.clave !== 'agregar') recibir({ cuentas: S.cuentas.filter(function (c) { return m.clave !== 'quitar' || c.id !== m.valor; }).map(function (c) { return { id: c.id, nombre: c.nombre, piel: c.piel, fino: c.fino, microsoft: c.microsoft, activa: m.clave === 'elegir' ? c.id === m.valor : c.activa }; }) });
     else if (m.cmd === 'accion' || m.cmd === 'cuenta') avisar({ titulo: 'Solo en la app', texto: 'Aquí es una demostración.', icono: 'info', tono: 'info' });
   },
@@ -350,19 +427,24 @@ var Demo = {
     var d = $('demo'); d.hidden = false; var t = document.createElement('span'); t.textContent = 'Ver estado'; d.appendChild(t);
     [['actualizando', 'Actualizando'], ['listo', 'Listo'], ['primera', 'Primera vez'], ['sinred', 'Sin internet'], ['error', 'Error'], ['jugando', 'Jugando'], ['caida', 'Se cerró']].forEach(function (p) { var b = document.createElement('button'); b.className = 'ui-btn ui-btn--sm'; b.textContent = p[1]; b.onclick = function () { if (p[0] !== 'caida') return Demo.ir(p[0]); Demo.ir('listo'); recibir({ caida: { titulo: 'Minecraft se cerró solo', texto: 'Minecraft se quedó sin memoria. Súbela un poco en Ajustes, o baja la distancia de visión.', ayuda: 'memoria' } }); }; d.appendChild(b); });
     t = document.createElement('span'); t.textContent = 'Hora'; d.appendChild(t);
-    [['amanecer', 'Amanecer'], ['dia', 'Día'], ['atardecer', 'Atardecer'], ['noche', 'Noche']].forEach(function (p) { var b = document.createElement('button'); b.className = 'ui-btn ui-btn--sm'; b.textContent = p[1]; b.onclick = function () { Isla.hora(p[0]); }; d.appendChild(b); });
+    [['amanecer', 'Amanecer'], ['dia', 'Día'], ['atardecer', 'Atardecer'], ['noche', 'Noche']].forEach(function (p) { var b = document.createElement('button'); b.className = 'ui-btn ui-btn--sm'; b.textContent = p[1]; b.onclick = function () { Mundo.hora(p[0]); }; d.appendChild(b); });
+    t = document.createElement('span'); t.textContent = 'Gente'; d.appendChild(t);
+    [['Entra alguien', function () { var n = todos.filter(function (x) { return gente.indexOf(x) < 0; })[0]; if (n) hay(gente.concat(n)); }], ['Sale alguien', function () { if (gente.length > 1) hay(gente.slice(0, -1)); }], ['Server apagado', function () { gente = ['Samukis']; recibir({ server: { encendido: false, jugando: 0, nombres: [] } }); }]].forEach(function (p) { var b = document.createElement('button'); b.className = 'ui-btn ui-btn--sm'; b.textContent = p[0]; b.onclick = p[1]; d.appendChild(b); });
     var mod = function (n, tuyo, off, pausa) { return { id: n, nombre: n, activo: !off, tuyo: !!tuyo, pausa: !!pausa }; };
     recibir({ cuentas: [{ id: '1', nombre: 'Samukis', activa: true, microsoft: true, piel: Demo.piel() }, { id: '2', nombre: 'Invitado', activa: false, microsoft: false }], entrar: true,
       juego: { pantalla: false, distancia: 12, fov: 70, interfaz: 0, fps: 260, vsync: true, volumen: 80, musica: 40, sensibilidad: 100, idioma: 'es_mx' },
       mods: [mod('Mi minimapa', 1), mod('Mod antiguo', 1, 1, 1), mod('Iris'), mod('ItemSwapper'), mod('Mouse Tweaks'), mod('PingWheel'), mod('Sodium'), mod('Zoomify', 0, 1)],
       shaders: { actual: '', lista: [{ id: 'a', nombre: 'Shader de ejemplo' }] }, recursos: [{ id: 'r', nombre: 'Texturas de ejemplo', activo: true }] });
-    recibir({ minecraft: '26.3', fecha: '21 de diciembre', server: { encendido: true, jugando: 5, nombres: ['Samukis', 'Magik', 'Jugador 3', 'Jugador 4', 'Jugador 5'] },
+    var todos = window.GENTE_DEMO ? Object.keys(window.GENTE_DEMO) : ['Magik', 'Jugador_2', 'Jugador_3', 'Jugador_4', 'Jugador_5', 'Jugador_6', 'Jugador_7', 'Jugador_8', 'Jugador_9'], gente = ['Samukis'].concat(todos.slice(0, 7));
+    function hay(n) { gente = n; recibir({ server: { encendido: true, jugando: n.length, nombres: n } }); }
+    recibir({ minecraft: '26.3', fecha: '21 de diciembre', pieles: window.GENTE_DEMO || {}, server: { encendido: true, jugando: gente.length, nombres: gente },
       novedades: [{ titulo: 'Minecraft 26.3', texto: 'Tu juego se actualiza solo. No tienes que instalar nada.', fecha: 'Texto de ejemplo' }, { titulo: 'Un launcher nuevo', texto: 'La isla se construye mientras baja la actualización.', fecha: 'Texto de ejemplo' }] });
-    Demo.ir(location.hash.slice(1) || 'actualizando');
+    Demo.ir(location.hash.slice(1) || 'listo');
   }
 };
-Isla.iniciar($('isla'), $('nombres')); pintar(); novedades(); perfil();
+$('b-companera').onclick = function () { enviar({ cmd: 'accion', valor: 'companera' }); };
+iniciarVestidor(); $('noticia').onclick = verNovedades; pintar(); novedades(); perfil(); personaje();
 if (host) { document.documentElement.classList.add('app'); host.addEventListener('message', function (e) { recibir(e.data); }); enviar({ cmd: 'listo' }); } else Demo.iniciar();
-document.fonts && document.fonts.ready.then(Isla._medir);
+if (!en3d && document.fonts) document.fonts.ready.then(Isla._medir);
 window.Launcher = { recibir: recibir, estado: S };
 })();

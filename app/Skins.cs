@@ -101,5 +101,23 @@ namespace Rincon
             }
             return null;
         }
+
+        /// <summary>La skin de quien está en el server, guardada un día en disco para no preguntar a cada rato. null si no tiene.</summary>
+        public Dictionary<string, object> DeVecino(string nombre)
+        {
+            if (nombre == null || !Regex.IsMatch(nombre, "^[A-Za-z0-9_]{2,16}$")) return null;
+            string d = Path.Combine(dir, "gente"), f = Path.Combine(d, nombre.ToLowerInvariant() + ".txt"); // "<slim|classic>|<png>", o "-" si no tiene
+            string t = File.Exists(f) ? Rutas.Leer(f) : null;
+            if (t == null || DateTime.UtcNow - File.GetLastWriteTimeUtc(f) > TimeSpan.FromDays(1))
+                try
+                {
+                    bool fino; byte[] png = Buscar(nombre, out fino);
+                    t = png == null ? "-" : (fino ? "slim" : "classic") + "|" + Convert.ToBase64String(png);
+                    Directory.CreateDirectory(d); Rutas.Escribir(f, t);
+                }
+                catch (Exception) { if (t == null) throw; } // sin red vale la de ayer
+            string[] n = t.Split('|'); if (n.Length != 2) return null;
+            return new Dictionary<string, object> { { "png", n[1] }, { "fino", n[0] == "slim" } };
+        }
     }
 }

@@ -18,4 +18,7 @@ cta("VIEJA","http://t/b");Es("caducada queda en espera",!k.Guardar(id,png,false,
 cta("NUEVA2","http://t/b");Es("sigue",k.Pendiente(id)==false);cta("BUENA","http://t/b");Es("se aplica al renovar",k.Pendiente(id)==true&&k.Pendiente(id)==null);
 cta("ROTA","http://t/b");bool x=false;try{k.Guardar(id,png,false,"");}catch(WebException){x=true;}Es("rechazada se olvida",x&&k.Pendiente(id)==null);
 x=false;try{k.Guardar("../../x",png,false,"");}catch(ArgumentException){x=true;}Es("id raro",x);bool f;Es("no existe",Skins.Buscar("Nadie",out f)==null&&Skins.Buscar("a/b",out f)==null);
+Es("vecino sin skin se apunta",k.DeVecino("Nadie")==null&&File.ReadAllText(d+"/skins/gente/nadie.txt")=="-"&&k.DeVecino("../x")==null);
+string g=d+"/skins/gente/zoe.txt";File.WriteAllText(g,"slim|QUJD");var ve=k.DeVecino("Zoe");Es("vecino guardado",(string)ve["png"]=="QUJD"&&(bool)ve["fino"]);
+File.SetLastWriteTimeUtc(g,DateTime.UtcNow.AddDays(-2));Skins.Api="http://127.0.0.1:1";Es("sin red vale la de ayer",(string)k.DeVecino("Zoe")["png"]=="QUJD");x=false;try{k.DeVecino("Nuevo");}catch(WebException){x=true;}Es("sin red y sin guardar avisa",x);
 Es("sin llaves en disco",!Directory.GetFiles(d+"/skins").Any(q=>File.ReadAllText(q).Contains("BUENA")));Environment.Exit(mal);return mal;}}

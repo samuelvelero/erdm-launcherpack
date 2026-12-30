@@ -36,6 +36,9 @@ namespace Rincon
             // --revisar: pone todo al día sin ventana y lo cuenta en el registro (para pruebas)
             if (Array.IndexOf(args, "--revisar") >= 0) return Motor.RevisarSinVentana(rutas);
 
+            // --app: la app del Rincón en su propia ventana. Es otro proceso: sigue abierta aunque se cierre el launcher
+            if (Array.IndexOf(args, "--app") >= 0) { AbrirApp(rutas); return 0; }
+
             bool primero;
             using (new Mutex(true, "Local\\RinconLauncher", out primero))
             using (var asomar = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\RinconAsomar"))
@@ -49,6 +52,33 @@ namespace Rincon
                 Mostrar(rutas, asomar);
             }
             return 0;
+        }
+
+        static void AbrirApp(Rutas rutas)
+        {
+            bool primera;
+            using (new Mutex(true, "Local\\RinconApp", out primera))
+            using (var asomar = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\RinconAppAsomar"))
+            {
+                if (!primera) { asomar.Set(); return; }
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                CargarNativo(rutas);
+                MostrarApp(rutas, asomar);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void MostrarApp(Rutas rutas, WaitHandle asomar)
+        {
+            Companera.Identificar();
+            var ventana = new Companera(rutas);
+            RegisteredWaitHandle espera = ThreadPool.RegisterWaitForSingleObject(asomar, (e, t) =>
+            {
+                try { ventana.BeginInvoke((Action)ventana.Asomar); } catch (InvalidOperationException) { }
+            }, null, Timeout.Infinite, false);
+            Application.Run(ventana);
+            espera.Unregister(null);
         }
 
         /// <summary>Aparte de Main: Ventana necesita las DLL incrustadas y Main todavía no sabe encontrarlas cuando empieza.</summary>

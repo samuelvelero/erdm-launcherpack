@@ -1,6 +1,16 @@
 {
   "novedades": [
     {
+      "titulo": "Tu personaje, al centro",
+      "texto": "El launcher ahora es una isla en 3D con tu skin y quienes están conectados. En Personalizar cambias tu skin y te pruebas accesorios.",
+      "fecha": "30 dic"
+    },
+    {
+      "titulo": "La app El Rincón",
+      "texto": "La app del Rincón ahora se abre desde el launcher, en su propia ventana.",
+      "fecha": "30 dic"
+    },
+    {
       "titulo": "ItemSwapper, Voxy y descargas",
       "texto": "ItemSwapper queda activado siempre, Voxy viene apagado en Esencial y las descargas aguantan redes lentas.",
       "fecha": "24 dic"
@@ -23,17 +33,23 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 3,
+    "version": 4,
     "archivos": {
-      "avatar.js": "0783bbd9346fb5d8127fe243befc671ecbff373eda10341eaa215591c07a7a7c",
-      "index.html": "1fefb192fadea8fcba9b95b77f1382d6bb6681975f2019d4b7a6e0106bf78b3d",
+      "accesorios.js": "34a060a026c66b7551b9f1b7adcb34e16e07d98a0332a649e133e2bf883fed76",
+      "cos-mates.js": "51b8db9936e9c7c46129e8c5dc626927488e99057a6b9f850aeaee6c5671457c",
+      "cos-motor.js": "a2efee6bae780ce84b7f0fc3a784f91c4ae51774a62d02c8775afde29a1b96b7",
+      "cos-ropa.js": "d86b62c4d316b7f19f9a862c00b000933f5026dacdd35fe9c4fd3ec003071a6d",
+      "cos-vivo.js": "928366c74842ec4171ffc27631477405265f01f1b9a2320c6c05e21652efaccc",
+      "escena.js": "bc71874bc647ce56bad72e2ce06aef22917d19b5966337cde608336a5010fd7b",
+      "index.html": "b621362767885adfce403f7cadee1bdf9aa7ed57725d5fa39d6fa6a282f2a809",
       "isla.js": "5140fba53c676b3d731364ffcf0b6a1365ad8ba43340c7c81705d330eed76d70",
       "jersey10.woff2": "a606eb9b440abe7386c0e8aa2c081fb40d4a241758e2b0e49fdd963741ac4590",
       "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
       "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
-      "launcher.css": "d18a3274fe7fb91cb954cbdbb9e38a8ad6d35f031d99ddb5d3f01a9593ecc752",
-      "launcher.js": "74e07784717155e350babad5f5d2b8555c88918c87b9eeb774edd0cdfdbf3c1b",
-      "logo.png": "55931dbd7525d647fd07a99eb9aabd860946793128a7cc5b19e19e21b7e6c114"
+      "lar.png": "d76f72e9f6b7fdcb000b08cb6fea0db2013f8139ebb6e4dd0162f0291690e489",
+      "launcher.css": "14c02ec78e2c8ae2daf014f7c74bfb789520c4a08e0af0dd3d4fb1ae7a23ca69",
+      "launcher.js": "4eb03ef4e761eadfa94992a82b8dd0e9c0f4b97147b2aba2f4ff60ebf71d0b8f",
+      "logo.png": "a85ee383421a6e8391b9d2f3daf1a43538d37892aa203ce6711c91c2e6031873"
     }
   },
   "repartidos": [
@@ -210,8 +226,8 @@
     "zoomify-2.16.1+26.2.jar"
   ],
   "app": {
-    "version": "2.4.6",
-    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher/exe/Rincon-2.4.6.exe",
-    "sha256": "cbb72f2263488e5aa484531096ecdf9a9f12ec6903ae8b3bd9fde1988938f627"
+    "version": "2.6.1",
+    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher/exe/Rincon-2.6.1.exe",
+    "sha256": "4c4642c465ed1ccf49cddee63a212b9b825bf598eac9ee92b5fbac4f4e8dc1af"
   }
 }

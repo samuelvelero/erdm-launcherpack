@@ -190,11 +190,19 @@ namespace Rincon
                 Rutas.Escribir(r.Dato("app-rechazada.txt"), rechazo); try { File.Delete(prueba); } catch (Exception) { }
                 return false;
             }
-            if (File.Exists(vieja)) File.Delete(vieja);
+            foreach (string x in Directory.GetFiles(Path.GetDirectoryName(yo), "Rincon.exe.viejo-*")) try { File.Delete(x); } catch (Exception) { }
+            Quitar(vieja);
             File.Move(yo, vieja);
             try { File.Move(prueba, yo); } catch { File.Move(vieja, yo); throw; }
             r.Log("launcher " + nueva + " instalado");
             return true;
+        }
+
+        /// <summary>La app puede llevar días abierta con ese mismo .exe: Windows no deja borrarlo, pero sí cambiarle el nombre.</summary>
+        static void Quitar(string exe)
+        {
+            if (!File.Exists(exe)) return;
+            try { File.Delete(exe); } catch (Exception) { File.Move(exe, Path.Combine(Path.GetDirectoryName(exe), "Rincon.exe.viejo-" + DateTime.Now.Ticks)); }
         }
 
         /// <summary>El launcher nuevo no arrancó: vuelve el anterior y hoy no se insiste con esa versión.</summary>
@@ -202,7 +210,7 @@ namespace Rincon
         {
             string mala = System.Diagnostics.FileVersionInfo.GetVersionInfo(yo).ProductVersion ?? ""; Version v;
             if (Version.TryParse(Regex.Match(mala, @"^\d+\.\d+\.\d+").Value, out v)) Rutas.Escribir(r.Dato("app-rechazada.txt"), v + "|" + DateTime.Now.ToString("yyyy-MM-dd"));
-            File.Delete(yo); File.Copy(yo + ".anterior", yo);
+            Quitar(yo); File.Copy(yo + ".anterior", yo);
             r.Log("el launcher " + mala + " no arrancó: vuelve el anterior");
         }
 
@@ -211,12 +219,12 @@ namespace Rincon
         {
             EnviarAjustes();
             EnviarCuentas();
-            vueltas = 0; vigia.Change(0, 2500);
+            vueltas = 0; vecinos = new HashSet<string>(); vigia.Change(0, 2500);
             // Tras recargarse con una interfaz nueva, lo que el jugador pausó sigue en pausa
             if (pausada) { if (novedades != null) enviar(M("novedades", novedades)); Estado("pausada"); } else Revisar(false);
         }
         object novedades;
-        void EnviarAjustes() { enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "memoriaIdeal", MemoriaIdeal(Ram()), "cerrar", CerrarAlJugar, "app", Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + (Canal == "pruebas" ? " (pruebas)" : "")))); }
+        void EnviarAjustes() { enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "memoriaIdeal", MemoriaIdeal(Ram()), "cerrar", CerrarAlJugar, "companera", Companera.Nombre, "app", Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + (Canal == "pruebas" ? " (pruebas)" : "")))); }
 
         public void Revisar(bool forzar)
         {
@@ -619,8 +627,26 @@ namespace Rincon
         void Ping()
         {
             if (servidor == "") { vueltas = 0; return; }
-            try { enviar(M("server", Servidor.Preguntar(servidor))); }
+            try { var s = Servidor.Preguntar(servidor); enviar(M("server", s)); PielesDe((List<string>)s["nombres"]); }
             catch (Exception) { enviar(M("server", M("encendido", false, "jugando", 0, "nombres", new string[0]))); }
+        }
+
+        // La interfaz recuerda las que ya recibió: solo se mandan las de quien acaba de llegar
+        HashSet<string> vecinos = new HashSet<string>(); int buscandoPieles;
+        void PielesDe(List<string> nombres)
+        {
+            if (Interlocked.Exchange(ref buscandoPieles, 1) == 1) return;
+            var ya = vecinos; var faltan = nombres.Where(n => !ya.Contains(n)).ToList();
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                foreach (string n in faltan)
+                {
+                    if (parado) break;
+                    try { var p = Skins.DeVecino(n); ya.Add(n); if (p != null) enviar(M("pieles", M(n, p))); }
+                    catch (Exception ex) { r.Log("skin de " + n + ": " + ex.Message); } // se reintenta en la próxima vuelta
+                }
+                buscandoPieles = 0;
+            });
         }
 
         // ---------------------------------------------------------------- perfiles
@@ -644,8 +670,20 @@ namespace Rincon
         public void Cuenta(string que, string id)
         {
             if (que == "agregar") { try { cuentasAntes = new HashSet<string>(Cuentas.Lista().Select(x => (string)x["id"])); } catch (Exception) { cuentasAntes = new HashSet<string>(); } Accion("cuenta"); return; }
-            if (Libre()) { if (que == "elegir") Cuentas.Elegir(id); else if (que == "quitar") Cuentas.Quitar(id); }
+            bool nueva = false;
+            if (Libre())
+            {
+                if (que == "elegir") Cuentas.Elegir(id);
+                else if (que == "quitar") Cuentas.Quitar(id);
+                else if (que == "nueva")
+                {
+                    string err = Cuentas.Agregar(id);
+                    if (err != null) Aviso("No se agregó", err, "danger");
+                    else { r.Log("cuenta agregada"); nueva = true; }
+                }
+            }
             EnviarCuentas();
+            if (nueva) enviar(M("cuentaNueva", (id ?? "").Trim()));
         }
 
         // ---------------------------------------------------------------- skin
@@ -778,6 +816,7 @@ namespace Rincon
         public void Accion(string a)
         {
             if (a == "cuenta") Process.Start(new ProcessStartInfo(r.Prism) { WorkingDirectory = r.Raiz, UseShellExecute = false });
+            else if (a == "companera") Process.Start(new ProcessStartInfo(System.Windows.Forms.Application.ExecutablePath, "--app --raiz \"" + r.Raiz.TrimEnd('\\') + "\"") { UseShellExecute = false });
             else if (a == "carpeta") Process.Start("explorer.exe", "\"" + r.Minecraft + "\"");
             else if (a == "registro") Process.Start("notepad.exe", "\"" + r.Dato("rincon.log") + "\"");
             else if (a == "capturas") { Directory.CreateDirectory(r.Mc("screenshots")); Process.Start("explorer.exe", "\"" + r.Mc("screenshots") + "\""); }
