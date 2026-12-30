@@ -88,6 +88,8 @@ body:has(#velo:not([hidden])) .ui-toasts{top:auto;bottom:var(--space-4)}
 #v-ropero button:hover,#v-ropero button:focus-visible{border-color:var(--focus);color:var(--text-strong)}
 #v-ropero button[aria-pressed=true]{background:var(--panel-deep);box-shadow:inset 0 0 0 4px var(--primary)}
 #v-ropero canvas{height:112px;width:auto;image-rendering:pixelated}
+#v-ropero .borra{display:grid;height:32px;padding:0;color:var(--text);background:var(--ink);border:0}#v-ropero .borra:hover,#v-ropero .borra:focus-visible{color:var(--text-strong)}
+#s-nota .enlace{padding:0 4px;font:inherit;color:var(--accent);background:none;border:0;text-decoration:underline;cursor:pointer;outline:none}#s-nota .enlace:hover,#s-nota .enlace:focus-visible{color:var(--text-strong);box-shadow:0 0 0 3px var(--focus)}
 .v-pie{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-3) var(--space-4) var(--space-4)}
 .v-pie p{margin:0}.v-pie p:empty{display:none}
 .vistiendo #noticia,.vistiendo #b-personalizar,.vistiendo #mando,.vistiendo #piso{display:none}
@@ -139,7 +141,7 @@ body:has(.vistiendo) .ui-toasts{top:16px;left:30%;right:auto;transform:translate
   #mando{left:var(--space-4);right:var(--space-4);bottom:var(--space-4);width:auto;gap:var(--space-2)}
   #b-personalizar{bottom:214px}
   #noticia{display:none}
-  #vestidor{left:0;right:0;bottom:0;top:42%;width:auto;flex-direction:column;align-items:stretch}#v-ventana{height:auto;min-height:0}#v-ropero{display:flex;overflow-x:auto}#v-ropero button{flex:0 0 84px}
+  #vestidor{left:0;right:0;bottom:0;top:42%;width:auto;flex-direction:column;align-items:stretch}#v-ventana{height:auto;min-height:0}#v-ropero{display:flex;flex:none;overflow-x:auto}#v-ropero>button,#v-ropero .con-borra{flex:0 0 84px}
   #a-partes{flex-direction:row}.ran{flex:1 0 44px;width:auto;height:44px}.ran.puesto{box-shadow:inset 0 -4px 0 var(--primary)}#a-colores{flex-wrap:nowrap;overflow-x:auto}
   .ajustes .ui-tabs{overflow-x:auto}.ajustes .ui-tab{flex:none;padding:0 var(--space-2) var(--px)}
   .packs{grid-template-columns:1fr}.pack canvas{display:none}

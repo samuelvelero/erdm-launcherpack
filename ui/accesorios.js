@@ -8,7 +8,7 @@ var K = window.Vestidor, Mundo = null, $ = function (i) { return document.getEle
 // Piezas del Vestidor que Samuel todavía no aprueba: no salen aquí hasta que lo haga
 var FALTAN = { loro: 1, pantuflas: 1 };
 // Mientras no estén a la venta solo se prueban: nada queda puesto al salir de Personalizar ni al cerrar el launcher
-var VENTA = false;
+var VENTA = window.VENTA_MUESTRA === true;
 var MENU = {skin:'000000000111000000001111000000011110000000111100000001111000000011110000001001100000011100000000011110000000011110000000111100000000111000000000',cabeza:'000000000000000111111000000111111000000111111000000111111000000111111000000000000000000111111000111111111111111111111111000000000000000000000000',cara:'000000000000011111111110011111111110011111111110011001100110011001100110011111111110011111111110011100001110011111111110011111111110000000000000',brazos:'000011110000000011110000000011110000000011110000111111111111111111111111111000000111111000000111111000000111111000000111111000000111000000000000',conj:'001110011100001010010100000111111000000000000000111110011111111110011111000000000000011110011110011110011110011110011110011110011110011110011110',traje:'000011110000000011110000000011110000001111111100001111111100001111111100001111111100001111111100000011110000000011110000000011110000000011110000',torso:'000000000000011100001110111111111111111111111111111111111111110111111011000111111000000111111000000111111000000111111000000111111000000000000000',piernas:'000000000000001111111100001111111100001111111100001111111100001110011100001110011100001110011100001110011100001110011100001110011100000000000000',pies:'000000000000001111100000001111100000001111100000001111100000001111110000001111111100001111111110001111111110000000000000001111111110000000000000',hada:'000001100000000001100000000011110000000011110000111111111111011111111110001111111100000111111000001111111100001110011100011100001110011000000110',eventos:'001100001100001100001100111111111111111111111111000000000000111111111111100110011001100110011001111111111111100110011111100110011111111111111111',looks:'000011100000000010110000000000110000000001100000000001100000000011110000000110011000001100001100011000000110110000000011111111111111000000000000'};
 // Cada parte: nombre, ranuras y dónde mira la cámara [altura en bloques, cuánto se acerca]; sin eso, cuerpo entero
 var PARTES = [['skin', 'Skin', []], ['cabeza', 'Cabeza', ['cabeza'], [1.62, .66]], ['cara', 'Cara', ['cara3', 'ojos', 'cara'], [1.62, .5]], ['brazos', 'Brazos', ['posado', 'hombros', 'manos', 'muneca'], [1.12, .84]], ['torso', 'Torso', ['pecho', 'cuello', 'torso', 'espalda', 'cola'], [1.12, .7]], ['piernas', 'Piernas', ['piernas', 'cintura', 'rodillas'], [.62, .66]], ['pies', 'Pies', ['medias', 'pies'], [.35, .58]], ['piel', 'Tu piel', ['material']], ['hada', 'Alrededor', ['aura', 'pasa', 'hada'], [.95, 1.3]], ['traje', 'Disfraces', ['traje']], ['conj', 'Conjuntos', []], ['looks', 'Mis looks', []]];
@@ -92,7 +92,7 @@ function conjuntos() { return K.CONJUNTOS.map(function (c) { // sin la pieza que
 function tarjeta(c, n, sub, on, f) { var b = nuevo('button', 'pre'); b.type = 'button'; b.appendChild(c); b.appendChild(nuevo('b', '', n)); if (sub) b.appendChild(nuevo('small', '', sub)); if (on != null) b.setAttribute('aria-pressed', !!on); b.onclick = f; return b; }
 function pintar() {
   var piel = parte === 'skin', v = $('vestidor'); $('v-skin').hidden = !piel; v.querySelector('.v-pie').hidden = !piel; $('a-rejilla').hidden = $('a-pieza').hidden = piel; $('a-pie').hidden = piel;
-  var foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null; menu(); $('a-titulo').textContent = PARTES.filter(function (x) { return x[0] === parte; })[0][1]; if (piel) $('a-rejilla').textContent = ''; else { rejilla(); pieza(); pie(); }
+  var foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null; menu(); $('a-titulo').textContent = PARTES.filter(function (x) { return x[0] === parte; })[0][1]; if (piel) $('a-rejilla').textContent = ''; else { rejilla(); pieza(); pie(); } if (VENTA) { if (piel) { $('a-compra').hidden = true; Tienda.llegada(); } else Tienda.pintar(); }
   if (foco) { var b = v.querySelector('[data-k="' + foco + '"]'); if (b) b.focus({ preventScroll: true }); }
 }
 function menu() {
@@ -113,7 +113,7 @@ function rejilla() {
     // Los zapatos de un disfraz solo salen si llevas ese disfraz
     catalogo().filter(function (q) { return p[2].indexOf(q.s) >= 0 && (!q.de || L.traje && L.traje[0] === q.de); }).sort(function (a, b) { return orden(a) - orden(b) || b.d3 - a.d3; }).forEach(function (q) {
       var s = seccion(q), a = L[q.s], on = a && a[0] === q.id, b; if (s && s !== sec && (p[2].length > 1 || p[0] === 'cabeza')) g.appendChild(nuevo('h3', '', s)); sec = s;
-      b = tarjeta(dePieza(q, on ? a[1] : q.ini || 0), q.n, q.premio ? 'Se gana' : q.para === 'evento' ? 'De evento' : '', on, function () { pon(q); }); b.dataset.k = q.id; prueba(b, function () { return on ? L : K.ponerEn(copia(L), q, q.ini || 0); }); g.appendChild(b);
+      b = tarjeta(dePieza(q, on ? a[1] : q.ini || 0), q.n, VENTA ? Tienda.etiqueta(q) : q.premio ? 'Se gana' : q.para === 'evento' ? 'De evento' : '', on, function () { pon(q); }); b.dataset.k = q.id; prueba(b, function () { return on ? L : K.ponerEn(copia(L), q, q.ini || 0); }); g.appendChild(b);
     });
   }
   g.appendChild(nuevo('p', 'ancho', VENTA ? 'Por ahora solo se ven aquí, en tu launcher.' : 'Puedes probártelos aquí. Todavía no están a la venta.'));
@@ -144,7 +144,13 @@ window.Accesorios = K && K.VIVO ? {
     if (id !== cuenta) antes = []; cuenta = id; L = look(id); parte = 'skin'; corre = true; previo = 0; requestAnimationFrame(cuadro); elige(parte);
   },
   // Lo que impide salir: hay algo puesto que todavía no se puede usar
-  debeQuitar: function () { return !VENTA && Object.keys(L).length > 0; },
+  debeQuitar: function () { return VENTA ? Tienda.faltan() > 0 : Object.keys(L).length > 0; },
+  // Para la tienda: lo que llevas, lo que está elegido y cómo se dibuja
+  venta: VENTA, pintar: pintar, saldo: function (s) { Tienda.saldo(s); if (corre) pintar(); }, puesto: function () { return copia(L); },
+  elegida: function () { var c = parte === 'conj' && conjuntos().filter(lleva)[0], q = ranura && L[ranura] && K.POR[L[ranura][0]]; if (q && q.de) q = K.POR[q.de]; return c ? { id: c.id, n: c.n, precio: c.precio, c: c, piezas: c.piezas } : q && parte !== 'conj' && parte !== 'looks' ? { id: q.id, n: q.n, precio: q.precio || 0, q: q, piezas: [q] } : null; },
+  mini: function (x) { return x.c ? miniatura('conj', deTi(x.c.l), 'C' + x.c.id + Mundo.sello, x.c.m, true) : dePieza(x.q, L[x.q.s] && L[x.q.s][0] === x.q.id ? L[x.q.s][1] : x.q.ini || 0); },
+  probar: function (id) { var q = K.POR[id], p = PARTES.filter(function (x) { return x[2].indexOf(q.s) >= 0; })[0]; elige(p[0]); if (!L[q.s] || L[q.s][0] !== id) pon(q); var b = document.querySelector('[data-k="' + id + '"]'); if (b) b.scrollIntoView({ block: 'nearest' }); },
+  quitarAjenas: function (mio) { cambia(function () { for (var s in L) if (!mio(K.POR[L[s][0]])) delete L[s]; }); },
   cerrar: function () { corre = false; previa = false; if (!VENTA) { L = {}; antes = []; } vestir(); Mundo.acercar(null); }
 } : null;
 })();

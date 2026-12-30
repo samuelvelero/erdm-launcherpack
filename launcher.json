@@ -18,24 +18,26 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 23,
+    "version": 24,
     "archivos": {
-      "accesorios.js": "ee07efc2e875f6b20c19dd0f4f5f118af0fcb17de3fae74ecc1853a196c6e317",
+      "accesorios.js": "22628edc42161d1d4f8a25a5480d7f63dbfdba95158c50736c5a2660769b6f29",
       "cos-lotes.js": "e158c77bbed10b588006dd43bcdc02d349eff3e1c6c38388809f1f9b4bd62de2",
       "cos-mates.js": "51b8db9936e9c7c46129e8c5dc626927488e99057a6b9f850aeaee6c5671457c",
       "cos-motor.js": "ba9c1dec04d978c322fb0cd29fb382ab481a6e0d59c5313f5c15766908eb5ea4",
       "cos-ropa.js": "8e5bfe1e99127b7f5fbb95acce3512ad67f24e51c4669904c77a200e2caf2e18",
       "cos-vivo.js": "1e1c88c4a07c5ca92ebc08f6ff32bf2e5ea274380a85cabc31637a91ed1e17bd",
       "escena.js": "ec53332dc2c9965526715c738c25e6bff9093e2f94d3a5f9051225729fe759e3",
-      "index.html": "858987e27a8914c69ad0d4a4d9bf5c27f7acea2efd40aef14996cf4a068db052",
+      "index.html": "09e870962b3f9f48da27fee5c05117543537898db2e3f938e5a59b2dd16c238a",
       "isla.js": "5140fba53c676b3d731364ffcf0b6a1365ad8ba43340c7c81705d330eed76d70",
       "jersey10.woff2": "a606eb9b440abe7386c0e8aa2c081fb40d4a241758e2b0e49fdd963741ac4590",
       "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
       "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
       "lar.png": "d76f72e9f6b7fdcb000b08cb6fea0db2013f8139ebb6e4dd0162f0291690e489",
-      "launcher.css": "14c02ec78e2c8ae2daf014f7c74bfb789520c4a08e0af0dd3d4fb1ae7a23ca69",
-      "launcher.js": "4eb03ef4e761eadfa94992a82b8dd0e9c0f4b97147b2aba2f4ff60ebf71d0b8f",
-      "logo.png": "a85ee383421a6e8391b9d2f3daf1a43538d37892aa203ce6711c91c2e6031873"
+      "launcher.css": "d9a835535239a5370d609f543bb4757434568f8c63dcb8c2952e48e5fcddff5c",
+      "launcher.js": "78a1900f1847aae732ef8af74f5e7f25288535da7f8721e98f062dce1fba04e0",
+      "logo.png": "a85ee383421a6e8391b9d2f3daf1a43538d37892aa203ce6711c91c2e6031873",
+      "tienda.css": "b3a531ddf44a3b39a50c5a8a00068c280be7e071c0b39ef31f7512eb1dd40657",
+      "tienda.js": "bab9344137220d0bfb8305c8a16f40e2d3bf93afaafd42a912360a22a5b1cbbd"
     }
   },
   "repartidos": [

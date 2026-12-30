@@ -192,9 +192,17 @@ function ropero() { try { return JSON.parse(localStorage.getItem('ropero')) || [
 var enMemoria = [];
 function recordar(png, fino) {
   var l = ropero(); if (l.some(function (x) { return x.png === png; })) l.forEach(function (x) { if (x.png === png) x.fino = !!fino; }); else l.unshift({ png: png, fino: !!fino });
-  enMemoria = l.slice(0, 11); try { localStorage.setItem('ropero', JSON.stringify(enMemoria)); } catch (e) {}
+  guardarRopero(l.slice(0, 11));
 }
+function guardarRopero(l) { enMemoria = l; try { localStorage.setItem('ropero', JSON.stringify(l)); } catch (e) {} }
 function decir(t) { $('s-nota').textContent = t; }
+// Saca una skin de las recientes de este equipo. No cambia la que llevas, y se puede deshacer
+function olvidar(x, n) {
+  var l = ropero(), i = l.findIndex(function (q) { return q.png === x.png; }), nota = $('s-nota').textContent, b = nuevo('button', 'enlace', 'Deshacer'), q; if (i < 0) return;
+  l.splice(i, 1); guardarRopero(l); listarRopero(); decir('Skin eliminada de las recientes. '); b.type = 'button'; $('s-nota').appendChild(b);
+  b.onclick = function () { var l = ropero(); if (!l.some(function (q) { return q.png === x.png; })) { l.splice(i, 0, x); guardarRopero(l.slice(0, 11)); } listarRopero(); decir(/Deshacer$/.test(nota) ? '' : nota); q = $('v-ropero').querySelectorAll('.borra')[n]; if (q) q.focus({ preventScroll: true }); };
+  b.focus({ preventScroll: true });
+}
 function vestidor() {
   var c = activa(); if (!c) return perfiles();
   if (!$('velo').hidden) cerrar();
@@ -206,6 +214,7 @@ function vestidor() {
 }
 // Los cosméticos solo se prueban: hasta que estén a la venta no se sale con ellos puestos
 function volver() {
+  if (V && window.Accesorios && Accesorios.venta && Accesorios.debeQuitar()) return Tienda.alSalir(salir);
   if (!V) return; if (!window.Accesorios || !Accesorios.debeQuitar()) return salir();
   abrir('Quítate los cosméticos', '<p>Todavía no están a la venta, así que por ahora solo puedes probártelos aquí.</p>', '<button class="ui-btn ui-btn--primary" id="quitar-salir">Quitar todo y salir</button><button class="ui-btn" id="seguir">Seguir probando</button>');
   $('quitar-salir').onclick = function () { cerrar(); salir(); }; $('seguir').onclick = cerrar; $('quitar-salir').focus({ preventScroll: true });
@@ -219,7 +228,7 @@ function poner(src, fino, nueva) {
   imagen(src, function (i) {
     if (V !== v) return;
     if (!Mundo.skin(i, fino)) return decir('Esa imagen no es una skin: tiene que medir 64×64 o 64×32.');
-    V.puesta = Mundo.png(); if (!nueva || nueva === 'propia') recordar(V.puesta, Mundo.esFino); listarRopero(); finos();
+    V.puesta = Mundo.png(); if (!nueva) V.actual = V.puesta; if (!nueva || nueva === 'propia') recordar(V.puesta, Mundo.esFino); listarRopero(); finos();
     if (nueva) { Mundo.gesto(18); cambio(); }
   }, function () { decir('No se pudo leer esa imagen.'); });
 }
@@ -233,7 +242,10 @@ function listarRopero() {
   var r = $('v-ropero'), b = nuevo('button'); r.textContent = ''; b.innerHTML = svg('plus', 24); b.appendChild(nuevo('span', '', 'Elegir imagen')); b.onclick = function () { $('v-archivo').click(); }; r.appendChild(b);
   ropero().forEach(function (x, n) {
     if (!/^[A-Za-z0-9+\/=]+$/.test(x.png)) return; var b = nuevo('button'), k = nuevo('canvas'); deFrente(k, x.png, x.fino); b.appendChild(k);
-    b.setAttribute('aria-pressed', x.png === V.puesta); b.setAttribute('aria-label', 'Skin guardada ' + (n + 1)); b.onclick = function () { if (x.png !== V.puesta) poner('data:image/png;base64,' + x.png, x.fino, 'otra'); }; r.appendChild(b);
+    b.setAttribute('aria-pressed', x.png === V.puesta); b.setAttribute('aria-label', 'Skin guardada ' + (n + 1)); b.onclick = function () { if (x.png !== V.puesta) poner('data:image/png;base64,' + x.png, x.fino, 'otra'); };
+    // La que llevas puesta no se borra: volvería sola a la lista
+    var d = nuevo('div', 'con-borra'), q; d.appendChild(b); r.appendChild(d); if (x.png === V.actual) return; var k2 = r.querySelectorAll('.borra').length;
+    q = nuevo('button', 'borra'); q.type = 'button'; q.title = 'Eliminar de las recientes'; q.setAttribute('aria-label', 'Eliminar la skin guardada ' + (n + 1)); q.innerHTML = svg('close', 16); q.onclick = function () { olvidar(x, k2); }; d.appendChild(q);
   });
 }
 function iniciarVestidor() {
@@ -244,15 +256,15 @@ function iniciarVestidor() {
   zona.addEventListener('dragover', function (e) { e.preventDefault(); }); zona.addEventListener('drop', function (e) { e.preventDefault(); archivo(e.dataTransfer.files[0]); });
   $('buscar').onsubmit = function (e) { e.preventDefault(); var q = $('quien').value.trim(); if (!/^\w{2,16}$/.test(q)) return decir('Escribe el nombre exacto del jugador.'); decir('Buscando a ' + q); enviar({ cmd: 'skin', clave: 'buscar', valor: q }); };
   $('guardar').onclick = function () {
-    var png = Mundo.png(); recordar(png, Mundo.esFino); V.cambiada = false; $('guardar').disabled = true; decir(''); listarRopero(); Mundo.gesto(24); yoPuesta = '';
+    var png = Mundo.png(); V.actual = png; recordar(png, Mundo.esFino); V.cambiada = false; $('guardar').disabled = true; decir(''); listarRopero(); Mundo.gesto(24); yoPuesta = '';
     enviar({ cmd: 'skin', clave: 'guardar', id: V.id, valor: png, fino: Mundo.esFino });
   };
   $('v-volver').innerHTML = '<svg viewBox="0 0 16 16" width="48" height="48" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 2h2v2H7zM5 4h2v2H5zM3 6h2v1h9v2H5v1H3V9H2V7h1zM5 10h2v2H5zM7 12h2v2H7z"/></svg>'; $('v-volver').onclick = volver;
   ERDMUI.mejorar($('vestidor'));
   addEventListener('keydown', function (e) { if (e.key === 'Escape' && V && $('velo').hidden && !e.defaultPrevented) volver(); });
   // A dónde va lo que se paga: se queda al pie del panel hasta que lo cierren
-  var pr = $('v-promesa'); try { pr.hidden = localStorage.getItem('promesa') === 'vista'; } catch (e) {}
-  pr.querySelector('button').innerHTML = svg('close'); pr.querySelector('button').onclick = function () { pr.hidden = true; try { localStorage.setItem('promesa', 'vista'); } catch (e) {} $('v-volver').focus({ preventScroll: true }); };
+  var pr = $('v-promesa'); try { pr.hidden = localStorage.getItem('promesa-2') === 'vista'; } catch (e) {}
+  pr.querySelector('button').innerHTML = svg('close'); pr.querySelector('button').onclick = function () { pr.hidden = true; try { localStorage.setItem('promesa-2', 'vista'); } catch (e) {} $('v-volver').focus({ preventScroll: true }); };
   $('b-personalizar').onclick = vestidor;
   // Tu personaje es el botón grande de Personalizar
   if (en3d) { Mundo.clicYo = function () { $('b-personalizar').click(); }; Mundo.sobreYo = function (s) { $('app').classList.toggle('sobre-yo', s && !V); }; }
@@ -446,5 +458,5 @@ $('b-companera').onclick = function () { enviar({ cmd: 'accion', valor: 'compane
 iniciarVestidor(); $('noticia').onclick = verNovedades; pintar(); novedades(); perfil(); personaje();
 if (host) { document.documentElement.classList.add('app'); host.addEventListener('message', function (e) { recibir(e.data); }); enviar({ cmd: 'listo' }); } else Demo.iniciar();
 if (!en3d && document.fonts) document.fonts.ready.then(Isla._medir);
-window.Launcher = { recibir: recibir, estado: S };
+window.Launcher = { recibir: recibir, estado: S, abrir: abrir, cerrar: cerrar, avisar: avisar, interruptor: interruptor, gesto: function (n) { Mundo.gesto(n); }, yo: function () { var c = activa(); return c ? c.nombre : ''; }, cara: function (n) { var p = S.pieles && S.pieles[n]; return cara({ piel: p ? p.png : Escena.pielDe(n).toDataURL().split(',')[1] }); } };
 })();
