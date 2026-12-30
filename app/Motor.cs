@@ -672,32 +672,28 @@ namespace Rincon
             });
         }
 
-        /// <summary>Con Prism o el juego abiertos no se puede: al cerrarse reescriben sus archivos y se perdería el cambio.</summary>
-        bool Libre()
-        {
-            string que = JuegoAbierto() ? "Minecraft" : Mios("prismlauncher").Any() ? "la ventana de Prism" : null;
-            if (que == null && !ocupado) return true;
-            Aviso("No se guardó", que == null ? "Espera a que termine la actualización." : "Cierra " + que + " y vuelve a intentarlo.", "danger");
-            return false;
-        }
+        /// <summary>Lo que hay que cerrar antes de guardar, o null. Con Prism o el juego abiertos no se puede: al cerrarse reescriben sus archivos y se perdería el cambio.</summary>
+        string Impide() { return JuegoAbierto() ? "Minecraft" : Mios("prismlauncher").Any() ? "la ventana de Prism" : null; }
 
+        readonly object cuentasCandado = new object();
         public void Cuenta(string que, string id)
         {
             if (que == "agregar") { try { cuentasAntes = new HashSet<string>(Cuentas.Lista().Select(x => (string)x["id"])); } catch (Exception) { cuentasAntes = new HashSet<string>(); } Accion("cuenta"); return; }
-            bool nueva = false;
-            if (Libre())
-            {
-                if (que == "elegir") Cuentas.Elegir(id);
-                else if (que == "quitar") Cuentas.Quitar(id);
-                else if (que == "nueva")
+            // La actualización no toca las cuentas: se guardan también mientras baja
+            string cierra = Impide(), err = cierra == null ? null : "Cierra " + cierra + " y vuelve a intentarlo.";
+            if (err == null)
+                try
                 {
-                    string err = Cuentas.Agregar(id);
-                    if (err != null) Aviso("No se agregó", err, "danger");
-                    else { r.Log("cuenta agregada"); nueva = true; }
+                    lock (cuentasCandado)
+                        if (que == "elegir") Cuentas.Elegir(id);
+                        else if (que == "quitar") Cuentas.Quitar(id);
+                        else if (que == "nueva" && (err = Cuentas.Agregar(id)) == null) r.Log("cuenta agregada");
                 }
-            }
+                catch (Exception ex) { r.Log("cuentas: " + ex); err = Explicar(ex); }
             EnviarCuentas();
-            if (nueva) enviar(M("cuentaNueva", (id ?? "").Trim()));
+            // El error del nombre nuevo se muestra junto a lo que escribió, sin borrarlo
+            if (que == "nueva") enviar(err == null ? M("cuentaNueva", (id ?? "").Trim()) : M("cuentaError", err));
+            else if (err != null) Aviso("No se guardó", err, "danger");
         }
 
         // ---------------------------------------------------------------- skin
@@ -762,6 +758,7 @@ namespace Rincon
             });
         }
 
+        readonly object ajustesCandado = new object(); // los que esperaban se guardan de uno en uno
         public void CambiarJuego(string que, string id, object valor)
         {
             Task.Run(() =>
@@ -769,8 +766,13 @@ namespace Rincon
                 try
                 {
                     if (que == "entrar") { if (Equals(valor, true)) File.Delete(r.Dato("entrar-por-el-menu.txt")); else Rutas.Escribir(r.Dato("entrar-por-el-menu.txt"), "1"); return; }
-                    if (!Libre()) { EnviarJuego(); return; }
+                    // La actualización también escribe estos archivos: el cambio espera a que termine y se guarda solo
+                    while (ocupado && !parado) Thread.Sleep(200);
+                    if (parado) return;
+                    string cierra = Impide();
+                    if (cierra != null) { Aviso("No se guardó", "Cierra " + cierra + " y vuelve a intentarlo.", "danger"); EnviarJuego(); return; }
                     var o = new Opciones(r.Minecraft); bool bien = true;
+                    lock (ajustesCandado)
                     if (que == "opcion") bien = o.Poner(id, valor);
                     else if (que == "recurso") bien = o.Recurso(id, Equals(valor, true));
                     else if (que == "shader") bien = o.Shader(id ?? "");
