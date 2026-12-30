@@ -30,12 +30,8 @@ namespace Rincon
             Icon = new Icon(new MemoryStream(Programa.Recurso("ERDM.ico")));
             FormBorderStyle = FormBorderStyle.None;
             BackColor = Color.FromArgb(0x13, 0x13, 0x13);
-            StartPosition = FormStartPosition.CenterScreen;
-            using (Graphics g = CreateGraphics())
-            {
-                Rectangle a = Screen.PrimaryScreen.WorkingArea;
-                ClientSize = new Size(Math.Min(a.Width, (int)(1100 * g.DpiX / 96)), Math.Min(a.Height, (int)(680 * g.DpiY / 96)));
-            }
+            StartPosition = FormStartPosition.Manual;
+            Bounds = AlCentro(1100, 680);
             Controls.Add(web);
             motor = new Motor(rutas, Enviar);
             cosmeticos = new Cosmeticos(rutas, Enviar, url => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }));
@@ -84,6 +80,19 @@ namespace Rincon
             });
             Load += async (s, e) => await Iniciar();
             FormClosing += (s, e) => motor.Parar();
+        }
+
+        public static float Escala() { using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) return g.DpiX / 96; }
+
+        /// <summary>
+        /// El centro de la pantalla donde está el mouse, sin salirse de ella ni tapar la barra de tareas. No se usa CenterScreen: Windows
+        /// centra la ventana con el tamaño que tiene al crearse, y si después crece se va hacia abajo a la derecha.
+        /// </summary>
+        public static Rectangle AlCentro(int ancho, int alto)
+        {
+            Rectangle a = Screen.FromPoint(Cursor.Position).WorkingArea; float e = Escala();
+            int w = Math.Min(a.Width, (int)(ancho * e)), h = Math.Min(a.Height, (int)(alto * e));
+            return new Rectangle(a.X + (a.Width - w) / 2, a.Y + (a.Height - h) / 2, w, h);
         }
 
         // Botón de la barra de tareas también en una ventana sin marco
