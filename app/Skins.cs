@@ -76,7 +76,7 @@ namespace Rincon
 
         static byte[] Bajar(string url)
         {
-            var q = (HttpWebRequest)WebRequest.Create(url); q.Timeout = q.ReadWriteTimeout = 12000; q.UserAgent = "RinconLauncher";
+            var q = (HttpWebRequest)WebRequest.Create(url); q.Timeout = q.ReadWriteTimeout = 12000; q.UserAgent = "RinconLauncher"; Red.SinIPv6(q);
             using (WebResponse a = q.GetResponse()) using (Stream s = a.GetResponseStream()) { var m = new MemoryStream(); s.CopyTo(m); return m.ToArray(); }
         }
         static Dictionary<string, object> Json(byte[] b) { return js.Deserialize<Dictionary<string, object>>(Encoding.UTF8.GetString(b)); }
