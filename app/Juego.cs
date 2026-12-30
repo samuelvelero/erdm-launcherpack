@@ -198,7 +198,8 @@ namespace Rincon
             List<Dictionary<string, object>> l; var raiz = Abrir(out l);
             if (raiz == null) raiz = new Dictionary<string, object> { { "accounts", l }, { "formatVersion", 3 } };
             string id = OfflineId(nombre);
-            if (l.Any(x => Txt(Sub(x, "profile"), "id") == id || Txt(Sub(x, "profile"), "name").Equals(nombre, StringComparison.OrdinalIgnoreCase)))
+            // Una de Microsoft con otras mayúsculas no estorba: para el server es otro jugador
+            if (l.Any(x => Txt(Sub(x, "profile"), "id") == id || Txt(Sub(x, "profile"), "name").Equals(nombre, Txt(x, "type") == "MSA" ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)))
                 return "Ya tienes una cuenta con ese nombre.";
             foreach (var x in l) x.Remove("active");
             long iat = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;

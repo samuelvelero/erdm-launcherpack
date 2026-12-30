@@ -1,7 +1,7 @@
 /* Interfaz del launcher. Habla con la app de Windows por mensajes:
      UI  -> app : {cmd:'listo'|'jugar'|'reintentar'|'version'|'ajuste'|'accion'|'ventana'|'cuenta'|'ajustes'|'juego'|'skin', ...}
      app -> UI  : {estado?, progreso?, archivo?, hechos?, total?, mb?, error?, minecraft?, fecha?, version?, ajustes?, server?, novedades?, cuentas?, juego?, recursos?, shaders?, mods?, entrar?, skinBuscada?, pieles?,
-                    queda?, lento?, caida?, cuentaNueva?, copiado?, resumen?, recargar?}
+                    queda?, lento?, caida?, cuentaNueva?, cuentaError?, copiado?, resumen?, recargar?}
    Sin app (en un navegador) corre una demostración con datos de ejemplo. */
 (function () {
 'use strict';
@@ -74,6 +74,7 @@ function recibir(m) {
   if (m.cuentas) { S.cuentas.forEach(conSuSkin); perfil(); personaje(); if (V && (!activa() || activa().id !== V.id)) salir(); if (abierta === 'perfiles') perfiles(!!$('velo').firstElementChild.dataset.jugar); }
   if (abierta === 'ajustes' && ('juego' in m || m.mods || (m.estado && m.estado !== antesE))) hoja();
   if (m.pedirCuenta) perfiles(true);
+  if (m.puerta && window.Conexion) Conexion.puerta(m.puerta);
   if (m.pieles && en3d) Mundo.pieles(m.pieles);
   if (m.skinBuscada && V) { if (m.skinBuscada.error) decir(m.skinBuscada.error); else poner('data:image/png;base64,' + m.skinBuscada.png, m.skinBuscada.fino, 'propia', V.busca); }
   if (S.novedades !== antesN) novedades();
@@ -81,10 +82,13 @@ function recibir(m) {
   if (m.aviso) avisar(m.aviso);
   if (m.caida) caida(m.caida);
   if (m.cuentaNueva) bienvenida(m.cuentaNueva);
+  if (m.cuentaError) { if ($('f-cuenta')) errorCuenta(m.cuentaError); else avisar({ titulo: 'No se agregó', texto: m.cuentaError, icono: 'info', tono: 'danger' }); }
+  else if (m.cuentas && $('f-cuenta')) $('si').disabled = false; // un .exe de antes avisa de otra forma
   if ('copiado' in m) copiado(m);
   if (m.cos) Conexion.recibir(m.cos);
-  if (m.ajustes && window.Conexion && !S.conecto && m.ajustes.tienda) { S.conecto = true; Conexion.refrescar(); }
+  if (m.ajustes && window.Conexion && !S.conecto && m.ajustes.tienda) { S.conecto = true; Conexion.refrescar(); Conexion.entrar(); }
   if (m.cos && m.cos.evento === 'vinculado' && V) decir('');
+  pintarHola();
   if (m.recargar) { S.recargar = true; if ($('velo').hidden) enviar({ cmd: 'recargar' }); }
   pintar();
 }
@@ -108,16 +112,24 @@ function caida(c) {
 function copiado(m) {
   if (m.copiado) return avisar({ titulo: 'Resumen copiado', texto: 'Pégalo en el Discord del Rincón.', icono: 'check', tono: 'success' });
   // El portapapeles estaba ocupado: que lo copie a mano
-  abrir('Copia este resumen', '<textarea id="resumen" class="ui-field__input" readonly></textarea>', '<button class="ui-btn" id="no">Cerrar</button>', true); $('resumen').value = m.resumen; $('resumen').select(); $('no').onclick = cerrar;
+  abrir('Copia este resumen', '<textarea id="resumen" class="ui-field__input" readonly></textarea>', '<button class="ui-btn" id="no">Cerrar</button>', true); $('resumen').value = m.resumen; $('resumen').select(); $('no').onclick = function () { cerrar(); };
 }
 function bienvenida(n) {
-  abrir('Hola, ' + n, '<p>Tu cuenta ya está en el launcher. No tendrás que repetir esto.</p>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="si">Jugar</button><button class="ui-btn" id="no">Ahora no</button>');
-  $('si').disabled = S.estado !== 'listo' && S.estado !== 'sinred'; $('si').onclick = function () { cerrar(); jugar(); }; $('no').onclick = cerrar;
+  abrir('Hola, ' + n, '<p id="hola"></p>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="si">Jugar</button><button class="ui-btn" id="no"></button>');
+  $('si').onclick = function () { cerrar(); jugar(); }; $('no').onclick = function () { cerrar(); }; $('hola').dataset.n = n; pintarHola();
+}
+// Se puede poner el nombre mientras baja la actualización: Jugar aparece aquí mismo al terminar
+function pintarHola() {
+  if (!$('hola')) return; var ya = S.estado === 'listo' || S.estado === 'sinred', baja = S.estado === 'actualizando' || S.estado === 'comprobando';
+  var dc = window.Conexion && Conexion.nombre(), otro = dc && $('hola').dataset.n !== dc;
+  $('hola').textContent = (otro ? 'La cuenta quedó guardada, pero en el Rincón sigues jugando como ' + dc + ', el nombre de tu Discord.' : 'Tu nombre quedó guardado. No tendrás que repetir esto.') + (baja ? ' El juego se está actualizando' + (S.total && S.estado === 'actualizando' ? ' (' + Math.round(S.progreso * 100) + ' %)' : '') + '. Podrás jugar cuando termine.' : '');
+  $('si').hidden = !ya; $('no').textContent = ya ? 'Ahora no' : 'Entendido'; $('no').classList.toggle('ui-btn--primary', !ya);
 }
 function jugar() {
+  if (window.Conexion && Conexion.falta()) return Conexion.entrar();
   if (!S.server || S.server.encendido || S.entrar === false) return enviar({ cmd: 'jugar' });
   abrir('El server está apagado', '<p>Puedes abrir Minecraft igual y entrar cuando vuelva.</p>', '<button class="ui-btn ui-btn--primary" id="si">Abrir Minecraft</button><button class="ui-btn" id="no">Mejor espero</button>');
-  $('si').onclick = function () { cerrar(); enviar({ cmd: 'jugar', valor: 'sin-server' }); }; $('no').onclick = cerrar;
+  $('si').onclick = function () { cerrar(); enviar({ cmd: 'jugar', valor: 'sin-server' }); }; $('no').onclick = function () { cerrar(); };
 }
 
 // ---------- Ventanas ----------
@@ -128,11 +140,13 @@ function abrir(titulo, cuerpo, acciones, ancha, fija) {
   w.innerHTML = '<div class="ui-window__bar"><h2 class="ui-window__title"></h2>' + (fija ? '' : '<button class="ui-window__close" aria-label="Cerrar">' + svg('close') + '</button>') + '</div><div class="ui-window__body">' + cuerpo + '</div>' + (acciones ? '<div class="ui-window__actions">' + acciones + '</div>' : '');
   w.querySelector('h2').textContent = titulo;
   $('velo').textContent = ''; $('velo').appendChild(w); $('velo').hidden = false; $('velo').dataset.fija = fija ? '1' : '';
-  var c = w.querySelector('.ui-window__close'); if (c) c.onclick = cerrar;
+  var c = w.querySelector('.ui-window__close'); if (c) c.onclick = function () { cerrar(); };
   ERDMUI.mejorar(w); (w.querySelector('.ui-window__body button, .ui-window__body input') || w.querySelector('button')).focus({ preventScroll: true });
   return w;
 }
-function cerrar() { abierta = null; $('velo').hidden = true; $('velo').textContent = ''; if (foco) foco.focus({ preventScroll: true }); if (S.recargar) setTimeout(function () { if ($('velo').hidden) enviar({ cmd: 'recargar' }); }, 400); }
+function cerrar(sigue) { abierta = null; $('velo').hidden = true; $('velo').textContent = ''; if (foco) foco.focus({ preventScroll: true }); if (S.recargar) setTimeout(function () { if ($('velo').hidden) enviar({ cmd: 'recargar' }); }, 400);
+  // Sin Discord, al cerrar cualquier ventana vuelve la de entrar
+  if (sigue !== true && window.Conexion && Conexion.falta()) setTimeout(function () { if ($('velo').hidden && Conexion.falta()) Conexion.entrar(); }, 300); }
 addEventListener('keydown', function (e) {
   if ($('velo').hidden) return;
   if (e.key === 'Escape' && !$('velo').dataset.fija) { e.preventDefault(); cerrar(); }
@@ -168,11 +182,12 @@ function perfil() {
 }
 var abierta = null; // la ventana que se vuelve a pintar cuando la app manda datos: 'perfiles' o 'ajustes'
 function perfiles(jugar) {
+  var dc = window.Conexion ? Conexion.nombre() : ''; if (window.Conexion && Conexion.falta()) return Conexion.entrar(); // primero, Discord
   var w = abrir(S.cuentas.length ? 'Tus perfiles' : 'Agrega tu cuenta', '<div id="perfiles"></div>',
-    '<button class="ui-btn ui-btn--block' + (S.cuentas.length ? '' : ' ui-btn--primary') + '" id="agregar-cuenta">' + svg('plus') + 'Agregar cuenta</button>' +
+    '<button class="ui-btn ui-btn--block' + (S.cuentas.length ? '' : ' ui-btn--primary') + '" id="agregar-cuenta">' + svg('plus') + (dc ? 'Entrar con otro Discord' : 'Agregar cuenta') + '</button>' +
     '<button class="ui-btn ui-btn--block" id="agregar">' + svg('plus') + 'Agregar cuenta de Microsoft</button>');
   abierta = 'perfiles'; w.dataset.jugar = jugar ? '1' : '';
-  $('agregar-cuenta').onclick = agregarCuenta; $('agregar').onclick = agregar; listaPerfiles();
+  $('agregar-cuenta').onclick = dc ? function () { Conexion.cerrarSesion(true); } : agregarCuenta; $('agregar').onclick = agregar; listaPerfiles();
 }
 // ---------- Tu personaje ----------
 function imagen(src, listo, mal) { var i = new Image(); i.onload = function () { listo(i); }; i.onerror = mal || null; i.src = src; }
@@ -295,11 +310,13 @@ function iniciarVestidor() {
 function listaPerfiles() {
   var l = $('perfiles'), act = activa(); if (!l) return; l.textContent = '';
   if (!S.cuentas.length) { l.appendChild(nuevo('p', '', 'Agrega tu cuenta para jugar. Después eliges tu perfil aquí.')); return; }
-  var deJugar = l.closest('.ui-window').dataset.jugar;
+  var deJugar = l.closest('.ui-window').dataset.jugar, dc = window.Conexion ? Conexion.nombre() : '';
+  if (dc) l.appendChild(nuevo('p', '', 'En el Rincón juegas como ' + dc + ', el nombre de tu Discord.'));
   if (deJugar && !act) l.appendChild(nuevo('p', '', '¿Con cuál juegas?'));
   S.cuentas.forEach(function (c) {
     var f = nuevo('div', 'perfil'), b = nuevo('button', 'perfil__elegir'), q = nuevo('button', 'ui-btn ui-btn--icon ui-btn--sm');
     b.setAttribute('aria-pressed', c === act); b.appendChild(cara(c)); b.appendChild(nuevo('span', '', c.nombre)); if (c === act) b.insertAdjacentHTML('beforeend', svg('check'));
+    if (dc && c.nombre !== dc) { b.disabled = true; b.title = 'No es el nombre de tu Discord'; f.classList.add('perfil--otro'); }
     b.onclick = function () { if (c !== act) enviar({ cmd: 'cuenta', clave: 'elegir', valor: c.id }); if (deJugar) { cerrar(); jugar(); } };
     q.innerHTML = svg('close'); q.setAttribute('aria-label', 'Quitar ' + c.nombre); q.title = 'Quitar'; q.onclick = function () { quitar(c); };
     f.appendChild(b); f.appendChild(q); l.appendChild(f);
@@ -307,6 +324,9 @@ function listaPerfiles() {
   if (act && !deJugar) { boton(l, 'Personalizar', vestidor); }
 }
 function agregarCuenta() {
+  if (window.Conexion && S.ajustes.tienda) Conexion.agregar(escribirCuenta); else escribirCuenta();
+}
+function escribirCuenta() {
   abrir('Agregar cuenta',
     '<form class="ui-field" id="f-cuenta"><label for="nombre-cuenta">Nombre</label><input class="ui-field__input" id="nombre-cuenta" maxlength="16" placeholder="Tu nombre en Minecraft" autocomplete="off" spellcheck="false"><span class="ui-field__hint" id="e-cuenta" role="alert"></span></form>',
     '<button class="ui-btn ui-btn--primary" id="si">Agregar</button><button class="ui-btn" id="no">Volver</button>');
@@ -315,16 +335,19 @@ function agregarCuenta() {
     if (e) e.preventDefault();
     var n = inp.value.trim();
     if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) { f.classList.add('ui-field--error'); err.textContent = 'Usa entre 3 y 16 letras, números o _.'; inp.focus(); return; }
-    enviar({ cmd: 'cuenta', clave: 'nueva', valor: n }); perfiles();
+    $('si').disabled = true; enviar({ cmd: 'cuenta', clave: 'nueva', valor: n }); // responde cuentaNueva o cuentaError
   }
   inp.oninput = function () { f.classList.remove('ui-field--error'); err.textContent = ''; };
   f.onsubmit = guardar; $('si').onclick = guardar; $('no').onclick = function () { perfiles(); };
 }
+function errorCuenta(t) { $('f-cuenta').classList.add('ui-field--error'); $('e-cuenta').textContent = t; $('si').disabled = false; $('nombre-cuenta').focus(); }
 function agregar() {
   abrir('Agregar cuenta de Microsoft', '<ol class="pasos"><li>Se abre Prism, el programa que guarda tu cuenta. Arriba a la derecha entra a Cuentas y luego a Administrar cuentas.</li><li>Pulsa Agregar Microsoft y entra con tu cuenta.</li></ol><p>Al terminar, vuelves aquí solo.</p>', '<button class="ui-btn ui-btn--primary" id="si">Abrir Prism</button><button class="ui-btn" id="no">Volver</button>');
   $('si').onclick = function () { enviar({ cmd: 'cuenta', clave: 'agregar' }); perfiles(); }; $('no').onclick = function () { perfiles(); };
 }
 function quitar(c) {
+  // La de tu Discord no se quita suelta: volvería sola. Se cierra la sesión
+  if (window.Conexion && Conexion.nombre() === c.nombre && !c.microsoft) return Conexion.cerrarSesion();
   abrir('Quitar perfil', '<p id="q"></p>', '<button class="ui-btn ui-btn--danger" id="si">Quitar</button><button class="ui-btn" id="no">Mejor no</button>');
   $('q').textContent = c.nombre + ' sale de este launcher. Tu cuenta de Minecraft no se borra y puedes agregarla otra vez.';
   $('si').onclick = function () { enviar({ cmd: 'cuenta', clave: 'quitar', valor: c.id }); perfiles(); }; $('no').onclick = function () { perfiles(); };
@@ -421,7 +444,7 @@ function hoja() {
 }
 function reponer() {
   abrir('Reponer configuración', '<p>Los ajustes de los mods vuelven a como vienen en el pack. Tus mundos, controles y video se quedan igual.</p>', '<button class="ui-btn ui-btn--danger" id="si">Reponer</button><button class="ui-btn" id="no">Mejor no</button>');
-  $('si').onclick = function () { cerrar(); enviar({ cmd: 'accion', valor: 'reponer' }); }; $('no').onclick = cerrar;
+  $('si').onclick = function () { cerrar(); enviar({ cmd: 'accion', valor: 'reponer' }); }; $('no').onclick = function () { cerrar(); };
 }
 
 // ---------- Botones ----------
@@ -453,7 +476,7 @@ var Demo = {
     else if (m.cmd === 'skin' && m.clave === 'buscar') recibir({ skinBuscada: { error: 'Buscar jugadores solo funciona en la app.' } });
     else if (m.cmd === 'skin') recibir({ cuentas: S.cuentas.map(function (c) { return c.id === m.id ? Object.assign({}, c, { piel: m.valor, fino: m.fino }) : c; }), aviso: { titulo: 'Skin guardada', texto: 'Se verá la próxima vez que entres.', icono: 'check', tono: 'success' } });
     else if (m.cmd === 'cuenta' && m.clave === 'nueva') {
-      if (S.cuentas.some(function (c) { return c.nombre.toLowerCase() === m.valor.toLowerCase(); })) avisar({ titulo: 'No se agregó', texto: 'Ya tienes una cuenta con ese nombre.', icono: 'info', tono: 'danger' });
+      if (S.cuentas.some(function (c) { return c.nombre.toLowerCase() === m.valor.toLowerCase(); })) recibir({ cuentaError: 'Ya tienes una cuenta con ese nombre.' });
       else recibir({ cuentas: S.cuentas.map(function (c) { return Object.assign({}, c, { activa: false }); }).concat([{ id: 'off-' + Date.now(), nombre: m.valor, activa: true, microsoft: false }]), cuentaNueva: m.valor });
     }
     else if (m.cmd === 'cuenta' && m.clave !== 'agregar') recibir({ cuentas: S.cuentas.filter(function (c) { return m.clave !== 'quitar' || c.id !== m.valor; }).map(function (c) { return { id: c.id, nombre: c.nombre, piel: c.piel, fino: c.fino, microsoft: c.microsoft, activa: m.clave === 'elegir' ? c.id === m.valor : c.activa }; }) });
@@ -482,5 +505,5 @@ $('b-companera').onclick = function () { enviar({ cmd: 'accion', valor: 'compane
 iniciarVestidor(); $('noticia').onclick = verNovedades; pintar(); novedades(); perfil(); personaje();
 if (host) { document.documentElement.classList.add('app'); host.addEventListener('message', function (e) { recibir(e.data); }); enviar({ cmd: 'listo' }); } else Demo.iniciar();
 if (!en3d && document.fonts) document.fonts.ready.then(Isla._medir);
-window.Launcher = { recibir: recibir, enviar: enviar, pintarAjustes: function () { if (abierta === 'ajustes') hoja(); }, estado: S, abrir: abrir, cerrar: cerrar, avisar: avisar, interruptor: interruptor, gesto: function (n) { Mundo.gesto(n); }, yo: function () { var c = activa(); return c ? c.nombre : ''; }, cara: function (n) { var p = S.pieles && S.pieles[n]; return cara({ piel: p ? p.png : Escena.pielDe(n).toDataURL().split(',')[1] }); } };
+window.Launcher = { recibir: recibir, enviar: enviar, pintarAjustes: function () { if (abierta === 'ajustes') hoja(); }, pintarPerfiles: function () { if (abierta === 'perfiles') perfiles(!!$('velo').firstElementChild.dataset.jugar); }, estado: S, abrir: abrir, cerrar: cerrar, avisar: avisar, interruptor: interruptor, gesto: function (n) { Mundo.gesto(n); }, yo: function () { var c = activa(); return c ? c.nombre : ''; }, cara: function (n) { var p = S.pieles && S.pieles[n]; return cara({ piel: p ? p.png : Escena.pielDe(n).toDataURL().split(',')[1] }); } };
 })();

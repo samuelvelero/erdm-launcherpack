@@ -147,3 +147,6 @@ body:has(.vistiendo) .ui-toasts{top:16px;left:30%;right:auto;transform:translate
   .packs{grid-template-columns:1fr}.pack canvas{display:none}
 }
 @media(prefers-reduced-motion:reduce){#vestidor{animation:none}.ui-bar__fill{transition:none}}
+.perfil--otro .perfil__elegir{opacity:.5;cursor:default}.perfil--otro .perfil__elegir:hover{border-color:transparent}
+/* Con una ventana obligatoria abierta, el launcher se puede minimizar y cerrar igual */
+body:has(#velo[data-fija="1"]:not([hidden])) #marco{position:relative;z-index:3}
