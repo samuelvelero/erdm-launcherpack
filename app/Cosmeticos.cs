@@ -108,6 +108,7 @@ namespace Rincon
                 case "yo": return Pedir("GET", "cosmeticos/yo", null, k);
                 case "destinatarios": return Pedir("GET", "cosmeticos/destinatarios", null, k);
                 case "skin": return Pedir("PUT", "cosmeticos/skin", d, k);
+                case "puesto": return Pedir("PUT", "cosmeticos/puesto", d, k);
                 case "comprar": return Pedir("POST", "cosmeticos/comprar", d, k);
                 case "regalar": return Pedir("POST", "cosmeticos/regalos", d, k);
                 case "equipo": return Pedir("POST", "cosmeticos/equipo", d, k);

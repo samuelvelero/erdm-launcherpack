@@ -9,7 +9,7 @@
 var K = window.Vestidor, $ = function (i) { return document.getElementById(i); }, A = function () { return window.Accesorios; }, W = function () { return window.Launcher; };
 var MINIMO = 10, TOPE = Math.max.apply(null, K.PRENDAS.filter(function (q) { return !q.premio; }).map(function (q) { return q.precio || 0; }));
 var D = { mios: {}, comodines: 0, regalos: [], equipo: null }, servidor = null, MES = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
-function saldo(s) { s = s || {}; D.mios = {}; (s.mios || []).forEach(function (i) { D.mios[i] = 1; }); D.comodines = Math.max(0, s.comodines | 0); D.regalos = (s.regalos || []).filter(function (r) { return r.pieza === '*' || K.POR[r.pieza]; }); D.equipo = s.equipo || null; llegada(); }
+function saldo(s) { s = s || {}; D.mios = {}; (s.mios || []).forEach(function (i) { D.mios[i] = 1; }); D.comodines = Math.max(0, s.comodines | 0); D.regalos = (s.regalos || []).filter(function (r) { return r.pieza === '*' || K.POR[r.pieza]; }); D.equipo = s.equipo || null; llegada(); if (window.Conexion && Conexion.puesto) Conexion.puesto(); }
 // Pide algo al server con el botón en espera; solo si responde bien se da por hecho
 function pedir(b, accion, datos, listo) {
   var t = b && b.textContent; if (b) { b.disabled = true; b.textContent = 'Un momento'; }
@@ -137,5 +137,5 @@ function alSalir(salir) {
   var v = puestas().filter(seVende); W().abrir('No todo es tuyo', '<p></p>', (v.length ? '<button class="ui-btn ui-btn--primary" id="t-si">Comprar</button>' : '') + '<button class="ui-btn" id="t-no">Quitarlas y salir</button>');
   $('velo').querySelector('p').textContent = 'Te estás probando: ' + puestas().map(function (q) { return q.n; }).join(', ') + '.'; if (v.length) $('t-si').onclick = function () { conCuenta(function () { comprar(null); }); }; $('t-no').onclick = function () { W().cerrar(); A().quitarAjenas(mio); salir(); };
 }
-window.Tienda = { saldo: saldo, comodines: function () { return D.comodines; }, precios: function (t) { MINIMO = +t.minimo || MINIMO; TOPE = +(t.comodin || {}).precio || TOPE; }, servidor: function (f) { servidor = f; }, pintar: pintar, llegada: llegada, etiqueta: etiqueta, faltan: faltan, alSalir: alSalir };
+window.Tienda = { tiene: function (id) { var q = K.POR[id]; return !!q && mio(q); }, saldo: saldo, comodines: function () { return D.comodines; }, precios: function (t) { MINIMO = +t.minimo || MINIMO; TOPE = +(t.comodin || {}).precio || TOPE; }, servidor: function (f) { servidor = f; }, pintar: pintar, llegada: llegada, etiqueta: etiqueta, faltan: faltan, alSalir: alSalir };
 })();
