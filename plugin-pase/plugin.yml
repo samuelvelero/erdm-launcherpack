@@ -1,5 +1,5 @@
 name: ERDM_Pase
-version: 0.1.0
+version: 0.1.1
 main: dev.erdm.pase.PasePlugin
 api-version: '26.3'
 description: Comprueba en cada entrada que quien usa un nombre es su dueño, con la llave del launcher del Rincón.

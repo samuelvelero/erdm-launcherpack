@@ -65,6 +65,8 @@ public final class PasePlugin extends JavaPlugin implements Listener {
         leer();
         try { if (Files.exists(guardado())) poner(gson.fromJson(Files.readString(guardado()), JsonObject.class)); }
         catch (Exception e) { getLogger().warning("No se pudieron leer las llaves guardadas: " + e); }
+        try { if (Files.exists(archivoVistos())) for (var x : gson.fromJson(Files.readString(archivoVistos()), JsonObject.class).entrySet()) vistos.put(x.getKey(), x.getValue().getAsString()); }
+        catch (Exception e) { getLogger().warning("No se pudieron leer los vínculos guardados: " + e); }
         getServer().getPluginManager().registerEvents(this, this);
         long t = Math.max(5, getConfig().getInt("cada-segundos", 15));
         getServer().getAsyncScheduler().runAtFixedRate(this, x -> actualizar(false), 3, t, TimeUnit.SECONDS);
@@ -110,7 +112,8 @@ public final class PasePlugin extends JavaPlugin implements Listener {
         if (exentos.contains(nombre)) { ultimo.put(nombre, "exento"); return; }
         Fin fin;
         try { fin = comprobar(e.getConnection(), nombre, e.getUniqueId()); }
-        catch (Exception x) { getLogger().warning("Pase de " + nombre + ": " + x); fin = Fin.SIN_PASE; }
+        // Throwable: si una actualización del server cambia algo que se usa aquí, la puerta se cierra en vez de abrirse
+        catch (Throwable x) { getLogger().severe("Pase de " + nombre + ": " + x); fin = Fin.SIN_PASE; }
         ultimo.put(nombre, fin.name());
         if (fin == Fin.BIEN) { getLogger().info(nombre + ": pase correcto."); return; }
         getLogger().info(nombre + ": " + fin + (exigir ? ", no entra." : ", entraría rechazado (modo observar)."));
@@ -143,11 +146,30 @@ public final class PasePlugin extends JavaPlugin implements Listener {
             if (!Llaves.vale(Llaves.publica(d.decode(p[3])), d.decode(p[6]), Llaves.texto(reto, nombre, p[2]))) return Fin.LLAVE_MALA;
         } catch (IllegalArgumentException x) { return Fin.LLAVE_MALA; }
         if (!direcciones.isEmpty() && !direcciones.contains(direccion)) { getLogger().warning(nombre + ": el pase es para «" + direccion.replaceAll("[^\\w.:-]", "?") + "»."); return Fin.LLAVE_MALA; }
+        if (!DiscordSrv.listo(getServer())) { // DiscordSRV caído: vale el último vínculo que se vio
+            String antes = vistos.get(uuid.toString()); if (antes == null) return Fin.SIN_VINCULO;
+            return antes.equals(ll.discord()) ? Fin.BIEN : Fin.OTRO_NOMBRE;
+        }
         String suyo = DiscordSrv.discordDe(getServer(), uuid);
         if (suyo == null) { actualizar(true); suyo = DiscordSrv.discordDe(getServer(), uuid); } // vínculo recién hecho en el launcher
+        recordar(uuid.toString(), suyo);
         if (suyo == null) return Fin.SIN_VINCULO;
         return suyo.equals(ll.discord()) ? Fin.BIEN : Fin.OTRO_NOMBRE;
     }
+
+    private final Map<String, String> vistos = new ConcurrentHashMap<>();
+    private Path archivoVistos() { return new File(getDataFolder(), "vinculos.json").toPath(); }
+    private synchronized void recordar(String uuid, String discord) {
+        if (java.util.Objects.equals(discord, discord == null ? vistos.remove(uuid) : vistos.put(uuid, discord))) return;
+        try {
+            Path t = archivoVistos().resolveSibling("vinculos.json.tmp");
+            Files.writeString(t, gson.toJson(vistos)); Files.move(t, archivoVistos(), StandardCopyOption.REPLACE_EXISTING);
+        } catch (java.io.IOException e) { getLogger().warning("No se guardaron los vínculos: " + e); }
+    }
+
+    private volatile String ultimaFalla = "";
+    /** Se avisa una vez por cada tipo de fallo, no cada 15 segundos. */
+    private void falla(String t) { if (!t.equals(ultimaFalla)) getLogger().warning(t + " Siguen valiendo las llaves guardadas."); ultimaFalla = t; }
 
     // ------------------------------------------------------------ la app web
 
@@ -168,13 +190,15 @@ public final class PasePlugin extends JavaPlugin implements Listener {
                 var a = http.send(q, HttpResponse.BodyHandlers.ofString());
                 if (a.statusCode() == 200) {
                     JsonObject o = gson.fromJson(a.body(), JsonObject.class);
-                    poner(o);
+                    // Si la app pierde sus datos, nadie podría entrar. Una o dos llaves sí pueden irse de verdad
+                    if (o != null && o.has("llaves") && o.getAsJsonArray("llaves").isEmpty() && llaves.size() > 2) { falla("La app dice que no hay ninguna llave y había " + llaves.size() + "."); return; }
+                    poner(o); ultimaFalla = "";
                     JsonObject g = new JsonObject(); g.add("llaves", o.get("llaves"));
                     Path t = guardado().resolveSibling("llaves.json.tmp");
                     Files.writeString(t, gson.toJson(g)); Files.move(t, guardado(), StandardCopyOption.REPLACE_EXISTING);
                     if (vincular(o.getAsJsonArray("vincular"))) etag = a.headers().firstValue("ETag").orElse("");
-                } else if (a.statusCode() != 304 && !ya) getLogger().fine("La app respondió " + a.statusCode());
-            } catch (Exception e) { getLogger().fine("Sin la app: " + e); }
+                } else if (a.statusCode() == 304) ultimaFalla = ""; else falla("La app respondió " + a.statusCode() + ".");
+            } catch (Exception e) { falla("No se llega a la app: " + e.getClass().getSimpleName() + "."); }
             finally { traidas = System.nanoTime(); }
         } } finally { esperando.decrementAndGet(); }
     }
@@ -203,7 +227,9 @@ public final class PasePlugin extends JavaPlugin implements Listener {
             if (!discord.matches("\\d{15,22}") || !nombre.matches("\\w{3,16}")) continue;
             UUID uuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + nombre).getBytes(StandardCharsets.UTF_8));
             boolean aprobado = v.has("aprobado") && v.get("aprobado").getAsBoolean();
-            String estado = DiscordSrv.vincular(getServer(), discord, uuid, nombre, aprobado);
+            String estado; // uno que falle no detiene a los demás
+            try { estado = DiscordSrv.vincular(getServer(), discord, uuid, nombre, aprobado); }
+            catch (Exception e) { getLogger().warning("Vínculo de " + nombre + ": " + e); continue; }
             JsonObject h = new JsonObject(); h.addProperty("discord", discord); h.addProperty("nombre", nombre); h.addProperty("estado", estado);
             hechos.add(h);
             getLogger().info("Vínculo de " + nombre + ": " + estado + ".");
