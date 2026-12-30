@@ -18,14 +18,14 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 21,
+    "version": 22,
     "archivos": {
-      "accesorios.js": "34a060a026c66b7551b9f1b7adcb34e16e07d98a0332a649e133e2bf883fed76",
+      "accesorios.js": "ee07efc2e875f6b20c19dd0f4f5f118af0fcb17de3fae74ecc1853a196c6e317",
       "cos-lotes.js": "e158c77bbed10b588006dd43bcdc02d349eff3e1c6c38388809f1f9b4bd62de2",
       "cos-mates.js": "51b8db9936e9c7c46129e8c5dc626927488e99057a6b9f850aeaee6c5671457c",
       "cos-motor.js": "a2efee6bae780ce84b7f0fc3a784f91c4ae51774a62d02c8775afde29a1b96b7",
-      "cos-ropa.js": "28e04682e46e83e76501bed4d4606b240d4ffaf34bcf1c660f2b3ec393381b81",
-      "cos-vivo.js": "928366c74842ec4171ffc27631477405265f01f1b9a2320c6c05e21652efaccc",
+      "cos-ropa.js": "8e5bfe1e99127b7f5fbb95acce3512ad67f24e51c4669904c77a200e2caf2e18",
+      "cos-vivo.js": "1e1c88c4a07c5ca92ebc08f6ff32bf2e5ea274380a85cabc31637a91ed1e17bd",
       "escena.js": "bc71874bc647ce56bad72e2ce06aef22917d19b5966337cde608336a5010fd7b",
       "index.html": "858987e27a8914c69ad0d4a4d9bf5c27f7acea2efd40aef14996cf4a068db052",
       "isla.js": "5140fba53c676b3d731364ffcf0b6a1365ad8ba43340c7c81705d330eed76d70",
