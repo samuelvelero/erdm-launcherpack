@@ -32,6 +32,8 @@ MOTOR = [
     ("vi:()=>M(mover(cuerpo[12],cuerpo[13],cuerpo[14]))", "vi:()=>M(mover(cuerpo[12],cuerpo[13],cuerpo[14]),escala(EX?EX.s:1))"),
     ("r[0]=r[5]=r[10]=1;", "r[0]=r[5]=r[10]=EX?EX.s:1;"),
     ("mezcla();gl.depthMask(true)}\n    },", "mezcla();gl.depthMask(true)}\n      if(EX){gl.disable(gl.BLEND);gl.activeTexture(gl.TEXTURE0)}},"),
+    # Los cuerpos translúcidos dibujan primero las caras de atrás: sin devolver esto, la isla entera queda al revés
+    ("cuerpoEntero();gl.disable(gl.CULL_FACE)}else", "cuerpoEntero();gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE)}else"),
 ]
 
 

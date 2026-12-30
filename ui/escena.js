@@ -441,7 +441,7 @@ window.Escena = function (canvas, nombres) {
   function pisa(s) { return prg > .93 || prg > .15 + Math.hypot(s.x - HX, s.z - HZ) / 30 * .62; }
   function alto(x, z) { var h = M.suelo(Math.floor(x), Math.floor(z)); return h < 0 ? 0 : h; }
   function dibujar() {
-    var h = HORAS[hora || horaActual()], i; gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    var h = HORAS[hora || horaActual()], i; gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.cullFace(gl.BACK); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     // Cielo, en píxeles gordos como los de la interfaz
     var e = P.cielo, px = Math.max(1, Math.round(2 * W / (canvas.clientWidth || W))); gl.depthMask(false); gl.disable(gl.CULL_FACE); usar(e, bCuad, 2); gl.uniform2f(e.u.tam, W / px, H / px); gl.uniform1f(e.u.hz, .5 + .5 * vista.y); gl.uniform1f(e.u.t, quieto ? 0 : T); gl.uniform1f(e.u.noche, h.noche ? 1 : 0); [0, 1, 2, 3].forEach(function (k) { gl.uniform3fv(e.u['c' + k], rgb(h.cielo[k])); }); gl.uniform3fv(e.u.sol, rgb(h.sol)); gl.uniform4f(e.u.disco, h.disco[0] + vista.x * .5, h.disco[1] + (vista.y - .076) * .5, h.disco[2] * 1.3, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthMask(true);
     e = P.mundo; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tMundo);

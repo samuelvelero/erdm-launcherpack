@@ -127,7 +127,7 @@ function Motor(canvas,opciones={}){
       turno=0;const vivos=e.vivos||[];for(const n of vivos)if(!n.luego)nodo(n,AN[n.a](),E,ti);gl.disable(gl.POLYGON_OFFSET_FILL);
       if(!e.soloVivos){const tr=mat&&mat.m.tr,o1=(n,c,x={})=>Object.assign({capa:c,tinte:ti,conm:1,def,org:CENTRO[n],inf:c?infla(n,f,n==='ca'?.5:.25):U0,mat:mat?mat.id:'',P:mat&&mat.P},x);
         const cuerpoEntero=x=>{for(const c of [0,1])for(const n in P)if(!fuera.has(n))pinta(dela(n,c,f),tPiel,P[n],o1(n,c,x))};
-        if(tr){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);cuerpoEntero();gl.cullFace(gl.FRONT);cuerpoEntero();gl.disable(gl.CULL_FACE)}else cuerpoEntero();
+        if(tr){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);cuerpoEntero();gl.cullFace(gl.FRONT);cuerpoEntero();gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE)}else cuerpoEntero();
         if(mat&&mat.m.ex){for(const n in P)if(!fuera.has(n))pinta(dela(n,0,f),tPiel,M(P[n],mover(0,.7,0)),o1(n,0,{inf:infla(n,f,1),aura:1}))}
         if(cubos){const l=octavos(),ms=cubos(E);for(let i=0;i<8;i++)for(const c of [0,1])pinta(l[i][c],tPiel,M(P.ca,ms[i]),o1('ca',c))}}
       // Prendas con volumen: usan la capa de la armadura, así que al golpe dejan su lugar a la de verdad
