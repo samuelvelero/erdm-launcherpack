@@ -25,6 +25,8 @@ header{position:relative;display:flex;justify-content:space-between;align-items:
 #b-musica{flex:none;width:40px;height:40px}
 #volumen{display:flex;align-items:center;width:0;overflow:hidden;visibility:hidden;transition:width .12s steps(4),visibility 0s .12s}
 #musica:hover #volumen,#musica:focus-within #volumen{width:168px;visibility:visible;transition:width .12s steps(4)}
+#aviso-musica{position:absolute;left:calc(var(--space-5) + 40px + var(--space-3));bottom:var(--space-5);z-index:2;height:40px;margin:0;padding:0 var(--space-3);display:flex;align-items:center;font-size:20px;color:var(--text);background:var(--well);border:var(--line-outline) solid var(--ink);opacity:.85;pointer-events:none;white-space:nowrap}
+#aviso-musica[hidden],.vistiendo #aviso-musica[hidden]{display:none}
 #r-musica{flex:none;width:148px;margin-left:var(--space-3)}
 /* La app El Rincón (herramientas/icono_app.py dibuja la llamita): azul oscuro para que brille */
 #b-companera{--b-fill:#17307a;--b-hi:#7da2ff;--b-lo:#3f66cc;flex-shrink:0}
@@ -144,7 +146,7 @@ body:has(.vistiendo) .ui-toasts{top:16px;left:30%;right:auto;transform:translate
   #piso{height:330px}#v-volver{left:var(--space-3);top:var(--space-3);width:60px;height:60px}
   #mando{left:var(--space-4);right:var(--space-4);bottom:var(--space-4);width:auto;gap:var(--space-2)}
   #b-personalizar{bottom:214px}
-  #noticia,#musica{display:none}
+  #noticia,#musica,#aviso-musica{display:none}
   #vestidor{left:0;right:0;bottom:0;top:42%;width:auto;flex-direction:column;align-items:stretch}#v-ventana{height:auto;min-height:0}#v-ropero{display:flex;flex:none;overflow-x:auto}#v-ropero>button,#v-ropero .con-borra{flex:0 0 84px}
   #a-partes{flex-direction:row}.ran{flex:1 0 44px;width:auto;height:44px}.ran.puesto{box-shadow:inset 0 -4px 0 var(--primary)}#a-colores{flex-wrap:nowrap;overflow-x:auto}
   .ajustes .ui-tabs{overflow-x:auto}.ajustes .ui-tab{flex:none;padding:0 var(--space-2) var(--px)}

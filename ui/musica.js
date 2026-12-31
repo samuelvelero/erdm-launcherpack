@@ -62,12 +62,21 @@ function iniciar() {
   if (!Audio || !boton || !barra) return;
   ctx = new Audio(); salida = ctx.createGain(); salida.gain.value = vol / 100; salida.connect(ctx.destination);
   caja.hidden = false; pintar();
+  // Al silenciar con el botón, cuando la barra se recoge se avisa que queda así
+  var aviso = document.getElementById('aviso-musica'), recordar = false, reloj = 0;
+  function callar() { clearTimeout(reloj); aviso.hidden = true; }
+  function avisar() {
+    if (!recordar || vol || caja.matches(':hover') || caja.contains(document.activeElement)) return;
+    recordar = false; callar(); reloj = setTimeout(function () { aviso.hidden = false; reloj = setTimeout(callar, 3000); }, 150);
+  }
   boton.onclick = function () {
-    if (vol) { previo = vol; poner(0); } else poner(previo);
+    if (vol) { previo = vol; poner(0); recordar = true; } else { poner(previo); recordar = false; }
   };
+  caja.addEventListener('mouseenter', callar);
+  caja.addEventListener('focusout', function () { setTimeout(avisar, 0); });
   barra.oninput = function () { poner(+barra.value); };
   // Tras usarlo con el ratón, que el foco no deje la barra abierta
-  caja.addEventListener('mouseleave', function () { if (caja.contains(document.activeElement)) document.activeElement.blur(); });
+  caja.addEventListener('mouseleave', function () { if (caja.contains(document.activeElement)) document.activeElement.blur(); setTimeout(avisar, 0); });
   // Si el navegador no deja sonar solo, arranca con el primer gesto
   document.addEventListener('pointerdown', despertar, true); document.addEventListener('keydown', despertar, true);
   new MutationObserver(function () { cruzar(app.classList.contains('vistiendo')); }).observe(app, { attributes: true, attributeFilter: ['class'] });

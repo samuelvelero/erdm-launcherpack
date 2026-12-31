@@ -18,7 +18,7 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 59,
+    "version": 60,
     "archivos": {
       "accesorios.js": "dfacd7ed667de7301b3f6584277bac048597527290e922880a91a24c9bbe9055",
       "conexion.js": "69283c9abe5e3f4607586ff1b6d88d8598c779da40497a0d136ef4469cb51be9",
@@ -28,19 +28,19 @@
       "cos-ropa.js": "8725b82ffbf35bc183cbcb7e8de68979742ed2d192045c7241cf76b6b9aca69d",
       "cos-vivo.js": "154ef6c2299dfbf6085b2b9fb52821e2243a87024fb74201f542d8b1df3bf506",
       "escena.js": "ec53332dc2c9965526715c738c25e6bff9093e2f94d3a5f9051225729fe759e3",
-      "index.html": "28dd5876e90433f5b2feb88643cf783fe51c27cf3a928139b01778be2e29df66",
+      "index.html": "7c4e6fb433240ac6ee38ba2a10cab7e7b42d17b826d7723fe30265fde6ce920e",
       "isla.js": "5140fba53c676b3d731364ffcf0b6a1365ad8ba43340c7c81705d330eed76d70",
       "jersey10.woff2": "a606eb9b440abe7386c0e8aa2c081fb40d4a241758e2b0e49fdd963741ac4590",
       "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
       "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
       "lar.png": "d76f72e9f6b7fdcb000b08cb6fea0db2013f8139ebb6e4dd0162f0291690e489",
-      "launcher.css": "c540d1fc102240dc5958fbef256365bdbce24eec63ad7c4f4400f5e1fe75d60b",
+      "launcher.css": "29d32b0a349d7226b0990d6410e075ad4885e2ca27bd8f7be9a2824d12d7725c",
       "launcher.js": "8bc24f76d491855a36f33ac4218b549e8e363e19906471e92d2a660c6e5d3de3",
       "logo.png": "a85ee383421a6e8391b9d2f3daf1a43538d37892aa203ce6711c91c2e6031873",
       "menu-cierre.ogg": "c5539269ccd8357bfed97c5f3151148f768eb57e22d17d8a9e7d0ca885bba442",
       "menu-modesta.ogg": "d7a9d6bd4f9dc0e70ff24993afb17c6977736f982cd3a14712a500829964d466",
       "menu-tienda.ogg": "4af8f010b48c2c1b4986af7e11440d14b40f87b9f548376393c47a6d851fad58",
-      "musica.js": "b604a6d6c00ce0875238aa862e386696e89e2e9928db45ec01526476acbf2bd5",
+      "musica.js": "d55ecd51074a0400c47a57b22db1a0601c2814da62bf0fb78c62f53326848612",
       "tienda.css": "998744c3b71e2158c4c2baf18f95922ab990f5ababc728beafbdb9a93e31333d",
       "tienda.js": "50dbba24b5ee6b62636f501effbc0f18bda9bf3f798b714a3e5a45924c8c1a90"
     }
