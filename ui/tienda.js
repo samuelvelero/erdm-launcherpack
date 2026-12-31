@@ -42,7 +42,7 @@ function pintar() {
   var p = $('a-compra'), e = A().elegida(), suyo = e && e.piezas.every(mio), otras = puestas().filter(seVende), total = otras.reduce(function (n, q) { return n + q.precio; }, 0), b, g; p.textContent = '';
   var suelto = !e && !otras.length, dueno = !!(D.equipo && D.equipo.gratis); p.hidden = suelto && !dueno; b = nuevo('button', 'ui-btn ui-btn--primary ui-btn--lg'); b.type = 'button'; b.dataset.k = 'comprar';
   if (e && suyo) { b.textContent = 'Ya es tuyo'; b.disabled = true; } else if (e && !e.piezas.some(seVende)) { b.textContent = e.piezas.some(function (q) { return q.mano; }) ? 'Solo de regalo' : 'Se gana jugando'; b.disabled = true; }
-  else { b.textContent = e ? 'Comprar por ' + soles(e.precio) : 'Comprar lo que llevas, ' + soles(total); b.onclick = function () { conCuenta(function () { comprar(e); }); }; }
+  else { b.textContent = e ? 'Donar ' + soles(e.precio) : 'Donar por lo que llevas, ' + soles(total); b.onclick = function () { conCuenta(function () { comprar(e); }); }; }
   g = nuevo('button', 'ui-btn ui-btn--lg t-regalo'); g.type = 'button'; g.dataset.k = 'regalar'; g.innerHTML = caja(3); g.title = 'Regalar'; g.setAttribute('aria-label', e ? 'Regalar ' + e.n : 'Regalar'); g.disabled = !!(e && !e.piezas.some(seRegala)); g.onclick = function () { conCuenta(function () { regalar(e); }); };
   // El dueño puede regalar un comodín aunque no lleve nada puesto ni le quede ninguno
   if (suelto && dueno) { g.appendChild(nuevo('span', '', 'Regalar un comodín')); g.setAttribute('aria-label', 'Regalar un comodín'); g.classList.add('t-solo'); } else p.appendChild(b); p.appendChild(g);
@@ -71,7 +71,7 @@ function candidatas(e, mias) { // lo elegido primero; después lo demás que lle
 // ---------- Comprar ----------
 function comprar(e) {
   var l = candidatas(e), sel = e ? [e] : l.slice(), vales = false;
-  W().abrir('Comprar', '<div id="t-lista"></div><div id="t-pago"></div><p class="nota" id="t-nota"></p>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="t-si"></button>');
+  W().abrir('Donar', '<div id="t-lista"></div><div id="t-pago"></div><p class="nota" id="t-nota"></p>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="t-si"></button>');
   l.forEach(function (c) { $('t-lista').appendChild(fila(c, sel.indexOf(c) >= 0, function (on) { if (on) sel.push(c); else sel.splice(sel.indexOf(c), 1); total(); })); });
   // Sin comodines no hay contador arriba, así que el primero se compra desde aquí
   var vende = { id: '*', n: 'Un comodín', t: 'Para usarlo después o regalarlo', precio: TOPE, piezas: [] };
@@ -79,7 +79,7 @@ function comprar(e) {
   function total() {
     var n = suma(sel), una = sel.length === 1 && sel[0].q, p = $('t-pago'); p.textContent = ''; if (!una || !D.comodines) vales = false;
     if (una && D.comodines) p.appendChild(fila({ id: '*', n: 'Usar un comodín', t: 'Tienes ' + D.comodines + '. Cubre cualquier precio.', p: '' }, vales, function (on) { vales = on; total(); }));
-    $('t-nota').textContent = vales ? '' : minimo(n) || 'Los colores vienen incluidos.'; $('t-si').textContent = vales ? 'Usar 1 comodín' : n ? 'Pagar ' + soles(n) : 'Elige una pieza'; $('t-si').disabled = !vales && n < MINIMO;
+    $('t-nota').textContent = vales ? '' : minimo(n) || 'Los colores vienen incluidos.'; $('t-si').textContent = vales ? 'Usar 1 comodín' : n ? 'Donar ' + soles(n) : 'Elige una pieza'; $('t-si').disabled = !vales && n < MINIMO;
   }
   $('t-si').onclick = function () { pedir(this, 'comprar', junta(lote(sel), { comodin: vales, comodines: sel.indexOf(vende) >= 0 ? 1 : 0 }), function () { W().cerrar(); A().pintar(); W().gesto(12); W().avisar({ titulo: sel.length > 1 ? 'Ya son tuyos' : sel[0].n + ' ya es tuyo', texto: 'Se queda contigo en todas las temporadas.', icono: 'check', tono: 'success' }); }); }; total();
 }
@@ -147,13 +147,13 @@ function muestraRegalo(r, q, rep) {
   $('t-si').textContent = q && !rep ? 'Ponérmelo' : 'Elegir una pieza'; $('t-si').onclick = function () { W().cerrar(); if (q && !rep) A().probar(q.id); else A().pintar(); }; $('t-no').onclick = function () { W().cerrar(); A().pintar(); }; A().pintar(); W().gesto(18);
 }
 function comodines() {
-  W().abrir(D.comodines === 1 ? 'Tienes 1 comodín' : 'Tienes ' + D.comodines + ' comodines', '<div class="t-abierto"><div id="t-foto">' + vale(10) + '</div><p>Vale por un solo artículo, el que quieras. No sirve para conjuntos. Pruébate algo, pulsa Comprar y úsalo ahí.</p></div>', '<button class="ui-btn ui-btn--primary" id="t-si">Elegir una pieza</button><button class="ui-btn" id="t-no">Regalar uno</button><button class="ui-btn" id="t-otro">Comprar otro por ' + soles(TOPE) + '</button>');
+  W().abrir(D.comodines === 1 ? 'Tienes 1 comodín' : 'Tienes ' + D.comodines + ' comodines', '<div class="t-abierto"><div id="t-foto">' + vale(10) + '</div><p>Vale por un solo artículo, el que quieras. No sirve para conjuntos. Pruébate algo, pulsa Donar y úsalo ahí.</p></div>', '<button class="ui-btn ui-btn--primary" id="t-si">Elegir una pieza</button><button class="ui-btn" id="t-no">Regalar uno</button><button class="ui-btn" id="t-otro">Donar por otro, ' + soles(TOPE) + '</button>');
   $('t-otro').onclick = function () { pedir(this, 'comprar', { piezas: [], conjunto: null, comodin: false, comodines: 1 }, function () { W().cerrar(); W().avisar({ titulo: 'Tienes ' + D.comodines + ' comodines', texto: 'No caducan.', icono: 'check', tono: 'success' }); }); };
   $('t-si').onclick = W().cerrar; $('t-no').onclick = function () { regalar(null); };
 }
 // Salir con piezas que no son tuyas
 function alSalir(salir) {
-  var v = puestas().filter(seVende); W().abrir('No todo es tuyo', '<p></p>', (v.length ? '<button class="ui-btn ui-btn--primary" id="t-si">Comprar</button>' : '') + '<button class="ui-btn" id="t-no">Quitarlas y salir</button>');
+  var v = puestas().filter(seVende); W().abrir('No todo es tuyo', '<p></p>', (v.length ? '<button class="ui-btn ui-btn--primary" id="t-si">Donar</button>' : '') + '<button class="ui-btn" id="t-no">Quitarlas y salir</button>');
   $('velo').querySelector('p').textContent = 'Te estás probando: ' + puestas().map(function (q) { return q.n; }).join(', ') + '.'; if (v.length) $('t-si').onclick = function () { conCuenta(function () { comprar(null); }); }; $('t-no').onclick = function () { W().cerrar(); A().quitarAjenas(mio); salir(); };
 }
 window.Tienda = { tiene: function (id) { var q = K.POR[id]; return !!q && mio(q); }, saldo: saldo, comodines: function () { return D.comodines; }, precios: function (t) { MINIMO = +t.minimo || MINIMO; TOPE = +(t.comodin || {}).precio || TOPE; }, servidor: function (f) { servidor = f; }, pintar: pintar, llegada: llegada, etiqueta: etiqueta, faltan: faltan, alSalir: alSalir };
