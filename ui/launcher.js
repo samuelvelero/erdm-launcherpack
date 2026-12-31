@@ -231,12 +231,17 @@ function olvidar(x, n) {
   b.onclick = function () { var l = ropero(); if (!l.some(function (q) { return q.png === x.png; })) { l.splice(i, 0, x); guardarRopero(l.slice(0, 11)); } listarRopero(); decir(/Deshacer$/.test(nota) ? '' : nota); q = $('v-ropero').querySelectorAll('.borra')[n]; if (q) q.focus({ preventScroll: true }); };
   b.focus({ preventScroll: true });
 }
+// La primera vez se entra por «Skin»; quien ya tiene la suya entra por «Ofertas»
+function yaConSkin(c) {
+  var vino = false; try { vino = !!localStorage.getItem('vestido-' + c.id); localStorage.setItem('vestido-' + c.id, '1'); } catch (e) {}
+  return !!(pielDe(c.id) || vino && c.microsoft && c.deCuenta);
+}
 function vestidor() {
   var c = activa(); if (!c) return perfiles();
   if (!$('velo').hidden) cerrar();
   V = { id: c.id, microsoft: c.microsoft, cambiada: false, puesta: '' };
   Mundo.dormir(false);
-  $('app').classList.add('vistiendo'); $('app').classList.remove('sobre-yo'); $('vestidor').hidden = $('v-volver').hidden = false; Mundo.vista('vestidor'); if (window.Accesorios) { Accesorios.abrir(V.id); Conexion.refrescar(); } $('guardar').disabled = true;
+  $('app').classList.add('vistiendo'); $('app').classList.remove('sobre-yo'); $('vestidor').hidden = $('v-volver').hidden = false; Mundo.vista('vestidor'); if (window.Accesorios) { Accesorios.abrir(V.id, yaConSkin(c)); Conexion.refrescar(); } $('guardar').disabled = true;
   notaSkin(c.skinPendiente ? 'Tu skin nueva se aplica cuando pulses Jugar.' : '', c.microsoft);
   if (c.piel) poner(uri(c), c.fino); else { finos(); listarRopero(); }
   $('v-volver').focus({ preventScroll: true });

@@ -27,7 +27,7 @@ var IC = { nada: '00111100010001101000110110011001101100011110000101100010001111
 function copia(o) { return JSON.parse(JSON.stringify(o)); }
 
 // ---------- Lo que lleva cada cuenta, guardado en este equipo ----------
-var cargado = false, memoria = {}, cuenta = null, L = {}, parte = 'skin', ranura = null, antes = [], previa = false;
+var cargado = false, memoria = {}, cuenta = null, L = {}, parte = 'skin', ranura = null, antes = [], previa = false, quiere = null; // pestaña a la que saltar en cuanto tenga contenido
 function leer(id, k) { try { return JSON.parse(localStorage.getItem(k + '-' + id)) || memoria[k + id]; } catch (e) { return memoria[k + id]; } }
 function guardar(id, k, v) { memoria[k + id] = v; try { localStorage.setItem(k + '-' + id, JSON.stringify(v)); } catch (e) {} }
 // Un look guardado puede traer piezas que ya se retiraron o cambiaron de sitio
@@ -74,7 +74,7 @@ function pon(q, i) {
   mirar(L[q.s] ? q.s : '');
 }
 function elige(k) {
-  var p = PARTES.filter(function (x) { return x[0] === k; })[0]; parte = k; ranura = p[2].filter(function (s) { return L[s]; })[0] || null; Mundo.acercar(p[3] || null); if (Mundo.deEspaldas()) Mundo.girarA(-.28); pintar(); $('a-rejilla').scrollTop = 0;
+  quiere = null; var p = PARTES.filter(function (x) { return x[0] === k; })[0]; parte = k; ranura = p[2].filter(function (s) { return L[s]; })[0] || null; Mundo.acercar(p[3] || null); if (Mundo.deEspaldas()) Mundo.girarA(-.28); pintar(); $('a-rejilla').scrollTop = 0;
 }
 function prueba(b, f) { // con el mouse encima se ve puesto; al salir vuelve lo tuyo
   b.onpointerenter = function (e) { if (e.pointerType === 'mouse') { previa = true; vestir(f()); } }; b.onpointerleave = function () { if (previa) { previa = false; vestir(); } };
@@ -94,6 +94,7 @@ function conjuntos() { return K.CONJUNTOS.map(function (c) { // sin la pieza que
 // ---------- Interfaz ----------
 function tarjeta(c, n, sub, on, f) { var b = nuevo('button', 'pre'); b.type = 'button'; b.appendChild(c); b.appendChild(nuevo('b', '', n)); if (sub) b.appendChild(typeof sub === 'string' ? nuevo('small', '', sub) : sub); if (on != null) b.setAttribute('aria-pressed', !!on); b.onclick = f; return b; }
 function pintar() {
+  if (quiere && hayParte(quiere)) return elige(quiere);
   if (!hayParte(parte)) { parte = 'skin'; ranura = null; }
   var piel = parte === 'skin', v = $('vestidor'); $('v-skin').hidden = !piel; v.querySelector('.v-pie').hidden = !piel; $('a-rejilla').hidden = $('a-pieza').hidden = piel; $('a-pie').hidden = piel;
   var foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null; menu(); $('a-titulo').textContent = PARTES.filter(function (x) { return x[0] === parte; })[0][1]; if (piel) $('a-rejilla').textContent = ''; else { rejilla(); pieza(); pie(); } if (VENTA) { if (piel) { $('a-compra').hidden = true; Tienda.llegada(); } else Tienda.pintar(); }
@@ -150,6 +151,8 @@ function iniciar() {
   [['azar', 'dado', 'Al azar'], ['deshacer', 'deshacer', 'Deshacer'], ['quitar', 'nada', 'Quitar todo']].forEach(function (x) { var b = $('a-' + x[0]); b.innerHTML = icono(16, IC[x[1]]); b.title = x[2]; b.setAttribute('aria-label', x[2]); }); $('a-azar').onclick = azar;
   $('a-quitar').onclick = function () { cambia(function () { L = {}; ranura = null; }); };
   $('a-deshacer').onclick = function () { if (!antes.length) return; L = antes.pop(); anota(); vestir(); ranura = PARTES.filter(function (p) { return p[0] === parte; })[0][2].filter(function (s) { return L[s]; })[0] || null; pintar(); };
+  // Si ya está tocando algo, no se le cambia de pestaña
+  $('vestidor').addEventListener('pointerdown', function () { quiere = null; }, true);
   $('a-partes').addEventListener('keydown', function (e) { var d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], i; if (!d) return; e.preventDefault(); i = PARTES.findIndex(function (p) { return p[0] === parte; }); var vistas = PARTES.filter(function (p) { return hayParte(p[0]); }); i = vistas.findIndex(function (p) { return p[0] === parte; }); elige(vistas[(i + d + vistas.length) % vistas.length][0]); $('a-partes').querySelector('[aria-selected=true]').focus(); });
 }
 // La primera vez que se entra a Personalizar: para qué están los cosméticos. Los dos dibujos son los del aviso de abajo
@@ -161,9 +164,10 @@ function explica() {
 }
 window.Accesorios = K && K.VIVO ? {
   mundo: function (m) { Mundo = m; }, look: look, faltan: FALTAN, catalogo: catalogo, conjuntos: conjuntos,
-  abrir: function (id) {
+  abrir: function (id, ofertas) {
     if (!lienzo) { lienzo = hazLienzo(); mini = K.Motor(lienzo, { fija: true }); if (window.IntersectionObserver) ojos = new IntersectionObserver(function (l) { l.forEach(function (x) { x.target.fuera = !x.isIntersecting; }); }, { rootMargin: '40px' }); iniciar(); }
     if (id !== cuenta) antes = []; cuenta = id; L = look(id); cargado = VENTA; parte = 'skin'; vestir(); corre = true; previo = 0; requestAnimationFrame(cuadro); elige(parte);
+    if (ofertas) { quiere = 'ofertas'; pintar(); } // las ofertas pueden llegar un momento después
     if (VENTA) explica();
   },
   // Lo que impide salir: hay algo puesto que todavía no se puede usar
