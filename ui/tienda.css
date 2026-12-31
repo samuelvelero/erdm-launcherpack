@@ -22,5 +22,5 @@
 .t-mio s{color:var(--text-muted);opacity:.75}
 #a-compra .ui-btn.t-regalo.t-solo{flex:1;width:auto;display:flex;align-items:center;justify-content:center;gap:var(--space-2);white-space:nowrap}
 .t-porque{display:grid;grid-template-columns:auto 1fr;gap:var(--space-3);align-items:start}.t-porque svg{margin-top:2px}.t-porque p{margin:0;color:var(--text-muted)}.t-porque b{display:block;font-weight:400;color:var(--text-strong)}
-#a-pie button#a-meta{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:128px;padding:0 10px;overflow:hidden;font:inherit;font-size:20px;white-space:nowrap;color:#071233;background:#dbeafe}
-#a-meta[hidden]{display:none!important}#a-meta i{position:absolute;left:0;top:0;bottom:0;background:#00e5ff}#a-meta.pagado i{background:#ffd23e}#a-meta svg,#a-meta span{position:relative}
+#a-meta.ui-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;white-space:nowrap}
+#app:not(.vistiendo) #a-meta,#a-meta[hidden]{display:none!important}#a-meta i{position:absolute;left:0;top:0;bottom:4px;background:#00e5ff}#a-meta.pagado i{background:#ffd23e}#a-meta svg,#a-meta span{position:relative}
