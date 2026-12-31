@@ -133,9 +133,11 @@ function pintar() {
   var foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null; menu(); $('a-titulo').textContent = PARTES.filter(function (x) { return x[0] === parte; })[0][1]; if (piel) $('a-rejilla').textContent = ''; else { etiquetas(); rejilla(); pieza(); pie(); } if (piel) $('a-filtros').hidden = true; if (VENTA) { if (piel) { $('a-compra').hidden = true; Tienda.llegada(); } else Tienda.pintar(); }
   if (foco) { var b = v.querySelector('[data-k="' + foco + '"]'); if (b) b.focus({ preventScroll: true }); }
 }
+// Mini categorías del menú: antes de cada una de estas va una línea (la skin, la tienda, lo que se pone, el efecto, lo entero, lo guardado)
+var TRAMO = ['ofertas', 'cabeza', 'piel', 'traje', 'looks'];
 function menu() {
-  var n = $('a-partes'); n.textContent = '';
-  PARTES.filter(function (p) { return hayParte(p[0]); }).forEach(function (p) { var b = nuevo('button', 'ran'), l = p[2].filter(function (s) { return L[s]; }); b.type = 'button'; b.dataset.k = 'p-' + p[0]; b.title = p[1]; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', p[0] === parte); b.tabIndex = p[0] === parte ? 0 : -1; b.setAttribute('aria-label', p[1] + (l.length ? ': ' + l.map(function (s) { return K.POR[L[s][0]].n; }).join(', ') : '')); b.classList.toggle('puesto', !!l.length); b.innerHTML = icono(24, MENU[p[0]]); b.onclick = function () { elige(p[0]); }; n.appendChild(b); });
+  var n = $('a-partes'), raya = false; n.textContent = '';
+  PARTES.forEach(function (p) { if (TRAMO.indexOf(p[0]) >= 0) raya = true; if (!hayParte(p[0])) return; if (raya && n.firstChild) { var r = nuevo('span', 'raya'); r.setAttribute('aria-hidden', 'true'); n.appendChild(r); } raya = false; var b = nuevo('button', 'ran'), l = p[2].filter(function (s) { return L[s]; }); b.type = 'button'; b.dataset.k = 'p-' + p[0]; b.title = p[1]; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', p[0] === parte); b.tabIndex = p[0] === parte ? 0 : -1; b.setAttribute('aria-label', p[1] + (l.length ? ': ' + l.map(function (s) { return K.POR[L[s][0]].n; }).join(', ') : '')); b.classList.toggle('puesto', !!l.length); b.innerHTML = icono(24, MENU[p[0]]); b.onclick = function () { elige(p[0]); }; n.appendChild(b); });
 }
 function rejilla() {
   var g = $('a-rejilla'), y = g.scrollTop, p = PARTES.filter(function (x) { return x[0] === parte; })[0], sec = null; g.textContent = ''; if (ojos) ojos.disconnect();
