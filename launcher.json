@@ -18,7 +18,7 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 45,
+    "version": 46,
     "archivos": {
       "accesorios.js": "11c55d6563e5d857c211fc36f4fca704a8fa43cbcefaf1e24a537c0ab942e5b3",
       "conexion.js": "69283c9abe5e3f4607586ff1b6d88d8598c779da40497a0d136ef4469cb51be9",
@@ -28,7 +28,7 @@
       "cos-ropa.js": "8725b82ffbf35bc183cbcb7e8de68979742ed2d192045c7241cf76b6b9aca69d",
       "cos-vivo.js": "154ef6c2299dfbf6085b2b9fb52821e2243a87024fb74201f542d8b1df3bf506",
       "escena.js": "ec53332dc2c9965526715c738c25e6bff9093e2f94d3a5f9051225729fe759e3",
-      "index.html": "67da93064829447d1375546b3a6b891912e87391cb1f4672eaf732cddaa76957",
+      "index.html": "efa5cf3a500b794fc42d7ee42060341b927d96826775785ead72e9c28451292b",
       "isla.js": "5140fba53c676b3d731364ffcf0b6a1365ad8ba43340c7c81705d330eed76d70",
       "jersey10.woff2": "a606eb9b440abe7386c0e8aa2c081fb40d4a241758e2b0e49fdd963741ac4590",
       "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
@@ -37,8 +37,8 @@
       "launcher.css": "07bb2ac37bcca005ce83e9a4d9c596ae855162eeaa631b687bd946e6045b3250",
       "launcher.js": "873e384ba1104620c0765ac5d76a5058d4d97ef5df5fc3781c86980b79e131f0",
       "logo.png": "a85ee383421a6e8391b9d2f3daf1a43538d37892aa203ce6711c91c2e6031873",
-      "tienda.css": "dd1dddcb40e5a0856b8ab465ff6148adb3ae2e0b059f85e5005a34210ecb5475",
-      "tienda.js": "e23ca4f37034357dbc9c9da47522ca2d1117808c4ce2739c9ad4a368bbbe3994"
+      "tienda.css": "7d680893b91869327d955aec5287d7b2a728071f5c9340bc699ed46aecb24147",
+      "tienda.js": "28bbf0432179a17aa6baa768f849d8e583b1a847c931971ccb3b41ef0ddba903"
     }
   },
   "repartidos": [
