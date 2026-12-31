@@ -138,11 +138,19 @@ function iniciar() {
   $('a-deshacer').onclick = function () { if (!antes.length) return; L = antes.pop(); anota(); vestir(); ranura = PARTES.filter(function (p) { return p[0] === parte; })[0][2].filter(function (s) { return L[s]; })[0] || null; pintar(); };
   $('a-partes').addEventListener('keydown', function (e) { var d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], i; if (!d) return; e.preventDefault(); i = PARTES.findIndex(function (p) { return p[0] === parte; }); elige(PARTES[(i + d + PARTES.length) % PARTES.length][0]); $('a-partes').querySelector('[aria-selected=true]').focus(); });
 }
+// La primera vez que se entra a Personalizar: para qué están los cosméticos. Los dos dibujos son los del aviso de abajo
+function explica() {
+  var v = $('velo'), i = document.querySelectorAll('#v-promesa svg.c'); if (!v || !v.hidden || !window.Launcher || i.length < 2 || localStorage.getItem('explico-cosmeticos')) return;
+  localStorage.setItem('explico-cosmeticos', '1');
+  Launcher.abrir('¿Cosméticos?', '<p>Sí, ahora hay cosméticos en el server.</p><div class="t-porque">' + i[0].outerHTML + '<p><b>Un gracias a quien dona</b>Existen solo para que quienes donan reciban algo a cambio.</p>' + i[1].outerHTML + '<p><b>Mantener el server cuesta</b>Tenerlo encendido es caro, y las donaciones ayudan a pagarlo.</p></div>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="t-ya">Entendido</button>');
+  $('t-ya').onclick = function () { Launcher.cerrar(); }; $('t-ya').focus({ preventScroll: true });
+}
 window.Accesorios = K && K.VIVO ? {
   mundo: function (m) { Mundo = m; }, look: look, faltan: FALTAN, catalogo: catalogo, conjuntos: conjuntos,
   abrir: function (id) {
     if (!lienzo) { lienzo = hazLienzo(); mini = K.Motor(lienzo, { fija: true }); if (window.IntersectionObserver) ojos = new IntersectionObserver(function (l) { l.forEach(function (x) { x.target.fuera = !x.isIntersecting; }); }, { rootMargin: '40px' }); iniciar(); }
     if (id !== cuenta) antes = []; cuenta = id; L = look(id); cargado = VENTA; parte = 'skin'; vestir(); corre = true; previo = 0; requestAnimationFrame(cuadro); elige(parte);
+    if (VENTA) explica();
   },
   // Lo que impide salir: hay algo puesto que todavía no se puede usar
   debeQuitar: function () { return VENTA ? Tienda.faltan() > 0 : Object.keys(L).length > 0; },
