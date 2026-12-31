@@ -33,31 +33,31 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 23,
+    "version": 24,
     "archivos": {
-      "accesorios.js": "ee30664716c034ce854021729febf80f85252435437cedb108148c5a7807331d",
-      "conexion.js": "5af67e2585524232752a547ab3f48c850ad8995ebe77978470b292e2c1218c00",
+      "accesorios.js": "dfacd7ed667de7301b3f6584277bac048597527290e922880a91a24c9bbe9055",
+      "conexion.js": "69283c9abe5e3f4607586ff1b6d88d8598c779da40497a0d136ef4469cb51be9",
       "cos-lotes.js": "fdf0aeea3c111c319ae16821bf8d0ddb77dd2f1edf87872ab1e71780f535e94a",
       "cos-mates.js": "51b8db9936e9c7c46129e8c5dc626927488e99057a6b9f850aeaee6c5671457c",
       "cos-motor.js": "ba9c1dec04d978c322fb0cd29fb382ab481a6e0d59c5313f5c15766908eb5ea4",
       "cos-ropa.js": "8725b82ffbf35bc183cbcb7e8de68979742ed2d192045c7241cf76b6b9aca69d",
       "cos-vivo.js": "154ef6c2299dfbf6085b2b9fb52821e2243a87024fb74201f542d8b1df3bf506",
       "escena.js": "ec53332dc2c9965526715c738c25e6bff9093e2f94d3a5f9051225729fe759e3",
-      "index.html": "eab1e1d99a615cad269262f26915c37a5187134d71b93023f0e0e3992d11e625",
+      "index.html": "7c4e6fb433240ac6ee38ba2a10cab7e7b42d17b826d7723fe30265fde6ce920e",
       "isla.js": "5140fba53c676b3d731364ffcf0b6a1365ad8ba43340c7c81705d330eed76d70",
       "jersey10.woff2": "a606eb9b440abe7386c0e8aa2c081fb40d4a241758e2b0e49fdd963741ac4590",
       "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
       "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
       "lar.png": "d76f72e9f6b7fdcb000b08cb6fea0db2013f8139ebb6e4dd0162f0291690e489",
       "launcher.css": "29d32b0a349d7226b0990d6410e075ad4885e2ca27bd8f7be9a2824d12d7725c",
-      "launcher.js": "6976ad814d4917f73d857a5e32cdc2c83df50c6ffe4d94632637be3e5eede71f",
+      "launcher.js": "8bc24f76d491855a36f33ac4218b549e8e363e19906471e92d2a660c6e5d3de3",
       "logo.png": "a85ee383421a6e8391b9d2f3daf1a43538d37892aa203ce6711c91c2e6031873",
       "menu-cierre.ogg": "c5539269ccd8357bfed97c5f3151148f768eb57e22d17d8a9e7d0ca885bba442",
       "menu-modesta.ogg": "d7a9d6bd4f9dc0e70ff24993afb17c6977736f982cd3a14712a500829964d466",
       "menu-tienda.ogg": "4af8f010b48c2c1b4986af7e11440d14b40f87b9f548376393c47a6d851fad58",
       "musica.js": "d55ecd51074a0400c47a57b22db1a0601c2814da62bf0fb78c62f53326848612",
-      "tienda.css": "3c8c3a6c98ef8e6958e7b2e243eda5a063df8b5dfbe2af40fc1d19388ea2723d",
-      "tienda.js": "1cf819729db081df6f58bad22fa933fc8832583d648a77b8bb74dd5adebf9ea3"
+      "tienda.css": "998744c3b71e2158c4c2baf18f95922ab990f5ababc728beafbdb9a93e31333d",
+      "tienda.js": "50dbba24b5ee6b62636f501effbc0f18bda9bf3f798b714a3e5a45924c8c1a90"
     }
   },
   "repartidos": [
@@ -235,8 +235,8 @@
     "zoomify-2.16.1+26.2.jar"
   ],
   "app": {
-    "version": "2.12.1",
-    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher/exe/Rincon-2.12.1.exe",
-    "sha256": "4697b8247c9f1088b39ce222a44f7a2b654f397618e98c337ef89cbf423a5049"
+    "version": "2.13.0",
+    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher/exe/Rincon-2.13.0.exe",
+    "sha256": "114757c8279dc824983b7cf9acf7ad54de3a5409e811aedf6c84b463406c9df8"
   }
 }

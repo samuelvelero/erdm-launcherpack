@@ -580,6 +580,7 @@ namespace Rincon
                     if (Memoria > MemoriaMax() && !Mios("prismlauncher").Any()) { r.Log("memoria: " + Memoria + " GB no caben, queda en " + MemoriaMax()); PonerMemoria(MemoriaMax()); }
                     ParcharBat();
                     EscribirPase();
+                    try { Cuidar(); } catch (Exception ex) { r.Log("ajustes por seguridad: " + ex.Message); }
                     try { if (new Opciones(r.Minecraft).Obligatorios()) r.Log("ItemSwapper Default Pack activado"); } catch (Exception ex) { r.Log("packs obligatorios: " + ex.Message); }
                     string mas = cuenta != null && Regex.IsMatch(cuenta, "^\\w+$") ? " --profile " + cuenta : "";
                     if (alServer && EntrarDirecto && Regex.IsMatch(servidor, @"^[\w.-]+(:\d+)?$")) mas += " --server " + servidor;
@@ -642,7 +643,42 @@ namespace Rincon
             try { if (p.WaitForExit(3000)) codigo = p.ExitCode; } catch (Exception ex) { r.Log("juego: " + ex.Message); } finally { p.Dispose(); }
             caida = Salud.PorQue(r.Minecraft, juegoDesde, codigo);
             r.Log("Minecraft se cerró, código " + (codigo.HasValue ? codigo.Value.ToString() : "?") + (caida == null ? "" : ": " + caida.Texto));
+            try { PorSeguridad(); } catch (Exception ex) { r.Log("ajustes por seguridad: " + ex.Message); }
             if (caida != null) enviar(M("caida", M("titulo", caida.Titulo, "texto", caida.Texto, "ayuda", caida.Ayuda)));
+        }
+
+        /// <summary>
+        /// OpenGL si la tarjeta falló con Vulkan, o si el juego se cayó dos veces seguidas sin una causa conocida.
+        /// </summary>
+        void PorSeguridad()
+        {
+            int seguidas = 0;
+            if (caida != null && caida.SinCausa) { int.TryParse(Rutas.Leer(r.Dato("caidas.txt")), out seguidas); seguidas++; }
+            Rutas.Escribir(r.Dato("caidas.txt"), seguidas.ToString());
+            bool cambiado = Cuidar();
+            if (seguidas >= 2 && new Opciones(r.Minecraft).UsarOpenGL()) { r.Log("dos caídas seguidas: el juego pasa a OpenGL"); cambiado = true; }
+            if (cambiado && caida != null) caida.Texto = "Por seguridad cambiamos los gráficos a OpenGL. Vuelve a abrir el juego.";
+        }
+
+        /// <summary>
+        /// Lo que se ajusta solo, con el juego cerrado. Cada fallo de la tarjeta se atiende una vez: si el jugador vuelve a
+        /// Vulkan, se respeta hasta que falle de nuevo. Devuelve true si ahora pasó a OpenGL.
+        /// </summary>
+        bool Cuidar()
+        {
+            var o = new Opciones(r.Minecraft);
+            string ligera = r.Dato("distancia-esencial.txt");
+            if ((Perfil ?? "esencial") == "esencial" && !File.Exists(ligera))
+            {
+                if (o.DistanciaLigera(6)) r.Log("Esencial: distancia de visión a 6");
+                Rutas.Escribir(ligera, "1");
+            }
+            long visto; long.TryParse(Rutas.Leer(r.Dato("opengl.txt")), out visto);
+            DateTime? falla = Salud.FallaGrafica(r.Minecraft, new DateTime(Math.Max(0, visto), DateTimeKind.Utc));
+            if (falla == null || falla.Value.Ticks <= visto || !o.UsarOpenGL()) return false;
+            Rutas.Escribir(r.Dato("opengl.txt"), falla.Value.Ticks.ToString());
+            r.Log("falló la tarjeta de video: el juego pasa a OpenGL");
+            return true;
         }
 
         /// <summary>Al portapapeles, listo para pegar en Discord.</summary>

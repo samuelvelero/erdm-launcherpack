@@ -71,6 +71,27 @@ namespace Rincon
             Rutas.Escribir(archivo, t); return true;
         }
 
+        // ---------------------------------------------------------------- por seguridad
+        /// <summary>Pasa de Vulkan a OpenGL, que aguanta mejor en tarjetas modestas. False si ya estaba o no hay options.txt.</summary>
+        public bool UsarOpenGL()
+        {
+            const string Clave = "preferredGraphicsBackend";
+            if (!Hay || (Leer(File.ReadAllText(archivo), Clave) ?? "").Trim('"') == "opengl") return false;
+            return Escribir(Clave, "\"opengl\"");
+        }
+
+        /// <summary>
+        /// Esencial arranca viendo a poca distancia. Solo cambia lo que el jugador nunca tocó: sin valor, o el 12 de fábrica.
+        /// En una instalación nueva deja el options.txt con esa línea y Minecraft completa el resto.
+        /// </summary>
+        public bool DistanciaLigera(int chunks)
+        {
+            string v = Hay ? Leer(File.ReadAllText(archivo), "renderDistance") : null;
+            if (v != null && v != "12") return false;
+            if (!Hay) { Directory.CreateDirectory(mc); Rutas.Escribir(archivo, "renderDistance:" + chunks + "\n"); return true; }
+            return Escribir("renderDistance", chunks.ToString(Inv));
+        }
+
         // ---------------------------------------------------------------- packs de recursos
         List<string> Lista(string clave)
         {

@@ -83,6 +83,7 @@ function hacer(accion, d) {
   }
   if (accion === 'equipo') { if (equipo && equipo.dado && !d.mensual) return pedir('equipo-apagar'); var q = { mensual: !!d.mensual }; if (d.comodin) q.comodin = true; else if (d.conjunto) q.conjunto = d.conjunto; else q.piezas = d.piezas; return pedir('equipo', q); }
   if (accion === 'regalar') return destinatario(d.para).then(function (id) {
+    if (d.gratis) { var g = compra(d); g.para = id; g.gratis = true; g.comodin = !!d.comodin; if (d.mensaje) g.mensaje = d.mensaje; return unaVez('regalar', g); }
     if (d.comodin && A().comodines()) { var q = { para: id, piezas: [], comodin: true }; if (d.mensaje) q.mensaje = d.mensaje; return unaVez('regalar', q); }
     var x = d.comodin ? { piezas: [], comodin: true } : compra(d); x.para = id; return pagar(x);
   });
@@ -189,7 +190,7 @@ function evento(m) {
     mandarSkin(true); refrescar().then(function () { if (v && f && abierta) f(); }); entrar();
   } else if (v) { v.hidden = true; if ($('puerta')) $('puerta').hidden = false; if ($('c-enlace')) $('c-enlace').hidden = true; $('c-dice').textContent = m.evento === 'vencido' ? 'El código venció. Pide otro.' : 'No se pudo vincular. Prueba otra vez.'; $('c-si').textContent = 'Pedir otro código'; $('c-si').disabled = false; }
 }
-window.Conexion = { puesto: puesto, entrar: entrar, agregar: agregar, cerrarSesion: cerrarSesion, falta: function () { return conPuerta && (!vinculado || !nombre) && !saliendo; },
+window.Conexion = { amigos: function () { return pedir('destinatarios').then(function (r) { return r.destinatarios || []; }); }, puesto: puesto, entrar: entrar, agregar: agregar, cerrarSesion: cerrarSesion, falta: function () { return conPuerta && (!vinculado || !nombre) && !saliendo; },
   // Con Discord, el nombre con el que se juega. Vacío: se elige como siempre
   nombre: function () { return conPuerta && vinculado ? nombre : ''; }, conPuerta: function () { return conPuerta; },
   // La app no abrió el juego: falta Discord, el nombre o la conexión
