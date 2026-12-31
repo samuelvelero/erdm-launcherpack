@@ -513,3 +513,170 @@ Vestidor.lote('pompompurin-muffin', ({ c, lam, item, nd, esp, G, S, C, PI, P8, R
   });
 
 });
+
+/* Uniformes de Oxxo, Tambo y Bembos (31 dic 2026, publicados con el sí de Samuel). Un lote por marca: el launcher arma sus colecciones con el nombre del lote. */
+(function(){
+'use strict';
+const kit = A => {
+  const { c, lam, nd, G, S, modelo, di, pieza } = A;
+  /* Letras de 5 de alto */
+  const L = { O: ['XXX','X.X','X.X','X.X','XXX'], X: ['X.X','X.X','.X.','X.X','X.X'], T: ['XXX','.X.','.X.','.X.','.X.'],
+    A: ['XXX','X.X','XXX','X.X','X.X'], M: ['X...X','XX.XX','X.X.X','X...X','X...X'], B: ['XX.','X.X','XX.','X.X','XX.'],
+    E: ['XXX','X..','XX.','X..','XXX'], S: ['XXX','X..','XXX','..X','XXX'], '+': ['...','.X.','XXX','.X.','...'] };
+  const palabra = t => [0,1,2,3,4].map(j => [...t].map(ch => L[ch][j]).join('.'));
+  /* Letrero que flota al lado: una caja con el nombre por delante y por detrás */
+  const letrero = (id, nombre, texto, cs, borde, frase) => {
+    const m = palabra(texto), w = m[0].length + 4, h = 9;
+    pieza({ id, s: 'hada', n: nombre, precio: 14, m: [28, 80], t: frase, cs,
+      modelo(P) {
+        const cara = (k, i, j) => {
+          if (k === 't') return tono(P.A, i < w / 3 ? -3 : -2); if (k === 'b') return tono(P.A, 4); if (k === 'l' || k === 'r') return tono(P.A, j < 3 ? 1 : j < 6 ? 2 : 3);
+          if (i === 0 || j === 0 || i === w - 1 || j === h - 1) { const b = borde(P).slice(0, 7); return tono(b, j === 0 ? -2 : j === h - 1 ? 2 : i === 0 ? -1 : i === w - 1 ? 1 : 0); }
+          const v = m[j - 2] && m[j - 2][i - 2];
+          if (v === 'X') return tono(P.D, j < 4 ? -1 : j < 6 ? 0 : 1) + '!';
+          const s = m[j - 3] && m[j - 3][i - 3] === 'X' ? 2 : 0; /* sombra de la letra */
+          const luz = j === 1 ? -2 : j === 2 ? -1 : j === h - 2 ? 2 : j >= h - 4 ? 1 : 0;
+          return tono(P.A, luz + s + (i === 1 || i === w - 2 ? 1 : 0)) + '!';
+        };
+        const cuerpo = modelo([c(-w / 2, 0, -.5, w, h, 1, P.A, cara)]);
+        return [nd(cuerpo, e => G(-9 - w / 2, 22 + Math.round(S(e.t * 1.3) * 2) / 2, -5, 'y', .2 + .08 * S(e.t * .5)), [], { a: 'cu' })];
+      } });
+  };
+  /* Sombreado pintado a mano: cada píxel del uniforme lleva su tono. La luz cae de arriba y la sombra tira a violeta.
+     0 es el color base; - aclara y + oscurece. Con «!» el vestidor no vuelve a sombrearlo. */
+  const mez = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+  const oscuro = h => parseInt(h.slice(1, 3), 16) + parseInt(h.slice(3, 5), 16) + parseInt(h.slice(5, 7), 16) < 250; /* en lo casi negro la luz va muy suave */
+  const tono = (hex, n) => n < 0 ? mez(hex, oscuro(hex) ? '#8a8fc4' : '#fff2cc', -n * (oscuro(hex) ? .07 : .11)) : mez(hex, '#1c0d3c', n * .13);
+  const filas = t => t.trim().split(/\s+/).map(l => [...l].map(ch => ch === '.' ? 0 : ch >= 'a' ? -(ch.charCodeAt(0) - 96) : +ch));
+  const MASCARA = {
+    to: { f: filas(`3b....b3 1ab33ba1 1ba11ab1 1baa..12 1.a...12 11....12 22111222 1.....12 21.11.12 12....21 23211232 11233211`),
+          k: filas(`31aaaa13 1ab..ba1 1aa1.aa1 1a.1..a1 1..1...1 11.1..11 1..1..11 12.1..21 21.....2 12.11.21 22111122 11233211`),
+          s: filas(`1aa2 1a.2 1..2 2..2 2.12 2.12 2112 21.2 2.12 2212 3223 2222`) },
+    br: { f: filas(`ba.1 aa.1 ..12 2233 ba.1 a.12 a.12 ..12 ..12 .112 .112 1223`), o: filas(`baa. aa.. .1.1 2222 ba.. a..1 a..1 ...1 ...1 .1.1 1111 1222`),
+          k: filas(`ab.1 aa.1 .112 2233 a..1 ..12 ..12 ..12 .112 .112 1112 1223`), x: filas(`1122 1122 2223 3333 1122 1122 1122 1122 1122 2222 2223 2233`) },
+    pi: { f: filas(`2113 2112 1.12 1.12 1a.2 1a.2 21.3 1.12 1.12 1.12 2123 2233`), o: filas(`1..1 1..1 1..1 1..1 1..1 1..1 1.12 1..1 1..1 1..1 1112 1222`),
+          k: filas(`2112 1..2 1..2 1..2 1..2 2113 1..2 1..2 1..2 1.12 2223 2333`), x: filas(`2233 1223 1223 1223 1223 1223 2223 1223 1223 2223 2233 3333`) },
+  };
+  const vestir = d => {
+    const di = d.di, nuevas = new Map(); let n = 0x4e00;
+    const pinta = (letra, nivel) => {
+      let v = di[letra]; if (v === undefined) return letra; /* piel y huecos, tal cual */
+      const hex = v.slice(0, 7), q = v[7];
+      if (letra === 'E') nivel = Math.min(nivel, 0); /* el blanco de los logos no se sombrea: si no, no se leen */
+      const base = q === '+' ? -1 : q === '-' ? 1 : q === '=' ? 2 : 0, k = hex + (base + nivel);
+      if (!nuevas.has(k)) { const ch = String.fromCharCode(n++); di[ch] = tono(hex, Math.max(-3, Math.min(5, base + nivel))) + '!'; nuevas.set(k, ch); }
+      return nuevas.get(k);
+    };
+    const cara = (esp, parte, c) => {
+      const r = esp[c] || esp.v; if (!r) return undefined;
+      const m = MASCARA[parte][c];
+      return (i, j) => { const l = typeof r === 'function' ? r(i, j, c) : r[j] && r[j][i]; return !l || l === '.' ? l : pinta(l, m[j][i]); };
+    };
+    const out = { di };
+    for (const [clave, parte] of [['to', 'to'], ['br', 'br'], ['pi', 'pi'], ['to1', 'to'], ['br1', 'br'], ['pi1', 'pi']]) {
+      if (!d[clave]) continue;
+      const o = { liso: 1 };
+      for (const c of parte === 'to' ? ['f', 'k', 's'] : ['f', 'k', 'o', 'x']) { const f = cara(d[clave], parte, c); if (f) o[c] = f; }
+      o.t = pinta(d[clave].t || 'A', -1);
+      out[clave] = o;
+    }
+    return out;
+  };
+
+  return { letrero, tono, vestir };
+};
+const tienda = (nombre, f) => Vestidor.lote(nombre, A => f({ ...A, ...kit(A) }));
+
+tienda('oxxo', ({ c, lam, nd, G, S, C, PI, lim, ladr, modelo, N12, di, pieza, disfraz, conjunto, X0, letrero, tono, vestir }) => {
+  /* ───────── OXXO ───────── */
+  disfraz({ id: 'toxxo', n: 'Oxxo', zn: 'Zapatos de turno', precio: 12, t: 'Polo rojo de tienda con su franja blanca y amarilla, y pantalón negro.',
+    cs: [['Clásico', '#d21f2b', '#ffc520', '#f4f5f8'], ['Guinda', '#a81a30', '#ffc520', '#f4f5f8'], ['Turno noche', '#6e1420', '#e8a818', '#dfe2ec']],
+    ropa: P => vestir({ di: di(P),
+      to: { liso: 1, f: ['DAassaAD', 'AADssDAA', 'AAADDDDD', 'AAAAEAEA', 'AAAADDDD', 'AAAAAAAA', 'EEEEDDDD', 'AAAAAAAA', 'AaAAAAaA', 'AAaAAaAA', 'KKKYYKKK', 'KKKKKKKK'],
+        k: ['DDDDDDDD', 'AAAAAAAA', 'AAAAAAAA', 'AAAAAAAA', 'AAAAAAAA', 'AAAAAAAA', 'EEEEDDDD', 'AAAAAAAA', 'AaAAAAaA', 'AAaAAaAA', 'KKKKKKKK', 'KKKKKKKK'],
+        s: N12(['AAAA', 6], ['EEEE', 1], ['AAAA', 3], ['KKKK', 2]) },
+      to1: { f: ['DD....DD', '.DD..DD.'], k: ['DDDDDDDD'], s: ['DDDD'] },
+      br: { v: N12(['AAAA', 3], ['aaaa', 1], ['DDDD', 1], ['ssss', 7]) }, br1: { v: N12(['....', 4], ['DDDD', 1]) },
+      pi: { liso: 1, f: N12(['KKKK', 5], ['KkKK', 2], ['KKKK', 5]), v: N12(['KKKK', 10], ['kkkk', 2]) } }),
+    zapatos: P => vestir({ di: di(P), pi: { v: N12(['....', 10], ['KKKK', 1], ['kkkk', 1]) }, pi1: { v: N12(['....', 10], ['KKKK', 1], ['kkkk', 1]) } }) });
+  pieza({ id: 'fotocheck', s: 'pecho', n: 'Fotocheck y pin', precio: 5, m: [20, 52], t: 'El fotocheck con tu foto y el pin redondo amarillo. Se mueve al caminar.',
+    cs: [['Oxxo', '#f4f5f8', '#d21f2b', '#ffc520'], ['Tambo', '#f4f5f8', '#7c2a9a', '#ffd21e'], ['Bembos', '#f4f5f8', '#1c46c8', '#ffd21e']],
+    modelo(P) {
+      const carne = modelo([lam(0, -3, 0, ['DDD', 'AsA', 'AsA', 'BBA'], 'z', { q: { s: '#c98a68' } })]);
+      const pin = modelo([lam(0, -3, 0, ['EE', 'Ee'], 'z', { q: {} })]);
+      return [nd(carne, e => G(-3.5, 9, 2.6, 'z', .08 * e.k * S(e.fase)), [], { a: 'to' }),
+        nd(pin, e => G(1, 5, 2.6), [], { a: 'to' })];
+    } });
+  letrero('lretoxxo', 'Letrero OXXO', 'OXXO', [['Rojo', '#d21f2b', '#ffffff', '#ffc520'], ['Guinda', '#a81a30', '#ffffff', '#ffc520'], ['Turno noche', '#3a1830', '#ffe9a0', '#d21f2b']],
+    P => P.E + '!', 'El letrero de la tienda, encendido, flotando a tu lado.');
+  conjunto({ id: 'coxxo', n: 'Turno en Oxxo', t: '«¿Desea redondear?»', piezas: { traje: ['toxxo', 0], pecho: ['fotocheck', 0], hada: ['lretoxxo', 0] } });
+});
+
+tienda('tambo', ({ c, lam, nd, G, S, C, PI, lim, ladr, modelo, N12, di, pieza, disfraz, conjunto, X0, letrero, tono, vestir }) => {
+  /* ───────── TAMBO ───────── */
+  disfraz({ id: 'ttambo', n: 'Tambo', zn: 'Zapatillas de turno', precio: 12, t: 'Polo morado, mandil negro con el nombre y su etiqueta.',
+    cs: [['Morado', '#7a2496', '#ffd21e', '#f4f5f8'], ['Magenta', '#b01884', '#ffd21e', '#f4f5f8'], ['Mandil rojo', '#7a2496', '#ffd21e', '#f4f5f8']],
+    ropa: P => { const M = { M: '#33313f', N: '#33313f-' }; return vestir({ di: di(P, M),
+      to: { liso: 1, f: ['AAassaAA', 'AMAssAMA', 'AMAAAAMA', 'AMMMMMMA', 'MMMMMMMM', 'MEEMEMEM', 'MEMEEEME', 'MMMMMMMM', 'MMEEEMMM', 'MMMMMMMM', 'MMMMMMMM', 'MMMMMMMM'],
+        k: ['AAAAAAAA', 'AMAAAAMA', 'AAMAAMAA', 'AAAMMAAA', 'AAAMMAAA', 'AAMAAMAA', 'AMAAAAMA', 'MMMMMMMM', 'AAAMMAAA', 'AAMAAMAA', 'KKKKKKKK', 'KKKKKKKK'],
+        s: N12(['AAAA', 7], ['MMMM', 1], ['AAAA', 2], ['KKKK', 2]) },
+      to1: { f: ['A......A'], k: ['AAAAAAAA'], s: ['AAAA'] },
+      br: { v: N12(['AAAA', 3], ['aaaa', 1], ['DDDD', 1], ['ssss', 7]) },
+      pi: { liso: 1, f: N12(['MMMM', 4], ['NNNN', 1], ['KKKK', 7]), v: N12(['KKKK', 10], ['kkkk', 2]) } }); },
+    zapatos: P => vestir({ di: di(P), pi: { v: N12(['....', 10], ['KKKK', 1], ['WWWW', 1]) }, pi1: { v: N12(['....', 10], ['KKKK', 1], ['wwww', 1]) } }) });
+  pieza({ id: 'hotdogmano', s: 'muneca', n: 'Hot dog de la casa', precio: 5, m: [16, 52], t: 'Un hot dog recién armado en la mano, todavía humeando.',
+    cs: [['Clásico', '#e0a04c', '#b23a2c', '#ffd21e'], ['Picante', '#e0a04c', '#8a1c1c', '#7ac23a'], ['Pan de ajonjolí', '#c98636', '#b23a2c', '#fff0c0']],
+    modelo(P) {
+      const pan = (k, i, j, w, h) => {
+        if (k === 't') return i === 1 ? tono(P.A, 3) : tono(P.A, (i + j) % 3 === 0 ? -3 : -1);
+        if (k === 'b') return tono(P.A, 3);
+        return tono(P.A, [-1, 0, 2][j] + (i === 0 || i === w - 1 ? 1 : 0));
+      };
+      const sal = (k, i, j) => k === 't' ? ((i + (j % 2)) % 2 ? tono(P.E, -1) : tono(P.D, -1)) : tono(P.D, j % 3 === 0 ? 0 : 2);
+      const m = modelo([c(-1.5, 0, -3, 3, 3, 6, P.A, pan), c(-.5, 3, -3.5, 1, 1, 7, P.D, sal)]);
+      const humo = modelo([lam(0, 0, 0, ['W_', '_W'], 'z')]);
+      return [nd(m, e => G(X0({}) / 2 - .5, -10.5, 2.5), [nd(humo, e => G(-1, 5 + Math.floor((e.t * 3) % 4), 0), [], { alfa: .6 })], { a: 'hD' })];
+    } });
+  letrero('lretambo', 'Letrero TAMBO+', 'TAMBO+', [['Amarillo', '#ffd21e', '#a0188c', '#a0188c'], ['Morado', '#7a2496', '#ffd21e', '#ffd21e'], ['Magenta', '#b01884', '#ffffff', '#ffd21e']],
+    P => P.E, 'El letrero amarillo de la tienda, flotando a tu lado.');
+  conjunto({ id: 'ctambo', n: 'Turno en Tambo', t: 'Atiende, arma el hot dog y repone a la vez.', piezas: { traje: ['ttambo', 0], muneca: ['hotdogmano', 0], hada: ['lretambo', 0] } });
+});
+
+tienda('bembos', ({ c, lam, nd, G, S, C, PI, lim, ladr, modelo, N12, di, pieza, disfraz, conjunto, X0, letrero, tono, vestir }) => {
+  /* ───────── BEMBOS ───────── */
+  disfraz({ id: 'tbembos', n: 'Bembos', zn: 'Zapatillas de cocina', precio: 12, t: 'Polo azul con vivos amarillos, la B en el pecho y jean.',
+    cs: [['Clásico', '#1b47c4', '#ffd21e', '#f4f5f8'], ['Azul oscuro', '#16307e', '#ffd21e', '#f4f5f8'], ['Encargado', '#565a68', '#ffd21e', '#f4f5f8']],
+    ropa: P => vestir({ di: di(P, { R: '#e0262e', J: '#4a72b0', j: '#4a72b0-', I: '#4a72b0+' }),
+      to: { liso: 1, f: ['DAassaAD', 'AADssDAA', 'AAAaAAAA', 'AAAAAEEA', 'AAAAAEAE', 'AAAAAEEA', 'AAAAAEAE', 'AAAAAEER', 'AAAAAAAA', 'AaAAAAaA', 'KKKGGKKK', 'JJJJjJJJ'],
+        k: ['DDDDDDDD', 'AAAAAAAA', 'AAAAAAAA', 'AAAAAAAA', 'AAEEEEAA', 'AAAAAAAA', 'AAAAAAAA', 'AAAAAAAA', 'AAAAAAAA', 'AaAAAAaA', 'KKKKKKKK', 'JJJJjJJJ'],
+        s: N12(['AAAA', 10], ['KKKK', 1], ['JJJJ', 1]) },
+      to1: { f: ['DD....DD', '.DD..DD.'], k: ['DDDDDDDD'], s: ['DDDD'] },
+      br: { v: N12(['AAAA', 3], ['DDDD', 1], ['aaaa', 1], ['ssss', 7]) }, br1: { v: N12(['....', 3], ['DDDD', 1]) },
+      pi: { liso: 1, f: ['JIJJ', 'IJJJ', 'JJJj', 'JIJJ', 'JIIJ', 'JJJJ', 'jJJj', 'JIJJ', 'JIJJ', 'JJJJ', 'jjjj', 'jjjj'], v: N12(['JJJj', 6], ['jJJJ', 1], ['JJJj', 3], ['jjjj', 2]) } }),
+    zapatos: P => vestir({ di: di(P), pi: { v: N12(['....', 10], ['KKKK', 1], ['kkkk', 1]) }, pi1: { v: N12(['....', 10], ['KKKK', 1], ['kkkk', 1]) } }) });
+  pieza({ id: 'bandejabembos', s: 'muneca', n: 'Bandeja con combo', precio: 14, m: [16, 56], t: 'La bandeja con hamburguesa, papas y gaseosa. Da hambre.',
+    cs: [['Roja', '#d22630', '#1b47c4', '#ffd21e'], ['Azul', '#1b47c4', '#d22630', '#ffd21e'], ['Negra', '#2a2934', '#1b47c4', '#ffd21e']],
+    modelo(P) {
+      const lados = (k, i, w) => (i === 0 ? -1 : i === w - 1 ? 1 : 0);
+      const burger = (k, i, j, w) => {
+        if (k === 't') return (i + j * 2) % 5 === 1 ? '#fbe0a8' : tono('#e89c42', i === 0 || j === 0 ? -2 : i === 3 || j === 3 ? 1 : -1);
+        if (k === 'b') return '#8a4a24';
+        return tono(['#eca044', '#56aa36', '#6e3422', '#c87e36'][j], lados(k, i, w) + (j === 1 && i % 2 ? 1 : 0));
+      };
+      const papas = (k, i, j, w) => k === 't' ? (i + j) % 2 ? '#ffe680' : '#f0b428' : j === 0 ? (i % 2 ? '#ffe072' : '#d89018') : tono(P.A, lados(k, i, w) + (j === 2 ? 2 : 0));
+      const vaso = (k, i, j, w) => k === 't' ? (i === 1 && j === 0 ? '#8a90a8' : '#f4f6fc') : tono(j === 0 ? '#e8ecf4' : j === 2 ? P.E.slice(0, 7) : P.D.slice(0, 7), lados(k, i, w) + (j === 3 ? 2 : 0));
+      const fuente = (k, i, j, w, h) => {
+        if (k === 'b') return tono(P.A, 4);
+        if (k !== 't') return tono(P.A, 2);
+        if (i === 0 || j === 0) return tono(P.A, -2); if (i === w - 1 || j === h - 1) return tono(P.A, 0);
+        return tono(P.A, i === 1 || j === 1 ? 3 : 1); /* fondo hundido */
+      };
+      const m = modelo([c(-5, 0, -3, 10, 1, 6, P.A, fuente),
+        c(-4, 1, -2, 4, 4, 4, '#e0983e', burger), c(1, 1, 0, 2, 3, 2, P.A, papas), c(2, 1, -3, 2, 4, 2, P.D, vaso)]);
+      return [nd(m, e => G(X0({}) / 2 - .5, -10, 3.5), [], { a: 'hD' })];
+    } });
+  letrero('lrebembos', 'Letrero BEMBOS', 'BEMBOS', [['Azul', '#1b47c4', '#ffffff', '#ffd21e'], ['Rojo', '#d22630', '#ffffff', '#ffd21e'], ['Amarillo', '#ffd21e', '#1b47c4', '#1b47c4']],
+    P => P.E, 'El letrero de la hamburguesería, flotando a tu lado.');
+  conjunto({ id: 'cbembos', n: 'Turno en Bembos', t: 'Sale un combo. ¿Con todas las cremas?', piezas: { traje: ['tbembos', 0], muneca: ['bandejabembos', 0], hada: ['lrebembos', 0] } });
+});
+})();
