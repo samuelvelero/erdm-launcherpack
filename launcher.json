@@ -18,7 +18,7 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 66,
+    "version": 67,
     "archivos": {
       "accesorios.js": "4af3e282d82c8f2c57c7f80e463084d63dd360126e92d9c0e70db2ed41db4b5f",
       "conexion.js": "69283c9abe5e3f4607586ff1b6d88d8598c779da40497a0d136ef4469cb51be9",
@@ -41,7 +41,7 @@
       "menu-modesta.ogg": "d7a9d6bd4f9dc0e70ff24993afb17c6977736f982cd3a14712a500829964d466",
       "menu-tienda.ogg": "4af8f010b48c2c1b4986af7e11440d14b40f87b9f548376393c47a6d851fad58",
       "musica.js": "d55ecd51074a0400c47a57b22db1a0601c2814da62bf0fb78c62f53326848612",
-      "tienda.css": "ac5ea6d4e6afa164b9101aa0a43fab69076c8d527b8e260ceb6ef1a31f595ebd",
+      "tienda.css": "1dfaeec4ccc7c3afbeb4429cfc195a5d9c35aa7d8a6474e25712fb45b27318d3",
       "tienda.js": "50dbba24b5ee6b62636f501effbc0f18bda9bf3f798b714a3e5a45924c8c1a90"
     }
   },
