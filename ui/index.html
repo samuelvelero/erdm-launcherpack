@@ -32,7 +32,10 @@
   </header>
 
   <button id="noticia" hidden><small>Novedades</small><b></b><span></span></button>
-  <button class="ui-btn ui-btn--icon" id="b-musica" hidden></button>
+  <div id="musica" hidden>
+    <button class="ui-btn ui-btn--icon" id="b-musica"></button>
+    <div id="volumen"><input class="ui-slider__input" id="r-musica" type="range" min="0" max="100" step="5" aria-label="Volumen de la música"></div>
+  </div>
   <button class="ui-btn" id="b-personalizar"></button>
   <section id="mando" aria-label="Jugar">
     <div id="estado" role="status">

@@ -3,18 +3,23 @@
    siguiente pulso termina con un cierre corto. */
 window.Musica = (function () {
 'use strict';
-var PULSO = 60 / 71 / 2, NIVELES = [1, .45, 0], NOMBRES = ['alta', 'baja', 'apagada'];
-var nivel = 0, ctx, salida, buf = {}, suenan = null, t0 = 0, tienda = false, jugando = false, boton = null;
-try { nivel = Math.max(0, Math.min(2, +localStorage.getItem('erdm-musica') || 0)); } catch (e) { }
+var PULSO = 60 / 71 / 2, BAJO = 45;   // volumen de fábrica, de 0 a 100
+var vol = BAJO, previo = BAJO, ctx, salida, buf = {}, suenan = null, t0 = 0, tienda = false, jugando = false, boton = null, barra = null;
+try { var g0 = localStorage.getItem('erdm-volumen'); if (g0 !== null && g0 >= 0 && g0 <= 100) vol = +g0; } catch (e) { }
 
 function icono() {
-  var ondas = nivel === 0 ? 'M4 2h1v1h-1zM5 3h1v2h-1zM4 5h1v1h-1zM6 1h1v1h-1zM7 2h1v4h-1zM6 6h1v1h-1z'
-    : nivel === 1 ? 'M4 2h1v1h-1zM5 3h1v2h-1zM4 5h1v1h-1z' : 'M5 2h1v1h-1zM7 2h1v1h-1zM6 3h1v2h-1zM5 5h1v1h-1zM7 5h1v1h-1z';
+  var ondas = vol > 60 ? 'M4 2h1v1h-1zM5 3h1v2h-1zM4 5h1v1h-1zM6 1h1v1h-1zM7 2h1v4h-1zM6 6h1v1h-1z'
+    : vol > 0 ? 'M4 2h1v1h-1zM5 3h1v2h-1zM4 5h1v1h-1z' : 'M5 2h1v1h-1zM7 2h1v1h-1zM6 3h1v2h-1zM5 5h1v1h-1zM7 5h1v1h-1z';
   return '<svg class="ui-icon" viewBox="0 0 8 8" width="24" height="24" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 3h1v2h-1zM1 3h1v2h-1zM2 2h1v4h-1zM3 1h1v6h-1z' + ondas + '"/></svg>';
 }
 function pintar() {
   if (!boton) return;
-  boton.innerHTML = icono(); boton.title = 'Música ' + NOMBRES[nivel]; boton.setAttribute('aria-label', boton.title + '. Cambiar el volumen');
+  boton.innerHTML = icono(); boton.title = vol ? 'Silenciar la música' : 'Activar la música'; boton.setAttribute('aria-label', boton.title);
+  barra.value = vol; barra.style.setProperty('--fill', vol + '%');
+}
+function poner(v) {
+  vol = v; try { localStorage.setItem('erdm-volumen', v); } catch (e) { }
+  despertar(); ir(salida.gain, v / 100, .08); pintar();
 }
 function ir(param, v, seg) {
   var t = ctx.currentTime, desde = param.value; param.cancelScheduledValues(0); param.setValueAtTime(desde, t); param.linearRampToValueAtTime(v, t + seg);
@@ -51,20 +56,23 @@ function despertar() { if (ctx && ctx.state === 'suspended') ctx.resume(); }
 
 function iniciar() {
   var app = document.getElementById('app'), Audio = window.AudioContext;
-  boton = document.getElementById('b-musica');
-  if (!Audio || !boton) return;
-  ctx = new Audio(); salida = ctx.createGain(); salida.gain.value = NIVELES[nivel]; salida.connect(ctx.destination);
-  boton.hidden = false; pintar();
+  boton = document.getElementById('b-musica'); barra = document.getElementById('r-musica');
+  var caja = document.getElementById('musica');
+  if (!Audio || !boton || !barra) return;
+  ctx = new Audio(); salida = ctx.createGain(); salida.gain.value = vol / 100; salida.connect(ctx.destination);
+  caja.hidden = false; pintar();
   boton.onclick = function () {
-    nivel = (nivel + 1) % NIVELES.length; try { localStorage.setItem('erdm-musica', nivel); } catch (e) { }
-    despertar(); ir(salida.gain, NIVELES[nivel], .15); pintar();
+    if (vol) { previo = vol; poner(0); } else poner(previo);
   };
+  barra.oninput = function () { poner(+barra.value); };
+  // Tras usarlo con el ratón, que el foco no deje la barra abierta
+  caja.addEventListener('mouseleave', function () { if (caja.contains(document.activeElement)) document.activeElement.blur(); });
   // Si el navegador no deja sonar solo, arranca con el primer gesto
   document.addEventListener('pointerdown', despertar, true); document.addEventListener('keydown', despertar, true);
   new MutationObserver(function () { cruzar(app.classList.contains('vistiendo')); }).observe(app, { attributes: true, attributeFilter: ['class'] });
   Promise.all(['modesta', 'tienda', 'cierre'].map(function (n) {
     return fetch('menu-' + n + '.ogg').then(function (r) { return r.arrayBuffer(); }).then(function (a) { return ctx.decodeAudioData(a); }).then(function (b) { buf[n] = b; });
-  })).then(empezar).catch(function () { boton.hidden = true; }); // sin audio no hay botón
+  })).then(empezar).catch(function () { caja.hidden = true; }); // sin audio no hay botón
 }
 iniciar();
 return {
