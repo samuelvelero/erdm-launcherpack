@@ -1,0 +1,29 @@
+{
+  "schema_version": 2,
+  "pack_overrides": {
+    "file/FreshAnimations_v1.10.5.zip": {
+      "required": true,
+      "force_compatible": true,
+      "fixed_position": false,
+      "default_position": "BOTTOM"
+    },
+    "file/FA+Player-v1.1.zip": {
+      "required": true,
+      "force_compatible": true,
+      "fixed_position": false,
+      "default_position": "TOP"
+    },
+    "file/FA+Creepers-v2.2.zip": {
+      "required": true,
+      "force_compatible": true,
+      "fixed_position": false,
+      "default_position": "TOP"
+    },
+    "file/FA+All_Extensions-v1.9.2.zip": {
+      "required": true,
+      "force_compatible": true,
+      "fixed_position": false,
+      "default_position": "TOP"
+    }
+  }
+}

@@ -333,6 +333,10 @@ file = "erdm-defaults/config/renderscale.json5"
 hash = "c081d4c7a86ac27d7aa8212734f992188b191703eb451fa250b3a9051c0816a5"
 
 [[files]]
+file = "erdm-defaults/config/resourcepackoverrides.json"
+hash = "bca64f56acdcc8ee66c484c78522659e187bdc999431f0b90924ee5e8efc9ab8"
+
+[[files]]
 file = "erdm-defaults/config/resourcify.json"
 hash = "ade1b4a28332a849a0b3dfe006db3d1ef22810301999316fd58a34b130968fb5"
 
@@ -678,11 +682,6 @@ hash = "fc01f8e5739993f62c2b45cad40d9cad8c078486ac9ae1105df9017fb8fbaac3"
 metafile = true
 
 [[files]]
-file = "mods/punchy-fpa.pw.toml"
-hash = "038f1996caea39b72480af0486e89cb53eb8c080f164a1f89f8b9318f9c55f59"
-metafile = true
-
-[[files]]
 file = "mods/puzzles-lib.pw.toml"
 hash = "493e64c8b23645c40ca889371552f16334ec64157232084558f4df34436a66e8"
 metafile = true
@@ -700,6 +699,11 @@ metafile = true
 [[files]]
 file = "mods/renderscale.pw.toml"
 hash = "e84380739da976c3d6afebfa2eceffd9ddbea53bb5980fce7a1dc0664994aca8"
+metafile = true
+
+[[files]]
+file = "mods/resource-pack-overrides.pw.toml"
+hash = "49e5dad43bfa91eb3e699cec87b1bbfa6ac1500afd30ce882746da8724e37889"
 metafile = true
 
 [[files]]
@@ -782,6 +786,11 @@ metafile = true
 [[files]]
 file = "resourcepacks/fa-player-extension.pw.toml"
 hash = "2e1a6866e4366cebe200dcf71ab52923b7653f76dc48741b93411ee3bf77372a"
+metafile = true
+
+[[files]]
+file = "resourcepacks/fresh-animations-creepers.pw.toml"
+hash = "4ca55bc3e8d82336b0c4c82be712c57fa1cfb0e17b54d57a5d6217dde490c0b0"
 metafile = true
 
 [[files]]
