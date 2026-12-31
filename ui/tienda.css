@@ -2,7 +2,7 @@
 #a-compra{display:flex;gap:var(--space-2);padding:var(--space-3) var(--space-3) var(--space-3)}#a-compra[hidden],#a-regalo[hidden],#a-comodin[hidden],#t-quien[hidden]{display:none!important}
 #a-compra .ui-btn--primary{flex:1;min-width:0}#a-compra .t-regalo{flex:none;width:64px;padding:0;display:grid;place-items:center}
 /* En Personalizar la barra de arriba deja sitio a regalos y comodines */
-.vistiendo #online,.vistiendo #b-companera,.vistiendo #b-ajustes,#app:not(.vistiendo) #a-regalo,#app:not(.vistiendo) #a-comodin{display:none}
+.vistiendo #b-companera,.vistiendo #b-ajustes,#app:not(.vistiendo) #a-regalo,#app:not(.vistiendo) #a-comodin{display:none}
 #a-comodin,#a-regalo{gap:var(--space-2);white-space:nowrap}#a-comodin{--b-fill:#17307a;--b-hi:#7da2ff;--b-lo:#0b1b47;color:var(--premio);text-shadow:none;-webkit-text-stroke:0}
 #b-personalizar.con-regalo::after{content:"";position:absolute;right:-6px;top:-6px;width:12px;height:12px;background:var(--danger);border:var(--px) solid var(--ink)}
 #velo h3{margin:0;font-weight:400;font-size:24px;line-height:24px;color:var(--text-strong)}
