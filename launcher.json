@@ -33,9 +33,9 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 25,
+    "version": 26,
     "archivos": {
-      "accesorios.js": "dfacd7ed667de7301b3f6584277bac048597527290e922880a91a24c9bbe9055",
+      "accesorios.js": "7f8f069014d9b59f552d50dac37d5b4dd82d5b3f8489b7855574d9258defa01f",
       "conexion.js": "69283c9abe5e3f4607586ff1b6d88d8598c779da40497a0d136ef4469cb51be9",
       "cos-lotes.js": "8b450bb41cccefa74828c901ae65cc0d970b37b072109336c2c4ffc4b497ff18",
       "cos-mates.js": "51b8db9936e9c7c46129e8c5dc626927488e99057a6b9f850aeaee6c5671457c",
@@ -43,7 +43,7 @@
       "cos-ropa.js": "8725b82ffbf35bc183cbcb7e8de68979742ed2d192045c7241cf76b6b9aca69d",
       "cos-vivo.js": "154ef6c2299dfbf6085b2b9fb52821e2243a87024fb74201f542d8b1df3bf506",
       "escena.js": "ec53332dc2c9965526715c738c25e6bff9093e2f94d3a5f9051225729fe759e3",
-      "index.html": "7c4e6fb433240ac6ee38ba2a10cab7e7b42d17b826d7723fe30265fde6ce920e",
+      "index.html": "28c66e33b8ab969cc1d20c2fbf0e381a68dd5fa3ebdfde5ea76a0dea1d20b7ec",
       "isla.js": "5140fba53c676b3d731364ffcf0b6a1365ad8ba43340c7c81705d330eed76d70",
       "jersey10.woff2": "a606eb9b440abe7386c0e8aa2c081fb40d4a241758e2b0e49fdd963741ac4590",
       "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
@@ -56,7 +56,7 @@
       "menu-modesta.ogg": "d7a9d6bd4f9dc0e70ff24993afb17c6977736f982cd3a14712a500829964d466",
       "menu-tienda.ogg": "4af8f010b48c2c1b4986af7e11440d14b40f87b9f548376393c47a6d851fad58",
       "musica.js": "d55ecd51074a0400c47a57b22db1a0601c2814da62bf0fb78c62f53326848612",
-      "tienda.css": "998744c3b71e2158c4c2baf18f95922ab990f5ababc728beafbdb9a93e31333d",
+      "tienda.css": "4fc8eb15fc8bafef9e7e75417c81387d997a4fd7a07d3f797ce383662c03388c",
       "tienda.js": "50dbba24b5ee6b62636f501effbc0f18bda9bf3f798b714a3e5a45924c8c1a90"
     }
   },
