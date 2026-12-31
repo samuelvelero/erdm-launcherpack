@@ -30,18 +30,20 @@ function mio(q) { return !!(D.mios[q.id] || q.de && D.mios[q.de]); }
 function cosa(q) { return { id: q.id, n: q.n, precio: q.precio || 0, q: q, piezas: [q] }; }
 function puestas() { var l = A().puesto(), r = []; for (var s in l) { var q = K.POR[l[s][0]]; if (q && s !== 'skin' && !mio(q) && !q.de) r.push(q); } return r; }
 function seVende(q) { return !q.premio && q.precio > 0; }
+// Las piezas «mano» no tienen precio: solo las puede regalar el dueño
+function seRegala(q) { return seVende(q) || !!(q.mano && D.equipo && D.equipo.gratis); }
 function faltan() { return puestas().length; }
 // Al dueño (el único que recibe «equipo») lo suyo le sigue mostrando cuánto cuesta, tachado
 function tachado(q) { var e = document.createElement('small'), s = document.createElement('s'); e.className = 't-mio'; s.textContent = soles(q.precio); e.appendChild(s); e.appendChild(document.createTextNode(' Tuyo')); return e; }
-function etiqueta(q) { return mio(q) ? D.equipo && q.precio && !q.premio ? tachado(q) : 'Tuyo' : q.premio ? 'Se gana' : q.precio ? soles(q.precio) : ''; }
+function etiqueta(q) { return mio(q) ? D.equipo && q.precio && !q.premio ? tachado(q) : 'Tuyo' : q.mano ? 'Solo de regalo' : q.premio ? 'Se gana' : q.precio ? soles(q.precio) : ''; }
 
 // ---------- La fila de Comprar y el regalo, bajo la pieza elegida ----------
 function pintar() {
   var p = $('a-compra'), e = A().elegida(), suyo = e && e.piezas.every(mio), otras = puestas().filter(seVende), total = otras.reduce(function (n, q) { return n + q.precio; }, 0), b, g; p.textContent = '';
   var suelto = !e && !otras.length, dueno = !!(D.equipo && D.equipo.gratis); p.hidden = suelto && !dueno; b = nuevo('button', 'ui-btn ui-btn--primary ui-btn--lg'); b.type = 'button'; b.dataset.k = 'comprar';
-  if (e && suyo) { b.textContent = 'Ya es tuyo'; b.disabled = true; } else if (e && !e.piezas.some(seVende)) { b.textContent = 'Se gana jugando'; b.disabled = true; }
+  if (e && suyo) { b.textContent = 'Ya es tuyo'; b.disabled = true; } else if (e && !e.piezas.some(seVende)) { b.textContent = e.piezas.some(function (q) { return q.mano; }) ? 'Solo de regalo' : 'Se gana jugando'; b.disabled = true; }
   else { b.textContent = e ? 'Comprar por ' + soles(e.precio) : 'Comprar lo que llevas, ' + soles(total); b.onclick = function () { conCuenta(function () { comprar(e); }); }; }
-  g = nuevo('button', 'ui-btn ui-btn--lg t-regalo'); g.type = 'button'; g.dataset.k = 'regalar'; g.innerHTML = caja(3); g.title = 'Regalar'; g.setAttribute('aria-label', e ? 'Regalar ' + e.n : 'Regalar'); g.disabled = !!(e && !e.piezas.some(seVende)); g.onclick = function () { conCuenta(function () { regalar(e); }); };
+  g = nuevo('button', 'ui-btn ui-btn--lg t-regalo'); g.type = 'button'; g.dataset.k = 'regalar'; g.innerHTML = caja(3); g.title = 'Regalar'; g.setAttribute('aria-label', e ? 'Regalar ' + e.n : 'Regalar'); g.disabled = !!(e && !e.piezas.some(seRegala)); g.onclick = function () { conCuenta(function () { regalar(e); }); };
   // El dueño puede regalar un comodín aunque no lleve nada puesto ni le quede ninguno
   if (suelto && dueno) { g.appendChild(nuevo('span', '', 'Regalar un comodín')); g.setAttribute('aria-label', 'Regalar un comodín'); g.classList.add('t-solo'); } else p.appendChild(b); p.appendChild(g);
   llegada();
@@ -63,7 +65,7 @@ function suma(l) { return l.reduce(function (n, c) { return n + c.precio; }, 0);
 function minimo(n) { return n && n < MINIMO ? 'La compra mínima es ' + soles(MINIMO) + '. Faltan ' + soles(MINIMO - n) + '.' : ''; }
 function candidatas(e, mias) { // lo elegido primero; después lo demás que llevas puesto
   var r = e ? [e] : [], ids = e ? e.piezas.map(function (q) { return q.id; }) : [], l = A().puesto();
-  for (var s in l) { var q = K.POR[l[s][0]]; if (q && s !== 'skin' && !q.de && seVende(q) && ids.indexOf(q.id) < 0 && (mias || !mio(q))) r.push(cosa(q)); } return r;
+  for (var s in l) { var q = K.POR[l[s][0]]; if (q && s !== 'skin' && !q.de && (mias ? seRegala(q) : seVende(q)) && ids.indexOf(q.id) < 0 && (mias || !mio(q))) r.push(cosa(q)); } return r;
 }
 
 // ---------- Comprar ----------

@@ -13,7 +13,7 @@ V.lote=function(nombre,f){const L={nombre,piezas:[],conjuntos:[],fallas:[]};V.lo
   const nueva=q=>{if(!/^[a-z][a-z0-9]{2,17}$/.test(q.id||''))falla(q.id||'?','id inválido: de 3 a 18 letras minúsculas o números, sin guiones');
     if(POR[q.id]||(V.OCUPADOS||{})[q.id]){falla(q.id,'ese id ya existe en el catálogo');return false}
     PRENDAS.push(q);POR[q.id]=q;return true};
-  const base=q=>({id:q.id,n:q.n,t:q.t,lote:nombre,para:q.para||'nueva',...(q.m&&{m:q.m}),...(q.ini&&{ini:q.ini}),...(q.premio&&{premio:1})});
+  const base=q=>({id:q.id,n:q.n,t:q.t,lote:nombre,para:q.para||'nueva',...(q.m&&{m:q.m}),...(q.ini&&{ini:q.ini}),...(q.premio&&{premio:1}),...(q.mano&&{mano:1}),...(q.golpea&&{golpea:1})});
   const pieza=q=>{const d3=typeof q.modelo==='function',pl=typeof q.pinta==='function';
     if(!RANURAS.includes(q.s))falla(q.id,`ranura desconocida «${q.s}»`);if(!d3&&!pl)falla(q.id,'no tiene modelo ni pinta');
     if(!nueva({...base(q),s:q.s,d3,precio:q.precio??(d3?12:2),cs:colores(q.id,q.cs),...(q.tapa&&{tapa:q.tapa}),...(d3&&{vivo:1}),...(pl&&{pinta:q.pinta})}))return;
@@ -30,6 +30,40 @@ V.lote=function(nombre,f){const L={nombre,piezas:[],conjuntos:[],fallas:[]};V.lo
   try{f({...ayuda,...pintura,pieza,disfraz,conjunto})}catch(x){falla('(archivo)',x.message)}
   return L};
 })();
+
+/* El bicho de la beta: no se vende ni se gana solo; lo entrega Samuel a mano (mano: 1). Aprobado el 31 dic 2026. */
+Vestidor.lote('betatesters', ({ c, lam, nd, G, S, C, PI, P8, lim, ladr, modelo, pieza }) => {
+  // A. El bicho de la beta (ELEGIDO): escarabajo en la cabeza; a ratos pierde la textura
+  pieza({ id: 'bichobeta', s: 'cabeza', n: 'El bicho de la beta', premio: 1, mano: 1, m: [32, 48],
+    t: 'Encontraste los bugs. Uno se quedó contigo, y todavía falla.',
+    cs: [['Celeste', '#46c8f0', '#22306e', '#d8faff'], ['Esmeralda', '#4cd08a', '#14503c', '#e4ffd8'], ['Rubí', '#e8485c', '#4a1630', '#ffe0c0']],
+    modelo(P) {
+      const caparazon = (k, i, j, w, h) => k === 't' ? (i === 3 ? P.d : (i === 0 || i === 6 || j === 0) ? P.B : (i === 1 || i === 5) && (j === 1 || j === 3) || (i === 2 || i === 4) && j === 4 ? P.E : (i < 3 && j === h - 1) ? P.C : undefined)
+        : k === 'b' ? P.d : j === 0 ? P.C : j === h - 1 ? P.d : (i % 3 === 1 ? P.B : undefined);
+      // La misma caja sin textura: cuadrícula fucsia y negra de 2×2 píxeles
+      const sin = (k, i, j) => ((i >> 1) + (j >> 1)) % 2 ? '#17121c!' : '#f832e8!';
+      const arma = falla => {
+        const q = cajas => modelo(falla ? cajas.map(j => ({ ...j, c: '#f832e8!', l: 1, p: sin })) : cajas);
+        const lamina = m => falla ? modelo([{ ...m, p: (k, i, j, w, h) => m.p(k, i, j, w, h) && sin(k, i, j) }]) : modelo([m]);
+        return {
+          cuerpo: q([c(-3.5, 0, -4, 7, 3, 6, P.A, caparazon), c(-2.5, 3, -3, 5, 1, 4, P.A, (k, i, j) => k === 't' ? (i === 2 ? P.d : i === 0 || (i === 1 && j === 3) ? P.C : P.B) : P.B)]),
+          cabeza: q([c(-2, 0, 2, 4, 3, 2, P.D, { f: ['....', 'E..E', '.dd.'], t: ['CC..', '....'] })]),
+          patas: [1, -1].map(x => q([c(x > 0 ? 0 : -2, -1, -.5, 2, 1, 1, P.d), c(x > 0 ? 1 : -2, -2, -.5, 1, 1, 1, P.D)])),
+          antenas: [1, -1].map(x => lamina(lam(x > 0 ? 0 : -2, 0, 0, x > 0 ? ['_E', 'D_', 'D_'] : ['E_', '_D', '_D'], 'z', { q: { E: P.E } }))),
+        };
+      };
+      const bien = arma(false), mal = arma(true);
+      // Cada 6 s (el mod repite de a 12): parpadea dos veces y se queda sin textura un segundo. Si te golpean, también.
+      const falla = e => { if (e.susto < 1) return true; const u = ((e.t % 6) + 6) % 6; return (u > 3.6 && u < 3.72) || (u > 3.9 && u < 4.02) || (u > 4.2 && u < 5.5); };
+      const tx = f => e => f(falla(e) ? mal : bien);
+      return [nd(null, e => G(0, 9.5 + (e.susto < 1 ? 5 * S(PI * e.susto) : 0), .5, 'y', .22 * S(e.t * .7)), [
+        nd(tx(m => m.cuerpo)),
+        nd(tx(m => m.cabeza), e => G(0, 0, 0, 'z', .1 * S(e.t * 3) * ladr(e, 5, 1.2))),
+        ...[1, -1].map((x, n) => nd(tx(m => m.antenas[n]), e => G(x, 3, 3.5, 'z', x * (.15 + .3 * ladr(e, 3.2, .8, x))))),
+        ...[-3, -1, 1].flatMap((z, i) => [1, -1].map((x, n) => nd(tx(m => m.patas[n]), e => G(3.2 * x, 1, z, 'z', -x * .15 + x * .2 * Math.max(0, S(e.t * 9 + i * 2 + x)) * ladr(e, 6, 1.8))))),
+      ], { a: 'ca' })];
+    } });
+});
 
 /* Lote: pompompurin-muffin (versión de estudio)
    Cosméticos inspirados en Pompompurín y Muffin en estilo Minecraft Java. */
