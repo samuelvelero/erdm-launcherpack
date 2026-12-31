@@ -46,7 +46,7 @@ function pintar() {
   var v = Math.round(S.progreso * 100); $('barra').firstElementChild.style.setProperty('--v', S.progreso); $('barra').setAttribute('aria-valuenow', v);
   b.innerHTML = e.i ? svg(e.i, 32) : ''; b.appendChild(document.createTextNode(e.b)); b.disabled = !!e.off;
   Mundo.progreso(S.estado === 'actualizando' ? S.progreso : S.estado === 'error' ? Math.min(S.progreso, .9) : 1);
-  Mundo.dormir(S.estado === 'jugando');
+  Mundo.dormir(S.estado === 'jugando' && !V); // con el juego abierto la isla descansa, menos en Personalizar
   $('b-version').textContent = S.version === 'esencial' ? 'Versión Esencial' : PACKS[S.version].nombre;
   $('b-version').disabled = S.estado === 'actualizando' || S.estado === 'abriendo' || S.estado === 'jugando';
   var ap = $('b-companera'), an = S.ajustes.companera; ap.hidden = !an; // un .exe de antes no la manda: no hay botón
@@ -240,6 +240,7 @@ function vestidor() {
   var c = activa(); if (!c) return perfiles();
   if (!$('velo').hidden) cerrar();
   V = { id: c.id, microsoft: c.microsoft, cambiada: false, puesta: '' };
+  Mundo.dormir(false);
   $('app').classList.add('vistiendo'); $('app').classList.remove('sobre-yo'); $('vestidor').hidden = $('v-volver').hidden = false; Mundo.vista('vestidor'); if (window.Accesorios) { Accesorios.abrir(V.id); Conexion.refrescar(); } $('guardar').disabled = true;
   notaSkin(c.skinPendiente ? 'Tu skin nueva se aplica cuando pulses Jugar.' : '', c.microsoft);
   if (c.piel) poner(uri(c), c.fino); else { finos(); listarRopero(); }
@@ -253,7 +254,7 @@ function volver() {
   $('quitar-salir').onclick = function () { cerrar(); salir(); }; $('seguir').onclick = cerrar; $('quitar-salir').focus({ preventScroll: true });
 }
 function salir() {
-  if (!V) return; if (V.cambiada) guardarSkin(); if (window.Accesorios) Accesorios.cerrar(); V = null; $('vestidor').hidden = $('v-volver').hidden = true; $('app').classList.remove('vistiendo'); Mundo.vista('portada'); personaje(); $('b-personalizar').focus({ preventScroll: true });
+  if (!V) return; if (V.cambiada) guardarSkin(); if (window.Accesorios) Accesorios.cerrar(); V = null; pintar(); $('vestidor').hidden = $('v-volver').hidden = true; $('app').classList.remove('vistiendo'); Mundo.vista('portada'); personaje(); $('b-personalizar').focus({ preventScroll: true });
 }
 function finos() { $('s-finos').textContent = ''; interruptor($('s-finos'), 'Brazos finos', Mundo.esFino, function (f) { Mundo.fino(f); cambio(); }); }
 function poner(src, fino, nueva, de) {
