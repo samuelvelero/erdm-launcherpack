@@ -9,7 +9,7 @@
 var K = window.Vestidor, $ = function (i) { return document.getElementById(i); }, A = function () { return window.Accesorios; }, W = function () { return window.Launcher; };
 var MINIMO = 10, TOPE = Math.max.apply(null, K.PRENDAS.filter(function (q) { return !q.premio; }).map(function (q) { return q.precio || 0; }));
 var D = { mios: {}, comodines: 0, regalos: [], equipo: null }, servidor = null, MES = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
-function saldo(s) { s = s || {}; D.mios = {}; (s.mios || []).forEach(function (i) { D.mios[i] = 1; }); D.comodines = Math.max(0, s.comodines | 0); D.regalos = (s.regalos || []).filter(function (r) { return r.pieza === '*' || K.POR[r.pieza]; }); D.equipo = s.equipo || null; llegada(); if (window.Conexion && Conexion.puesto) Conexion.puesto(); }
+function saldo(s) { s = s || {}; D.mios = {}; (s.mios || []).forEach(function (i) { D.mios[i] = 1; }); D.comodines = Math.max(0, s.comodines | 0); D.regalos = (s.regalos || []).filter(function (r) { return r.pieza === '*' || K.POR[r.pieza]; }); D.equipo = s.equipo || null; D.meta = s.meta || null; meta(); llegada(); if (window.Conexion && Conexion.puesto) Conexion.puesto(); }
 // Pide algo al server con el botón en espera; solo si responde bien se da por hecho
 function pedir(b, accion, datos, listo) {
   var t = b && b.textContent; if (b) { b.disabled = true; b.textContent = 'Un momento'; }
@@ -42,6 +42,17 @@ function pintar() {
   g = nuevo('button', 'ui-btn ui-btn--lg t-regalo'); g.type = 'button'; g.dataset.k = 'regalar'; g.innerHTML = caja(3); g.title = 'Regalar'; g.setAttribute('aria-label', e ? 'Regalar ' + e.n : 'Regalar'); g.disabled = !!(e && !e.piezas.some(seVende)); g.onclick = function () { conCuenta(function () { regalar(e); }); };
   p.appendChild(b); p.appendChild(g);
   llegada();
+}
+// Lo que va pagado del server. El server dice si se ve: llenándose, «pagado» (solo a quien donó hace poco) o nada
+var LLAMA = ['...X....', '...XX...', '..XXX...', '.XXXXX..', '.XX.XX..', 'XX...XX.', 'XX...XX.', '.XXXXX..'];
+function meta() {
+  var b = $('a-meta'), m = D.meta || {}, total = +m.total, tope = +m.meta, pagado = m.estado === 'gracias', ve = pagado || m.estado === 'progreso' && tope > 0 && total >= 0;
+  if (!b) return; b.hidden = !ve; if (!ve) return;
+  var texto = pagado ? 'Server pagado' : 'S/ ' + Math.floor(total) + ' de ' + Math.ceil(tope);
+  b.classList.toggle('pagado', pagado); b.innerHTML = '<i></i>' + dibujo(LLAMA, { X: 'currentColor' }, 2) + '<span></span>';
+  b.querySelector('i').style.width = pagado ? '100%' : Math.min(100, total / tope * 100) + '%'; b.querySelector('span').textContent = texto;
+  b.title = pagado ? 'El server ya está pagado. Gracias.' : 'Lo donado para mantener el server'; b.setAttribute('aria-label', pagado ? texto : 'Meta del server: ' + texto);
+  b.onclick = function () { W().abrir(pagado ? 'Server pagado' : 'Meta del server', '<p>' + (pagado ? 'Entre todos ya se cubrió lo que cuesta. Gracias por donar.' : 'Van ' + texto + ' para mantener el server encendido.') + '</p>', '<button class="ui-btn ui-btn--primary" id="t-si">Entendido</button>'); $('t-si').onclick = W().cerrar; };
 }
 // Arriba, en el sitio que dejan el estado del server, la app y los ajustes: solo para quien tenga algo
 function llegada() {
