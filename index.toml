@@ -273,10 +273,6 @@ file = "erdm-defaults/config/lithium.properties"
 hash = "6cf6f83720071fd1657c8e79b357caf68d40f410ae123e5f922483eb1d1d25be"
 
 [[files]]
-file = "erdm-defaults/config/malilib.json"
-hash = "adee40d01584c220005fe1a71a3c2ba0d0f1a8dd6302059b6a6051a247e41197"
-
-[[files]]
 file = "erdm-defaults/config/midnightlib.json"
 hash = "9bcdd9f5ae6c9fecc3a0dfee7507bf17c56702f14e40db9cdde90148f1d3b387"
 
@@ -335,6 +331,10 @@ hash = "b32f31adc85f6590f665f23b3134462efe2375f358789af1926dfca3a3d5a75f"
 [[files]]
 file = "erdm-defaults/config/renderscale.json5"
 hash = "c081d4c7a86ac27d7aa8212734f992188b191703eb451fa250b3a9051c0816a5"
+
+[[files]]
+file = "erdm-defaults/config/resourcepackoverrides.json"
+hash = "bca64f56acdcc8ee66c484c78522659e187bdc999431f0b90924ee5e8efc9ab8"
 
 [[files]]
 file = "erdm-defaults/config/resourcify.json"
@@ -642,18 +642,8 @@ hash = "87c536603224c337c8d10b520e782eb4aaa95a16becfd7cc699705653fef7f41"
 metafile = true
 
 [[files]]
-file = "mods/litematica.pw.toml"
-hash = "096cecb34f0b536bb155a20357b1605f70644fae60fdba5212aac6c4a44cc7bf"
-metafile = true
-
-[[files]]
 file = "mods/lithium.pw.toml"
 hash = "c226dee49f7a99121fb6164a89d8f6bdab769948848057c1dfa92d1d6f56cf83"
-metafile = true
-
-[[files]]
-file = "mods/malilib.pw.toml"
-hash = "9d1c3a964e6c1f1ceea7db51aa5b1334a9fa8361388347b98e3405c9b581ed63"
 metafile = true
 
 [[files]]
@@ -692,11 +682,6 @@ hash = "fc01f8e5739993f62c2b45cad40d9cad8c078486ac9ae1105df9017fb8fbaac3"
 metafile = true
 
 [[files]]
-file = "mods/punchy-fpa.pw.toml"
-hash = "038f1996caea39b72480af0486e89cb53eb8c080f164a1f89f8b9318f9c55f59"
-metafile = true
-
-[[files]]
 file = "mods/puzzles-lib.pw.toml"
 hash = "493e64c8b23645c40ca889371552f16334ec64157232084558f4df34436a66e8"
 metafile = true
@@ -714,6 +699,11 @@ metafile = true
 [[files]]
 file = "mods/renderscale.pw.toml"
 hash = "e84380739da976c3d6afebfa2eceffd9ddbea53bb5980fce7a1dc0664994aca8"
+metafile = true
+
+[[files]]
+file = "mods/resource-pack-overrides.pw.toml"
+hash = "49e5dad43bfa91eb3e699cec87b1bbfa6ac1500afd30ce882746da8724e37889"
 metafile = true
 
 [[files]]
@@ -796,6 +786,11 @@ metafile = true
 [[files]]
 file = "resourcepacks/fa-player-extension.pw.toml"
 hash = "2e1a6866e4366cebe200dcf71ab52923b7653f76dc48741b93411ee3bf77372a"
+metafile = true
+
+[[files]]
+file = "resourcepacks/fresh-animations-creepers.pw.toml"
+hash = "4ca55bc3e8d82336b0c4c82be712c57fa1cfb0e17b54d57a5d6217dde490c0b0"
 metafile = true
 
 [[files]]
