@@ -1,90 +1,6 @@
 hash-format = "sha256"
 
 [[files]]
-file = "emotes/67.emotecraft"
-hash = "29d045d34b1fce9bb235f44a1cb363e26bab2e092417f6f40c02ae85c4f8fb20"
-
-[[files]]
-file = "emotes/Dance Moves.emotecraft"
-hash = "b2b7f49adcf11cdbbccd49b1caf75f022f1df3c2e3f1a0392a4d94c46d0d5180"
-
-[[files]]
-file = "emotes/Depression.emotecraft"
-hash = "ebd5eb30b28799aebeadde6cf2f933cf93391bef0725d66b9082ecb55bbb87c4"
-
-[[files]]
-file = "emotes/Envy Baby (Dance).emotecraft"
-hash = "fe9a84eb65e5710bbeaf8f439dd8a28cdb4d6a5c5bd754e18df19c973fc643a3"
-
-[[files]]
-file = "emotes/Giorno Giovanna Pose (Multiverse) (JoJo).emotecraft"
-hash = "868d4583ebdbdff1f684421a436cbe75ada61dfa26abd2e333a3f713bb46c1ba"
-
-[[files]]
-file = "emotes/Hell Destroyer (Dance) (Multiverse) (Helltaker).emotecraft"
-hash = "17079f11377a524435e94b108b5dbd3b035a772ad4b9c72e37c955d4a827d3ee"
-
-[[files]]
-file = "emotes/Hug (Paired emote).emotecraft"
-hash = "25fd0d2e7bd2428234eb5f2f2e9613b7378a1485e3afc26e55172b1983a0069f"
-
-[[files]]
-file = "emotes/Just Dance (Dance).emotecraft"
-hash = "1860bc3d02f7ca26a72efdba7583764fdbffb5998cae275d98afa21aac72a180"
-
-[[files]]
-file = "emotes/Killer Queen Pose (Multiverse) (JoJo).emotecraft"
-hash = "b22505005d785b7437aa598a7b57d07143e9f49e611f48838dbd54ee66de2f53"
-
-[[files]]
-file = "emotes/Lie with hands behind a head.emotecraft"
-hash = "71aadb3e995ef871f1236bbb901ed0c77df55671a288455fc296e0eb34c1e6df"
-
-[[files]]
-file = "emotes/Oddloop (Dance).emotecraft"
-hash = "a5cc4563f571e454143b5ece0cae34d617fe92e1ded048a51f1599b1e9244c5a"
-
-[[files]]
-file = "emotes/Pee.emotecraft"
-hash = "3eb99716421a33d8aeffcfbd6d9668eee7a94fbf55d5aaea03e9c06cc25cae57"
-
-[[files]]
-file = "emotes/Quick break (Dance).emotecraft"
-hash = "91818ae980cb29808e5651b003f07d2a2a13657144d28eae55de5ebd0ad1aff2"
-
-[[files]]
-file = "emotes/Rat Dance 1.2.emotecraft"
-hash = "933d939e36a9e95151053cd90d616b8d1319bf6114f615424be6ad77b505b091"
-
-[[files]]
-file = "emotes/Shake your ass (Dance).emotecraft"
-hash = "d14b238657926fdb72e9db1badde25834bec6d86595d1193de709f5bd322873c"
-
-[[files]]
-file = "emotes/Side Scissors (Sport) (Right Leg).emotecraft"
-hash = "f4673b875e1aebd17ff1ff22c21bd1c79722c31a81ffae8e687479fcc8762f54"
-
-[[files]]
-file = "emotes/Sit Adorably.emotecraft"
-hash = "d44fbe5853eec81a551424b525e4b3f3eef334b56bd88f62878b763399305d41"
-
-[[files]]
-file = "emotes/Sit relaxed.emotecraft"
-hash = "69ba36d161605650f108f9216b56c9a3a94762f6f75df15fe8d544aca8397fc6"
-
-[[files]]
-file = "emotes/Slow Hands (Dance).emotecraft"
-hash = "04380c6b09e7bbfc89099e6d2a1f95646d2824b13278e7689b47c8a35880c9cf"
-
-[[files]]
-file = "emotes/The spider (Nightmares) (Movement).emotecraft"
-hash = "84052f383ed5d123042e29b9fa6f4458a1731605818959d80c1cc3dcb1f616c8"
-
-[[files]]
-file = "emotes/Waltz (Dance) (1st Partner) (Paired emote).emotecraft"
-hash = "ba2677067592246a220a667b4bf2e9adb7002cf6a6d8b7ce3ff65f5c2cc87405"
-
-[[files]]
 file = "erdm-defaults/config/DistantHorizons.toml"
 hash = "1368eaa56cd633beb2ecc7f8f3d49eb528ac7db8607d4470f9612cdeb1fe5c22"
 
@@ -141,10 +57,6 @@ file = "erdm-defaults/config/boatiview/client.toml"
 hash = "319ab349738524938d689e29c1d6ad4634a2dce2b1e876d35944b724de172d2c"
 
 [[files]]
-file = "erdm-defaults/config/bookshelfinspector-config.yml"
-hash = "0ad423f5a63cae8659a105149bfed3d8046c46fbf8694435c896b6a25066156a"
-
-[[files]]
 file = "erdm-defaults/config/chat_heads.json5"
 hash = "e198750061411cf7fca624e38b894ca104ca2cf2c2940da0409ce4240dcc2503"
 
@@ -167,22 +79,6 @@ hash = "b994e620b65146badabfa3f6151ded1ec20031ba48761bc56a266bc10cd897a4"
 [[files]]
 file = "erdm-defaults/config/desktoptooltips/config.json"
 hash = "634fdc6f6597e9e4187a6be89e1243e2f7e3684eeed15b0a55fbcd2d21a13350"
-
-[[files]]
-file = "erdm-defaults/config/dreamdisplays/config.toml"
-hash = "3b0aa1967dcf8d369e1d1b6b287ef67fb708b90a1bb5ef63bf16d19edf915ba3"
-
-[[files]]
-file = "erdm-defaults/config/dreamdisplays/config.yml"
-hash = "7b6b2deac4a3b0e43023590f1005686cf0328b4c005d30faacd7e58038d258e7"
-
-[[files]]
-file = "erdm-defaults/config/dreamdisplays/lang/zh.json"
-hash = "0d703036368a5a1e398bcc03b2c5661a0549fe01ee8cb7f0c86083ba0642674d"
-
-[[files]]
-file = "erdm-defaults/config/emotecraft.json"
-hash = "2845d5bc906ba3e264a483d53ec2651164d62d462391829a76ca76e7b15ab843"
 
 [[files]]
 file = "erdm-defaults/config/entity_model_features.json"
@@ -223,14 +119,6 @@ hash = "dec05de755c6c252dda2566b139806f952909cd6df1248f363aa8771c26197d6"
 [[files]]
 file = "erdm-defaults/config/forgeconfigapiport.toml"
 hash = "40dbe5b348f89b8ded62bcdfe32807ffc3e78fa8e0f81607a739580019fe5450"
-
-[[files]]
-file = "erdm-defaults/config/fzzy_config/keybinds.toml"
-hash = "26ac5810c9b5dc5c1968827357f0a58c58ac2b6f7b082630960228e16585062f"
-
-[[files]]
-file = "erdm-defaults/config/fzzy_config/search.toml"
-hash = "103317c4c1c5ae1421946c921428cbfbd9b2a17ee37115d9778d0b22e3b64e19"
 
 [[files]]
 file = "erdm-defaults/config/held-item-info.json"
@@ -476,18 +364,8 @@ hash = "95a927d8509bad0d70929e463ec5445ca150fd00a38237f971e97b78371a6701"
 metafile = true
 
 [[files]]
-file = "mods/balm.pw.toml"
-hash = "c0d5780dfe17f1fcc5faa37fb43b2d22f9029567ef2029247e4df64cb5098018"
-metafile = true
-
-[[files]]
 file = "mods/boat-item-view.pw.toml"
 hash = "16779866cdf1d9c23c9ee7ca2caee2a2135b826bcb668f5d5309cae99f189759"
-metafile = true
-
-[[files]]
-file = "mods/bookshelf-inspector.pw.toml"
-hash = "a7ce912f19b907e0ff08dbbac6eef2dfb3b626df95d54483ea846add2d4b5115"
 metafile = true
 
 [[files]]
@@ -508,16 +386,6 @@ metafile = true
 [[files]]
 file = "mods/cut-through.pw.toml"
 hash = "b321964fccbdba07904c44572f096d6d84349732107d20640386b8b1b612d6d3"
-metafile = true
-
-[[files]]
-file = "mods/dreamdisplays.pw.toml"
-hash = "0771ae74a0f29d155a2fde3d7f5b0459df1addd440acc9714e8aa032019b1878"
-metafile = true
-
-[[files]]
-file = "mods/easy-shulker-boxes.pw.toml"
-hash = "7f4fbf794bc0dc4f66415dcac4b2918b13eecb5cfc074be691d51b5df7155786"
 metafile = true
 
 [[files]]
@@ -580,11 +448,6 @@ hash = "4441f255d5669f852e6d9e9b2eab3e5b0694c3a0aa6732bd66d35e3355ba3c64"
 metafile = true
 
 [[files]]
-file = "mods/fzzy-config.pw.toml"
-hash = "d73a92a3dfd42f95efeaf2e5c79bb671087229cf4b8a738de096459cf6d24822"
-metafile = true
-
-[[files]]
 file = "mods/held-item-info.pw.toml"
 hash = "5be9b8dcfa04372e7c7a5296e5fe299c475a4c9730c9b15860565b4e4fcf50d0"
 metafile = true
@@ -640,11 +503,6 @@ metafile = true
 [[files]]
 file = "mods/no-chat-reports.pw.toml"
 hash = "4e7762fde4de36871dd11171366b63db5f690d3be00babf58974f9ba70dcf1c6"
-metafile = true
-
-[[files]]
-file = "mods/placeholder-api.pw.toml"
-hash = "99e883426f4011cd052fab9e0941dcb432b7ebc834843dc06aa141ffb6fd8522"
 metafile = true
 
 [[files]]
