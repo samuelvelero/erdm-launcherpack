@@ -18,10 +18,10 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 36,
+    "version": 37,
     "archivos": {
-      "accesorios.js": "114d5b460d9c560d2588e90e86a7896dde3cf51e3564b684e905c6d8e686026d",
-      "conexion.js": "4000293603cd721cd7c284d5e3bc744d7f5406d36edc9d30c5de9197a4fbfa7e",
+      "accesorios.js": "d7bee9c0eb0ca891ea52ec41f052717cc67d5f69168898c11bbb0a9314d4867b",
+      "conexion.js": "5af67e2585524232752a547ab3f48c850ad8995ebe77978470b292e2c1218c00",
       "cos-lotes.js": "e158c77bbed10b588006dd43bcdc02d349eff3e1c6c38388809f1f9b4bd62de2",
       "cos-mates.js": "51b8db9936e9c7c46129e8c5dc626927488e99057a6b9f850aeaee6c5671457c",
       "cos-motor.js": "ba9c1dec04d978c322fb0cd29fb382ab481a6e0d59c5313f5c15766908eb5ea4",

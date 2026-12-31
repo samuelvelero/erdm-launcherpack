@@ -25,13 +25,13 @@ var IC = { nada: '00111100010001101000110110011001101100011110000101100010001111
 function copia(o) { return JSON.parse(JSON.stringify(o)); }
 
 // ---------- Lo que lleva cada cuenta, guardado en este equipo ----------
-var memoria = {}, cuenta = null, L = {}, parte = 'skin', ranura = null, antes = [], previa = false;
+var cargado = false, memoria = {}, cuenta = null, L = {}, parte = 'skin', ranura = null, antes = [], previa = false;
 function leer(id, k) { try { return JSON.parse(localStorage.getItem(k + '-' + id)) || memoria[k + id]; } catch (e) { return memoria[k + id]; } }
 function guardar(id, k, v) { memoria[k + id] = v; try { localStorage.setItem(k + '-' + id, JSON.stringify(v)); } catch (e) {} }
 // Un look guardado puede traer piezas que ya se retiraron o cambiaron de sitio
 function sano(l) { var r = {}; for (var s in l || {}) { var x = l[s]; if (Array.isArray(x) && K.POR[x[0]] && s !== 'skin' && !FALTAN[x[0]]) r[s] = [x[0], Math.min(Math.max(0, x[1] | 0), K.POR[x[0]].cs.length - 1)]; } return K.alDia(r); }
 function look(id) { return K && VENTA ? sano(leer(id, 'look')) : {}; }
-function anota() { if (VENTA) { guardar(cuenta, 'look', L); if (window.Conexion) Conexion.puesto(); } }
+function anota() { if (VENTA) { guardar(cuenta, 'look', L); if (window.Conexion) Conexion.puesto(true); } }
 function igual(a, b) { return RANURAS.every(function (r) { return JSON.stringify(a[r] || 0) === JSON.stringify(b[r] || 0); }); }
 function lleva(c) { return c.piezas.every(function (q) { return L[q.s] && L[q.s][0] === q.id; }); }
 
@@ -142,7 +142,7 @@ window.Accesorios = K && K.VIVO ? {
   mundo: function (m) { Mundo = m; }, look: look, faltan: FALTAN, catalogo: catalogo, conjuntos: conjuntos,
   abrir: function (id) {
     if (!lienzo) { lienzo = hazLienzo(); mini = K.Motor(lienzo, { fija: true }); if (window.IntersectionObserver) ojos = new IntersectionObserver(function (l) { l.forEach(function (x) { x.target.fuera = !x.isIntersecting; }); }, { rootMargin: '40px' }); iniciar(); }
-    if (id !== cuenta) antes = []; cuenta = id; L = look(id); parte = 'skin'; corre = true; previo = 0; requestAnimationFrame(cuadro); elige(parte);
+    if (id !== cuenta) antes = []; cuenta = id; L = look(id); cargado = VENTA; parte = 'skin'; corre = true; previo = 0; requestAnimationFrame(cuadro); elige(parte);
   },
   // Lo que impide salir: hay algo puesto que todavía no se puede usar
   debeQuitar: function () { return VENTA ? Tienda.faltan() > 0 : Object.keys(L).length > 0; },
@@ -151,8 +151,11 @@ window.Accesorios = K && K.VIVO ? {
   // Abre o cierra la venta con los precios del server. Lo que él no manda no tiene precio
   vender: function (si, t) {
     var antesV = VENTA; VENTA = !!si; if (VENTA) { K.PRENDAS.forEach(function (q) { q.precio = +t.precios[q.id] || 0; }); K.CONJUNTOS.forEach(function (c) { c.precio = +(t.conjuntos || {})[c.id] || 0; }); Tienda.precios(t); }
+    // La venta llegó con Personalizar ya abierto: recién ahora se puede leer lo guardado
+    if (VENTA && !antesV && corre) { if (!Object.keys(L).length) { L = look(cuenta); vestir(); } cargado = true; }
+    if (!VENTA) cargado = false;
     if (antesV && !VENTA) { $('a-compra').hidden = true; if (!corre) vestir({}); } if (corre) pintar();
-  }, saldo: function (s) { Tienda.saldo(s); if (corre) pintar(); }, puesto: function () { return copia(L); },
+  }, saldo: function (s) { Tienda.saldo(s); if (corre) pintar(); }, puesto: function () { return copia(L); }, cargado: function () { return cargado; },
   elegida: function () { var c = parte === 'conj' && conjuntos().filter(lleva)[0], q = ranura && L[ranura] && K.POR[L[ranura][0]]; if (q && q.de) q = K.POR[q.de]; return c ? { id: c.id, n: c.n, precio: c.precio, c: c, piezas: c.piezas } : q && parte !== 'conj' && parte !== 'looks' ? { id: q.id, n: q.n, precio: q.precio || 0, q: q, piezas: [q] } : null; },
   mini: function (x) { return x.c ? miniatura('conj', deTi(x.c.l), 'C' + x.c.id + Mundo.sello, x.c.m, true) : dePieza(x.q, L[x.q.s] && L[x.q.s][0] === x.q.id ? L[x.q.s][1] : x.q.ini || 0); },
   probar: function (id) { var q = K.POR[id], p = PARTES.filter(function (x) { return x[2].indexOf(q.s) >= 0; })[0]; elige(p[0]); if (!L[q.s] || L[q.s][0] !== id) pon(q); var b = document.querySelector('[data-k="' + id + '"]'); if (b) b.scrollIntoView({ block: 'nearest' }); },

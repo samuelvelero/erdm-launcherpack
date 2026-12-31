@@ -18,14 +18,16 @@ function recibir(m) {
 }
 // Lo último que dice el server. Si algo falla queda como estaba: nunca se abre la venta por un error
 // Lo tuyo que llevas puesto se guarda en la web para que el server lo muestre. Solo se manda cuando cambia
-var relojPuesto = null, saldoBien = false;
-function puesto() { clearTimeout(relojPuesto); relojPuesto = setTimeout(mandarPuesto, 1200); }
+// Vacío solo se manda si el jugador se lo quitó aquí: abrir el launcher o Personalizar nunca borra lo del server
+var relojPuesto = null, saldoBien = false, porCambio = false;
+function puesto(cambio) { porCambio = porCambio || cambio === true; clearTimeout(relojPuesto); relojPuesto = setTimeout(mandarPuesto, 1200); }
 function mandarPuesto() {
-  if (!vinculado || !saldoBien || !A().venta) return; var l = A().puesto(), look = {}, antes = null;
+  if (!vinculado || !saldoBien || !A().venta || !A().cargado()) return; var l = A().puesto(), look = {}, antes = null;
   for (var s in l) if (s !== 'skin' && window.Tienda.tiene(l[s][0])) look[s] = { id: l[s][0], color: l[s][1] | 0 };
   var k = JSON.stringify(look); try { antes = localStorage.getItem('puesto-server'); } catch (e) {}
-  if (k === antes || antes === null && k === '{}') return;
-  pedir('puesto', { look: look }).then(function () { try { localStorage.setItem('puesto-server', k); } catch (e) {} },
+  if (k === '{}' && !porCambio) return;
+  if (k === antes || antes === null && k === '{}') { porCambio = false; return; }
+  pedir('puesto', { look: look }).then(function () { porCambio = false; try { localStorage.setItem('puesto-server', k); } catch (e) {} },
     function (e) { if (!/^(sinred|vincular|http404|not_found|closed)$/.test(e.codigo)) W().avisar({ titulo: 'Los cosméticos no llegaron al server', texto: e.message, icono: 'info', tono: 'danger' }); });
 }
 function refrescar() {
