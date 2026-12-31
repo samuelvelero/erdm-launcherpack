@@ -13,7 +13,7 @@ var VENTA = false;
 var MENU = {skin:'000001100000000011110000000111111000001111111100000001100000000001100000000001100000000000000000110000000011110000000011111111111111111111111111',cabeza:'000000000000011111111110011111111110011111111110011001100110011001100110011111111110011111111110011100001110011111111110011111111110000000000000',cara:'000000000000000000000000001100001100001100001100001100001100000000000000000000000000110000000011011000000110001111111100000011110000000000000000',brazos:'000000000000011100001110011100001110011100001110011100001110011100001110011100001110011100001110011100001110011100001110011100001110000000000000',conj:'001110011100001010010100000111111000000000000000111110011111111110011111000000000000011110011110011110011110011110011110011110011110011110011110',traje:'000011110000000011110000000011110000001111111100001111111100001111111100001111111100001111111100000011110000000011110000000011110000000011110000',torso:'000000000000011100001110111111111111111111111111111111111111110111111011000111111000000111111000000111111000000111111000000111111000000000000000',piernas:'000000000000001111111100001111111100001111111100001111111100001110011100001110011100001110011100001110011100001110011100001110011100000000000000',pies:'000000000000001111100000001111100000001111100000001111100000001111110000001111111100001111111110001111111110000000000000001111111110000000000000',hada:'000001100000000001100000000011110000000011110000111111111111011111111110001111111100000111111000001111111100001110011100011100001110011000000110',eventos:'001100001100001100001100111111111111111111111111000000000000111111111111100110011001100110011001111111111111100110011111100110011111111111111111',looks:'000011100000000010110000000000110000000001100000000001100000000011110000000110011000001100001100011000000110110000000011111111111111000000000000'};
 // Cada parte: nombre, ranuras y dónde mira la cámara [altura en bloques, cuánto se acerca]; sin eso, cuerpo entero
 var PARTES = [['skin', 'Skin', []], ['ofertas', 'Ofertas', []], ['gustos', 'Te podría gustar', []], ['cabeza', 'Cabeza', ['cabeza'], [1.62, .66]], ['cara', 'Cara', ['cara3', 'ojos', 'cara'], [1.62, .5]], ['brazos', 'Brazos', ['posado', 'hombros', 'manos', 'muneca'], [1.12, .84]], ['torso', 'Torso', ['pecho', 'cuello', 'torso', 'espalda', 'cola'], [1.12, .7]], ['piernas', 'Piernas', ['piernas', 'cintura', 'rodillas'], [.62, .66]], ['pies', 'Pies', ['medias', 'pies'], [.35, .58]], ['piel', 'Tu piel', ['material']], ['hada', 'Alrededor', ['aura', 'pasa', 'hada'], [.95, 1.3]], ['traje', 'Disfraces', ['traje']], ['conj', 'Conjuntos', []], ['looks', 'Mis looks', []]];
-MENU.piel = '000000110000000001111000000011111100000011111100000111111110001111111111001111111111001101111111001100111111000110111110000111111110000001111000'; // una gota
+MENU.piel = '000001100000000011110000000111111000000111111000001111111100011111111110011111111110011011111110011001111110001101111100001111111100000011110000'; // una gota
 MENU.ofertas = '000000000000011100000110010100001100011100011000000000110000000001100000000011000000000110000000001100011100011000010100110000011100000000000000';
 MENU.gustos = '000000000000011100001110111110011111111111111111111111111111111111111111011111111110001111111100000111111000000011110000000001100000000000000000';
 var RANURAS = PARTES.reduce(function (a, p) { return a.concat(p[2]); }, []);
@@ -158,7 +158,7 @@ function rejilla() {
     });
   }
   g.appendChild(nuevo('p', 'ancho', VENTA ? 'Por ahora solo se ven aquí, en tu launcher.' : 'Puedes probártelos aquí. Todavía no están a la venta.'));
-  if (ojos) g.querySelectorAll('canvas').forEach(function (c) { ojos.observe(c); }); g.scrollTop = y;
+  if (ojos) g.querySelectorAll('canvas').forEach(function (c) { ojos.observe(c); }); correr(g); g.scrollTop = y;
 }
 function dePrenda(g, q) {
   var a = L[q.s], on = a && a[0] === q.id, b = tarjeta(dePieza(q, on ? a[1] : q.ini || 0), q.n, VENTA ? Tienda.etiqueta(q) : q.premio ? 'Se gana' : q.para === 'evento' ? 'De evento' : '', on, function () { pon(q); });
@@ -170,6 +170,13 @@ function listas(k) {
   return (VENTA ? Tienda.listas(k) : []).map(function (x) { return [x[0], x[1].map(function (id) { return ve[id]; }).filter(Boolean)]; }).filter(function (x) { return x[1].length; });
 }
 function hayParte(k) { return k !== 'ofertas' && k !== 'gustos' || listas(k).length > 0; }
+// Los nombres que no caben en una línea corren sin fin (dos copias seguidas). Primero se miden todos y luego se cambian
+function correr(g) {
+  Array.prototype.filter.call(g.querySelectorAll('.pre b'), function (b) { return b.scrollWidth > b.clientWidth + 1; }).map(function (b) { return [b, b.scrollWidth]; }).forEach(function (x) {
+    var b = x[0], t = b.textContent, s = nuevo('span'), dos = nuevo('i', '', t); dos.setAttribute('aria-hidden', 'true'); s.appendChild(nuevo('i', '', t)); s.appendChild(dos);
+    s.style.animationDuration = Math.max(4, (x[1] + 32) / 28) + 's'; b.textContent = ''; b.className = 'corre'; b.appendChild(s);
+  });
+}
 function boton(cl, dib, t, f) { var b = nuevo('button', 'ui-btn ui-btn--icon' + cl); b.type = 'button'; b.innerHTML = icono(16, IC[dib]); b.title = t; b.setAttribute('aria-label', t); b.onclick = f; return b; }
 function pieza() {
   var p = $('a-pieza'), a = ranura && L[ranura], q = a && K.POR[a[0]], c = parte === 'conj' && conjuntos().filter(lleva)[0], t = nuevo('p'), f; p.textContent = ''; p.hidden = parte === 'looks';
