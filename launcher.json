@@ -18,9 +18,9 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 38,
+    "version": 39,
     "archivos": {
-      "accesorios.js": "1bbda080f8d648571720808687896bd9d84d54788e35143fb94156e3d9036b24",
+      "accesorios.js": "b2ad4e8b62be5f46a9bf483f6e84c144dd51dc419da8b6bf7e44ee4698dc225c",
       "conexion.js": "5af67e2585524232752a547ab3f48c850ad8995ebe77978470b292e2c1218c00",
       "cos-lotes.js": "e158c77bbed10b588006dd43bcdc02d349eff3e1c6c38388809f1f9b4bd62de2",
       "cos-mates.js": "51b8db9936e9c7c46129e8c5dc626927488e99057a6b9f850aeaee6c5671457c",
@@ -37,8 +37,8 @@
       "launcher.css": "07bb2ac37bcca005ce83e9a4d9c596ae855162eeaa631b687bd946e6045b3250",
       "launcher.js": "2f304bf4e874d97bd24a25ccfd34f3ffd3e6d5f8624330e8b7b2655e861904e3",
       "logo.png": "a85ee383421a6e8391b9d2f3daf1a43538d37892aa203ce6711c91c2e6031873",
-      "tienda.css": "b3fa343fe05bfd704b4eeeb34d8146da270dd2d19a41f627f008a560bd1cebb6",
-      "tienda.js": "fa8f12082b39f9b3a6dd070d5b74b9dac85cd506202119442efd24a88e58ffb0"
+      "tienda.css": "d64773ff68a397f2ef7b9fa74154930b2a311609b1d795ad9708a4bb2744f6ed",
+      "tienda.js": "53ef3e114a9e91f4a0c73a3800f9d6c2b1c39584dc14e608bc7d607ce05bb042"
     }
   },
   "repartidos": [

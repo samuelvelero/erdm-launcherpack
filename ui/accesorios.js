@@ -90,7 +90,7 @@ function conjuntos() { return K.CONJUNTOS.map(function (c) { // sin la pieza que
 }); }
 
 // ---------- Interfaz ----------
-function tarjeta(c, n, sub, on, f) { var b = nuevo('button', 'pre'); b.type = 'button'; b.appendChild(c); b.appendChild(nuevo('b', '', n)); if (sub) b.appendChild(nuevo('small', '', sub)); if (on != null) b.setAttribute('aria-pressed', !!on); b.onclick = f; return b; }
+function tarjeta(c, n, sub, on, f) { var b = nuevo('button', 'pre'); b.type = 'button'; b.appendChild(c); b.appendChild(nuevo('b', '', n)); if (sub) b.appendChild(typeof sub === 'string' ? nuevo('small', '', sub) : sub); if (on != null) b.setAttribute('aria-pressed', !!on); b.onclick = f; return b; }
 function pintar() {
   var piel = parte === 'skin', v = $('vestidor'); $('v-skin').hidden = !piel; v.querySelector('.v-pie').hidden = !piel; $('a-rejilla').hidden = $('a-pieza').hidden = piel; $('a-pie').hidden = piel;
   var foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null; menu(); $('a-titulo').textContent = PARTES.filter(function (x) { return x[0] === parte; })[0][1]; if (piel) $('a-rejilla').textContent = ''; else { rejilla(); pieza(); pie(); } if (VENTA) { if (piel) { $('a-compra').hidden = true; Tienda.llegada(); } else Tienda.pintar(); }
