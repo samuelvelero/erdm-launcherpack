@@ -18,7 +18,7 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 50,
+    "version": 51,
     "archivos": {
       "accesorios.js": "ee30664716c034ce854021729febf80f85252435437cedb108148c5a7807331d",
       "conexion.js": "69283c9abe5e3f4607586ff1b6d88d8598c779da40497a0d136ef4469cb51be9",
@@ -37,7 +37,7 @@
       "launcher.css": "63cab6c8016970e7b4ced9325e6b2703521b505bd80b9dcc39333fcefa7b0a77",
       "launcher.js": "6976ad814d4917f73d857a5e32cdc2c83df50c6ffe4d94632637be3e5eede71f",
       "logo.png": "a85ee383421a6e8391b9d2f3daf1a43538d37892aa203ce6711c91c2e6031873",
-      "menu-cierre.ogg": "929426ad3c054b02f3f20168e5bb0d20619ac8579d522d853757640fa8b40b2e",
+      "menu-cierre.ogg": "c9c8ac30a829211cfa54a9069ca9a7ec276b0e1f84aa20191cb771d542479b18",
       "menu-modesta.ogg": "d7a9d6bd4f9dc0e70ff24993afb17c6977736f982cd3a14712a500829964d466",
       "menu-tienda.ogg": "4af8f010b48c2c1b4986af7e11440d14b40f87b9f548376393c47a6d851fad58",
       "musica.js": "5e31e59ecf5c40f8013a6cd4ac1889400231a64b0d14a8cccb55a3c755c27c6b",
