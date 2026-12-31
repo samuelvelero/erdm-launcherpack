@@ -4,6 +4,7 @@
 window.Musica = (function () {
 'use strict';
 var PULSO = 60 / 71 / 2, BAJO = 45;   // volumen de fábrica, de 0 a 100
+var MEZCLA = { modesta: 1, tienda: .6 };   // la de Personalizar viene más fuerte de fábrica: se contiene aquí
 var vol = BAJO, previo = BAJO, ctx, salida, buf = {}, suenan = null, t0 = 0, tienda = false, jugando = false, boton = null, barra = null;
 try { var g0 = localStorage.getItem('erdm-volumen'); if (g0 !== null && g0 >= 0 && g0 <= 100) vol = +g0; } catch (e) { }
 
@@ -31,7 +32,7 @@ function empezar() {
   if (suenan || jugando || !buf.modesta || !buf.tienda) return;
   t0 = ctx.currentTime + .05; suenan = {};
   ['modesta', 'tienda'].forEach(function (n) {
-    var g = ctx.createGain(); g.gain.value = (n === 'tienda') === tienda ? 1 : 0; g.connect(salida);
+    var g = ctx.createGain(); g.gain.value = (n === 'tienda') === tienda ? MEZCLA[n] : 0; g.connect(salida);
     suenan[n] = { g: g, f: fuente(buf[n], g, true, t0) };
   });
 }
@@ -41,14 +42,14 @@ function terminar() {
   Object.keys(s).forEach(function (n) {
     var p = s[n].g.gain, v = p.value; p.cancelScheduledValues(0); p.setValueAtTime(v, ctx.currentTime); p.setValueAtTime(v, corte - .025); p.linearRampToValueAtTime(0, corte); s[n].f.stop(corte + .01);
   });
-  if (buf.cierre) { var g = ctx.createGain(); g.gain.value = tienda ? 1 : .65; g.connect(salida); fuente(buf.cierre, g, false, corte); }
+  if (buf.cierre) { var g = ctx.createGain(); g.gain.value = tienda ? .75 : .65; g.connect(salida); fuente(buf.cierre, g, false, corte); }
 }
 function cruzar(v) {
   if (v === tienda) return; tienda = v;
   if (!suenan) return;
   var t = ctx.currentTime, curva = function (desde, hasta) { var c = new Float32Array(32), i; for (i = 0; i < 32; i++) { var x = i / 31; c[i] = hasta > desde ? desde + (hasta - desde) * Math.sin(x * Math.PI / 2) : hasta + (desde - hasta) * Math.cos(x * Math.PI / 2); } return c; };
   ['modesta', 'tienda'].forEach(function (n) {
-    var p = suenan[n].g.gain, desde = p.value, hasta = (n === 'tienda') === tienda ? 1 : 0;
+    var p = suenan[n].g.gain, desde = p.value, hasta = (n === 'tienda') === tienda ? MEZCLA[n] : 0;
     p.cancelScheduledValues(0); p.setValueCurveAtTime(curva(desde, hasta), t, 1.2);
   });
 }

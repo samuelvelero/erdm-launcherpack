@@ -20,8 +20,9 @@ header{position:relative;display:flex;justify-content:space-between;align-items:
 #logo{width:min(286px,30vw);height:auto;margin:2px 0 0 4px}
 #arriba{display:flex;gap:var(--space-2);pointer-events:auto;-webkit-app-region:no-drag;app-region:no-drag}
 #marco{display:flex;gap:var(--px);margin-left:var(--space-2)}
-#musica{position:absolute;left:var(--space-5);bottom:var(--space-5);height:40px;display:flex;z-index:3}
-#b-musica{width:40px;height:40px}
+/* La zona que reacciona mide siempre lo que la barra abierta, con 12px de margen alrededor */
+#musica{position:absolute;left:calc(var(--space-5) - 12px);bottom:calc(var(--space-5) - 12px);width:220px;height:40px;padding:12px;box-sizing:content-box;display:flex;z-index:3}
+#b-musica{flex:none;width:40px;height:40px}
 #volumen{display:flex;align-items:center;width:0;overflow:hidden;visibility:hidden;transition:width .12s steps(4),visibility 0s .12s}
 #musica:hover #volumen,#musica:focus-within #volumen{width:168px;visibility:visible;transition:width .12s steps(4)}
 #r-musica{flex:none;width:148px;margin-left:var(--space-3)}
