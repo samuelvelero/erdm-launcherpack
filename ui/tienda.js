@@ -9,7 +9,7 @@
 var K = window.Vestidor, $ = function (i) { return document.getElementById(i); }, A = function () { return window.Accesorios; }, W = function () { return window.Launcher; };
 var MINIMO = 10, TOPE = Math.max.apply(null, K.PRENDAS.filter(function (q) { return !q.premio; }).map(function (q) { return q.precio || 0; }));
 var D = { mios: {}, comodines: 0, regalos: [], equipo: null }, servidor = null, MES = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
-function saldo(s) { s = s || {}; D.mios = {}; (s.mios || []).forEach(function (i) { D.mios[i] = 1; }); D.comodines = Math.max(0, s.comodines | 0); D.regalos = (s.regalos || []).filter(function (r) { return r.pieza === '*' || K.POR[r.pieza]; }); D.equipo = s.equipo || null; D.meta = s.meta || null; meta(); llegada(); if (window.Conexion && Conexion.puesto) Conexion.puesto(); }
+function saldo(s) { s = s || {}; D.mios = {}; (s.mios || []).forEach(function (i) { D.mios[i] = 1; }); D.comodines = Math.max(0, s.comodines | 0); D.regalos = (s.regalos || []).filter(function (r) { return r.pieza === '*' || K.POR[r.pieza]; }); D.equipo = s.equipo || null; D.meta = s.meta || null; D.ofertas = s.ofertas || null; D.sugeridos = s.sugeridos || []; rebajas(); meta(); llegada(); if (window.Conexion && Conexion.puesto) Conexion.puesto(); }
 // Pide algo al server con el botón en espera; solo si responde bien se da por hecho
 function pedir(b, accion, datos, listo) {
   var t = b && b.textContent; if (b) { b.disabled = true; b.textContent = 'Un momento'; }
@@ -31,7 +31,7 @@ function cosa(q) { return { id: q.id, n: q.n, precio: q.precio || 0, q: q, pieza
 function puestas() { var l = A().puesto(), r = []; for (var s in l) { var q = K.POR[l[s][0]]; if (q && s !== 'skin' && !mio(q) && !q.de) r.push(q); } return r; }
 function seVende(q) { return !q.premio && q.precio > 0; }
 function faltan() { return puestas().length; }
-function etiqueta(q) { return mio(q) ? 'Tuyo' : q.mano ? 'Solo de regalo' : q.premio ? 'Se gana' : q.precio ? soles(q.precio) : ''; }
+function etiqueta(q) { return mio(q) ? 'Tuyo' : q.mano ? 'Solo de regalo' : q.premio ? 'Se gana' : q.antes ? rebajado(q) : q.precio ? soles(q.precio) : ''; }
 
 // ---------- La fila de Comprar y el regalo, bajo la pieza elegida ----------
 function pintar() {
@@ -43,6 +43,18 @@ function pintar() {
   p.appendChild(b); p.appendChild(g);
   llegada();
 }
+// Las rebajas de cada jugador: mientras duran, «precio» es el rebajado y «antes» el de siempre
+function rebajas() {
+  K.PRENDAS.forEach(function (q) { if (q.antes) { q.precio = q.antes; delete q.antes; } });
+  ['hoy', 'semana'].forEach(function (k) {
+    ((D.ofertas && D.ofertas[k] || {}).piezas || []).forEach(function (o) { var q = K.POR[o.id], n = +o.precio; if (q && !q.premio && n > 0 && q.precio > n) { q.antes = q.antes || q.precio; q.precio = n; } });
+  });
+}
+function listas(k) {
+  if (k === 'gustos') return [['', D.sugeridos || []]];
+  var o = D.ofertas || {}; return [['hoy', 'Ofertas de hoy'], ['semana', 'Ofertas de la semana']].map(function (x) { return [x[1], ((o[x[0]] || {}).piezas || []).map(function (p) { return p.id; })]; });
+}
+function rebajado(q) { var e = document.createElement('small'), s = document.createElement('s'); s.textContent = soles(q.antes); e.appendChild(s); e.appendChild(document.createTextNode(' ' + soles(q.precio))); return e; }
 // Lo que va pagado del server. El server dice si se ve: llenándose, «pagado» (solo a quien donó hace poco) o nada
 var LLAMA = ['...X....', '...XX...', '..XXX...', '.XXXXX..', '.XX.XX..', 'XX...XX.', 'XX...XX.', '.XXXXX..'];
 function meta() {
@@ -71,7 +83,7 @@ function suma(l) { return l.reduce(function (n, c) { return n + c.precio; }, 0);
 function minimo(n) { return n && n < MINIMO ? 'La compra mínima es ' + soles(MINIMO) + '. Faltan ' + soles(MINIMO - n) + '.' : ''; }
 function candidatas(e, mias) { // lo elegido primero; después lo demás que llevas puesto
   var r = e ? [e] : [], ids = e ? e.piezas.map(function (q) { return q.id; }) : [], l = A().puesto();
-  for (var s in l) { var q = K.POR[l[s][0]]; if (q && s !== 'skin' && !q.de && seVende(q) && ids.indexOf(q.id) < 0 && (mias || !mio(q))) r.push(cosa(q)); } return r;
+  for (var s in l) { var q = K.POR[l[s][0]]; if (q && s !== 'skin' && !q.de && seVende(q) && ids.indexOf(q.id) < 0 && (mias || !mio(q))) { var c = cosa(q); if (mias && q.antes) c.precio = q.antes; r.push(c); }  } return r;
 }
 
 // ---------- Comprar ----------
@@ -93,6 +105,7 @@ function comprar(e) {
 // ---------- Regalar ----------
 function gente() { var yo = W().yo(); return (W().estado.server ? W().estado.server.nombres || [] : []).filter(function (n) { return n !== yo; }); }
 function regalar(e) {
+  if (e && e.q && e.q.antes) e = { id: e.id, n: e.n, precio: e.q.antes, q: e.q, piezas: e.piezas };
   var l = candidatas(e, true), sel = e ? [e] : [], para = '', com = !e, mensual = !!(D.equipo && D.equipo.mensual), hoy = new Date().getMonth(), sig = 'El próximo sale el 1 de ' + MES[(hoy + 1) % 12] + '.', comodin = { id: '*', n: 'Un comodín', precio: TOPE, piezas: [] };
   W().abrir('Regalar', '<div id="t-lista"></div><h3>¿Para quién?</h3><div id="t-gente"></div><div id="t-quien"><input class="ui-field__input" id="t-para" maxlength="16" placeholder="Nombre de otra persona" aria-label="Nombre de quien recibe el regalo" autocomplete="off" spellcheck="false"></div><div id="t-extra"></div><p class="nota" id="t-nota"></p>', '<button class="ui-btn ui-btn--primary ui-btn--lg" id="t-si"></button>');
   function lista() {
@@ -148,5 +161,5 @@ function alSalir(salir) {
   var v = puestas().filter(seVende); W().abrir('No todo es tuyo', '<p></p>', (v.length ? '<button class="ui-btn ui-btn--primary" id="t-si">Comprar</button>' : '') + '<button class="ui-btn" id="t-no">Quitarlas y salir</button>');
   $('velo').querySelector('p').textContent = 'Te estás probando: ' + puestas().map(function (q) { return q.n; }).join(', ') + '.'; if (v.length) $('t-si').onclick = function () { conCuenta(function () { comprar(null); }); }; $('t-no').onclick = function () { W().cerrar(); A().quitarAjenas(mio); salir(); };
 }
-window.Tienda = { tiene: function (id) { var q = K.POR[id]; return !!q && mio(q); }, saldo: saldo, comodines: function () { return D.comodines; }, precios: function (t) { MINIMO = +t.minimo || MINIMO; TOPE = +(t.comodin || {}).precio || TOPE; }, servidor: function (f) { servidor = f; }, pintar: pintar, llegada: llegada, etiqueta: etiqueta, faltan: faltan, alSalir: alSalir };
+window.Tienda = { listas: listas, tiene: function (id) { var q = K.POR[id]; return !!q && mio(q); }, saldo: saldo, comodines: function () { return D.comodines; }, precios: function (t) { MINIMO = +t.minimo || MINIMO; TOPE = +(t.comodin || {}).precio || TOPE; }, servidor: function (f) { servidor = f; }, pintar: pintar, llegada: llegada, etiqueta: etiqueta, faltan: faltan, alSalir: alSalir };
 })();

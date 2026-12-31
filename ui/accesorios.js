@@ -12,8 +12,10 @@ var FALTAN = { loro: 1, pantuflas: 1 };
 var VENTA = false;
 var MENU = {skin:'000000000111000000001111000000011110000000111100000001111000000011110000001001100000011100000000011110000000011110000000111100000000111000000000',cabeza:'000000000000000111111000000111111000000111111000000111111000000111111000000000000000000111111000111111111111111111111111000000000000000000000000',cara:'000000000000011111111110011111111110011111111110011001100110011001100110011111111110011111111110011100001110011111111110011111111110000000000000',brazos:'000011110000000011110000000011110000000011110000111111111111111111111111111000000111111000000111111000000111111000000111111000000111000000000000',conj:'001110011100001010010100000111111000000000000000111110011111111110011111000000000000011110011110011110011110011110011110011110011110011110011110',traje:'000011110000000011110000000011110000001111111100001111111100001111111100001111111100001111111100000011110000000011110000000011110000000011110000',torso:'000000000000011100001110111111111111111111111111111111111111110111111011000111111000000111111000000111111000000111111000000111111000000000000000',piernas:'000000000000001111111100001111111100001111111100001111111100001110011100001110011100001110011100001110011100001110011100001110011100000000000000',pies:'000000000000001111100000001111100000001111100000001111100000001111110000001111111100001111111110001111111110000000000000001111111110000000000000',hada:'000001100000000001100000000011110000000011110000111111111111011111111110001111111100000111111000001111111100001110011100011100001110011000000110',eventos:'001100001100001100001100111111111111111111111111000000000000111111111111100110011001100110011001111111111111100110011111100110011111111111111111',looks:'000011100000000010110000000000110000000001100000000001100000000011110000000110011000001100001100011000000110110000000011111111111111000000000000'};
 // Cada parte: nombre, ranuras y dónde mira la cámara [altura en bloques, cuánto se acerca]; sin eso, cuerpo entero
-var PARTES = [['skin', 'Skin', []], ['cabeza', 'Cabeza', ['cabeza'], [1.62, .66]], ['cara', 'Cara', ['cara3', 'ojos', 'cara'], [1.62, .5]], ['brazos', 'Brazos', ['posado', 'hombros', 'manos', 'muneca'], [1.12, .84]], ['torso', 'Torso', ['pecho', 'cuello', 'torso', 'espalda', 'cola'], [1.12, .7]], ['piernas', 'Piernas', ['piernas', 'cintura', 'rodillas'], [.62, .66]], ['pies', 'Pies', ['medias', 'pies'], [.35, .58]], ['piel', 'Tu piel', ['material']], ['hada', 'Alrededor', ['aura', 'pasa', 'hada'], [.95, 1.3]], ['traje', 'Disfraces', ['traje']], ['conj', 'Conjuntos', []], ['looks', 'Mis looks', []]];
+var PARTES = [['skin', 'Skin', []], ['ofertas', 'Ofertas', []], ['gustos', 'Te podría gustar', []], ['cabeza', 'Cabeza', ['cabeza'], [1.62, .66]], ['cara', 'Cara', ['cara3', 'ojos', 'cara'], [1.62, .5]], ['brazos', 'Brazos', ['posado', 'hombros', 'manos', 'muneca'], [1.12, .84]], ['torso', 'Torso', ['pecho', 'cuello', 'torso', 'espalda', 'cola'], [1.12, .7]], ['piernas', 'Piernas', ['piernas', 'cintura', 'rodillas'], [.62, .66]], ['pies', 'Pies', ['medias', 'pies'], [.35, .58]], ['piel', 'Tu piel', ['material']], ['hada', 'Alrededor', ['aura', 'pasa', 'hada'], [.95, 1.3]], ['traje', 'Disfraces', ['traje']], ['conj', 'Conjuntos', []], ['looks', 'Mis looks', []]];
 MENU.piel = '000000110000000001111000000011111100000011111100000111111110001111111111001111111111001101111111001100111111000110111110000111111110000001111000'; // una gota
+MENU.ofertas = '000000000000011100000110010100001100011100011000000000110000000001100000000011000000000110000000001100011100011000010100110000011100000000000000';
+MENU.gustos = '000000000000011100001110111110011111111111111111111111111111111111111111011111111110001111111100000111111000000011110000000001100000000000000000';
 var RANURAS = PARTES.reduce(function (a, p) { return a.concat(p[2]); }, []);
 var SEC = { cara3: 'En la cara', ojos: 'Ojos', cara: 'Pintado', posado: 'Sobre el hombro', hombros: 'Hombros', manos: 'Manos', muneca: 'Muñeca', cuello: 'Cuello', pecho: 'En el pecho', torso: 'Prendas', espalda: 'En la espalda', cola: 'Cola', aura: 'Te rodea', pasa: 'Te está pasando', hada: 'Te siguen', cintura: 'Cintura y rodillas', rodillas: 'Cintura y rodillas', piernas: 'Pantalones', medias: 'Medias', pies: 'Zapatos' };
 var GRUPO = [['Viven en ti',/^(gatito|pulpo|hongos|bosquecito|capibara|cuy|rana|ayudante|minigato)$/],['Otra silueta',/^(rubik|llamas|nano|calabaza|tele|pecera|zorro|nigromante|astas|cuernoroto|melena|casasalto)$/],['Oficios',/^(chef|escafandra|apicultor|astronomo|astronauta)$/]];
@@ -90,15 +92,16 @@ function conjuntos() { return K.CONJUNTOS.map(function (c) { // sin la pieza que
 }); }
 
 // ---------- Interfaz ----------
-function tarjeta(c, n, sub, on, f) { var b = nuevo('button', 'pre'); b.type = 'button'; b.appendChild(c); b.appendChild(nuevo('b', '', n)); if (sub) b.appendChild(nuevo('small', '', sub)); if (on != null) b.setAttribute('aria-pressed', !!on); b.onclick = f; return b; }
+function tarjeta(c, n, sub, on, f) { var b = nuevo('button', 'pre'); b.type = 'button'; b.appendChild(c); b.appendChild(nuevo('b', '', n)); if (sub) b.appendChild(typeof sub === 'string' ? nuevo('small', '', sub) : sub); if (on != null) b.setAttribute('aria-pressed', !!on); b.onclick = f; return b; }
 function pintar() {
+  if (!hayParte(parte)) { parte = 'skin'; ranura = null; }
   var piel = parte === 'skin', v = $('vestidor'); $('v-skin').hidden = !piel; v.querySelector('.v-pie').hidden = !piel; $('a-rejilla').hidden = $('a-pieza').hidden = piel; $('a-pie').hidden = piel;
   var foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null; menu(); $('a-titulo').textContent = PARTES.filter(function (x) { return x[0] === parte; })[0][1]; if (piel) $('a-rejilla').textContent = ''; else { rejilla(); pieza(); pie(); } if (VENTA) { if (piel) { $('a-compra').hidden = true; Tienda.llegada(); } else Tienda.pintar(); }
   if (foco) { var b = v.querySelector('[data-k="' + foco + '"]'); if (b) b.focus({ preventScroll: true }); }
 }
 function menu() {
   var n = $('a-partes'); n.textContent = '';
-  PARTES.forEach(function (p) { var b = nuevo('button', 'ran'), l = p[2].filter(function (s) { return L[s]; }); b.type = 'button'; b.dataset.k = 'p-' + p[0]; b.title = p[1]; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', p[0] === parte); b.tabIndex = p[0] === parte ? 0 : -1; b.setAttribute('aria-label', p[1] + (l.length ? ': ' + l.map(function (s) { return K.POR[L[s][0]].n; }).join(', ') : '')); b.classList.toggle('puesto', !!l.length); b.innerHTML = icono(24, MENU[p[0]]); b.onclick = function () { elige(p[0]); }; n.appendChild(b); });
+  PARTES.filter(function (p) { return hayParte(p[0]); }).forEach(function (p) { var b = nuevo('button', 'ran'), l = p[2].filter(function (s) { return L[s]; }); b.type = 'button'; b.dataset.k = 'p-' + p[0]; b.title = p[1]; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', p[0] === parte); b.tabIndex = p[0] === parte ? 0 : -1; b.setAttribute('aria-label', p[1] + (l.length ? ': ' + l.map(function (s) { return K.POR[L[s][0]].n; }).join(', ') : '')); b.classList.toggle('puesto', !!l.length); b.innerHTML = icono(24, MENU[p[0]]); b.onclick = function () { elige(p[0]); }; n.appendChild(b); });
 }
 function rejilla() {
   var g = $('a-rejilla'), y = g.scrollTop, p = PARTES.filter(function (x) { return x[0] === parte; })[0], sec = null; g.textContent = ''; if (ojos) ojos.disconnect();
@@ -106,20 +109,31 @@ function rejilla() {
     var ls = (leer(cuenta, 'looks') || []).map(function (x) { return { n: String(x.n), l: sano(x.l) }; }), h = nuevo('span', 'hueco'), m; h.innerHTML = icono(40, IC.mas);
     m = tarjeta(h, 'Guardar este', '', null, function () { var n = 1; while (ls.some(function (x) { return x.n === 'Look ' + n; })) n++; guardar(cuenta, 'looks', ls.concat([{ n: 'Look ' + n, l: copia(L) }])); pintar(); }); m.dataset.k = 'nuevo'; m.disabled = !Object.keys(L).length || ls.some(function (x) { return igual(x.l, L); }); g.appendChild(m);
     ls.forEach(function (x, i) { var b = tarjeta(miniatura('looks', deTi(x.l), 'L' + JSON.stringify(x.l) + Mundo.sello, null, true), x.n, '', igual(x.l, L), function () { cambia(function () { L = copia(x.l); }); Mundo.gesto(12); }), q = nuevo('button', 'borra'); b.dataset.k = 'l-' + i; prueba(b, function () { return x.l; }); q.type = 'button'; q.title = 'Borrar ' + x.n; q.setAttribute('aria-label', q.title); q.innerHTML = icono(16, IC.cerrar); q.onclick = function () { ls.splice(i, 1); guardar(cuenta, 'looks', ls); pintar(); }; var d = nuevo('div', 'con-borra'); d.appendChild(b); d.appendChild(q); g.appendChild(d); });
-  } else if (parte === 'conj') conjuntos().forEach(function (c) {
+  } else if (parte === 'ofertas' || parte === 'gustos') listas(parte).forEach(function (x) { if (x[0]) g.appendChild(nuevo('h3', '', x[0])); x[1].forEach(function (q) { dePrenda(g, q); }); });
+  else if (parte === 'conj') conjuntos().forEach(function (c) {
     var b = tarjeta(miniatura('conj', deTi(c.l), 'C' + c.id + Mundo.sello, c.m, true), c.n, c.piezas.length + ' piezas', lleva(c), function () { cambia(function () { L = lleva(c) ? {} : copia(c.l); }); Mundo.gesto(12); mirar(''); }); b.dataset.k = 'c-' + c.id; b.className += ' ancha'; prueba(b, function () { return c.l; }); g.appendChild(b);
   });
   else {
     var orden = function (q) { var i = GRUPO.findIndex(function (x) { return x[0] === seccion(q); }); return p[2].indexOf(q.s) * 10 + (i < 0 ? 5 : i); };
     // Los zapatos de un disfraz solo salen si llevas ese disfraz
     catalogo().filter(function (q) { return p[2].indexOf(q.s) >= 0 && (!q.de || L.traje && L.traje[0] === q.de); }).sort(function (a, b) { return orden(a) - orden(b) || b.d3 - a.d3; }).forEach(function (q) {
-      var s = seccion(q), a = L[q.s], on = a && a[0] === q.id, b; if (s && s !== sec && (p[2].length > 1 || p[0] === 'cabeza')) g.appendChild(nuevo('h3', '', s)); sec = s;
-      b = tarjeta(dePieza(q, on ? a[1] : q.ini || 0), q.n, VENTA ? Tienda.etiqueta(q) : q.premio ? 'Se gana' : q.para === 'evento' ? 'De evento' : '', on, function () { pon(q); }); b.dataset.k = q.id; prueba(b, function () { return on ? L : K.ponerEn(copia(L), q, q.ini || 0); }); g.appendChild(b);
+      var s = seccion(q); if (s && s !== sec && (p[2].length > 1 || p[0] === 'cabeza')) g.appendChild(nuevo('h3', '', s)); sec = s;
+      dePrenda(g, q);
     });
   }
   g.appendChild(nuevo('p', 'ancho', VENTA ? 'Por ahora solo se ven aquí, en tu launcher.' : 'Puedes probártelos aquí. Todavía no están a la venta.'));
   if (ojos) g.querySelectorAll('canvas').forEach(function (c) { ojos.observe(c); }); g.scrollTop = y;
 }
+function dePrenda(g, q) {
+  var a = L[q.s], on = a && a[0] === q.id, b = tarjeta(dePieza(q, on ? a[1] : q.ini || 0), q.n, VENTA ? Tienda.etiqueta(q) : q.premio ? 'Se gana' : q.para === 'evento' ? 'De evento' : '', on, function () { pon(q); });
+  b.dataset.k = q.id; prueba(b, function () { return on ? L : K.ponerEn(copia(L), q, q.ini || 0); }); g.appendChild(b);
+}
+// Ofertas y sugeridos los elige el server para cada jugador; una pestaña sin nada no sale
+function listas(k) {
+  var ve = {}; catalogo().forEach(function (q) { if (!q.de) ve[q.id] = q; });
+  return (VENTA ? Tienda.listas(k) : []).map(function (x) { return [x[0], x[1].map(function (id) { return ve[id]; }).filter(Boolean)]; }).filter(function (x) { return x[1].length; });
+}
+function hayParte(k) { return k !== 'ofertas' && k !== 'gustos' || listas(k).length > 0; }
 function boton(cl, dib, t, f) { var b = nuevo('button', 'ui-btn ui-btn--icon' + cl); b.type = 'button'; b.innerHTML = icono(16, IC[dib]); b.title = t; b.setAttribute('aria-label', t); b.onclick = f; return b; }
 function pieza() {
   var p = $('a-pieza'), a = ranura && L[ranura], q = a && K.POR[a[0]], c = parte === 'conj' && conjuntos().filter(lleva)[0], t = nuevo('p'), f; p.textContent = ''; p.hidden = parte === 'looks';
@@ -136,7 +150,7 @@ function iniciar() {
   [['azar', 'dado', 'Al azar'], ['deshacer', 'deshacer', 'Deshacer'], ['quitar', 'nada', 'Quitar todo']].forEach(function (x) { var b = $('a-' + x[0]); b.innerHTML = icono(16, IC[x[1]]); b.title = x[2]; b.setAttribute('aria-label', x[2]); }); $('a-azar').onclick = azar;
   $('a-quitar').onclick = function () { cambia(function () { L = {}; ranura = null; }); };
   $('a-deshacer').onclick = function () { if (!antes.length) return; L = antes.pop(); anota(); vestir(); ranura = PARTES.filter(function (p) { return p[0] === parte; })[0][2].filter(function (s) { return L[s]; })[0] || null; pintar(); };
-  $('a-partes').addEventListener('keydown', function (e) { var d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], i; if (!d) return; e.preventDefault(); i = PARTES.findIndex(function (p) { return p[0] === parte; }); elige(PARTES[(i + d + PARTES.length) % PARTES.length][0]); $('a-partes').querySelector('[aria-selected=true]').focus(); });
+  $('a-partes').addEventListener('keydown', function (e) { var d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], i; if (!d) return; e.preventDefault(); i = PARTES.findIndex(function (p) { return p[0] === parte; }); var vistas = PARTES.filter(function (p) { return hayParte(p[0]); }); i = vistas.findIndex(function (p) { return p[0] === parte; }); elige(vistas[(i + d + vistas.length) % vistas.length][0]); $('a-partes').querySelector('[aria-selected=true]').focus(); });
 }
 // La primera vez que se entra a Personalizar: para qué están los cosméticos. Los dos dibujos son los del aviso de abajo
 function explica() {
@@ -158,7 +172,7 @@ window.Accesorios = K && K.VIVO ? {
   get venta() { return VENTA; }, pintar: pintar, comodines: function () { return Tienda.comodines(); },
   // Abre o cierra la venta con los precios del server. Lo que él no manda no tiene precio
   vender: function (si, t) {
-    var antesV = VENTA; VENTA = !!si; if (VENTA) { K.PRENDAS.forEach(function (q) { q.precio = +t.precios[q.id] || 0; }); K.CONJUNTOS.forEach(function (c) { c.precio = +(t.conjuntos || {})[c.id] || 0; }); Tienda.precios(t); }
+    var antesV = VENTA; VENTA = !!si; if (VENTA) { K.PRENDAS.forEach(function (q) { q.precio = +t.precios[q.id] || 0; delete q.antes; }); K.CONJUNTOS.forEach(function (c) { c.precio = +(t.conjuntos || {})[c.id] || 0; }); Tienda.precios(t); }
     // La venta llegó con Personalizar ya abierto: recién ahora se puede leer lo guardado
     if (VENTA && !antesV && corre) { if (!Object.keys(L).length) { L = look(cuenta); vestir(); } cargado = true; }
     if (!VENTA) cargado = false;
