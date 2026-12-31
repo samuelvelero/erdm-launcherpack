@@ -172,7 +172,8 @@ function boton(cl, dib, t, f) { var b = nuevo('button', 'ui-btn ui-btn--icon' + 
 function pieza() {
   var p = $('a-pieza'), a = ranura && L[ranura], q = a && K.POR[a[0]], c = parte === 'conj' && conjuntos().filter(lleva)[0], t = nuevo('p'), f; p.textContent = ''; p.hidden = parte === 'looks';
   if (c || parte === 'conj' || parte === 'looks') { if (c) { t.appendChild(nuevo('b', '', c.n)); t.appendChild(nuevo('span', '', c.t)); } else t.appendChild(nuevo('span', '', parte === 'conj' ? 'Toca uno para ponértelo entero.' : 'Guarda aquí tus combinaciones.')); p.appendChild(t); return; }
-  if (!q) { t.appendChild(nuevo('span', '', L.traje && /^(torso|piernas)$/.test(parte) ? 'Llevas un disfraz: otra prenda lo reemplaza.' : 'Toca algo para probártelo.')); p.appendChild(t); return; }
+  // Sin nada elegido la franja no sale: las piezas ganan ese alto. Solo queda el aviso del disfraz
+  if (!q) { if (!(L.traje && /^(torso|piernas)$/.test(parte))) { p.hidden = true; return; } t.appendChild(nuevo('span', '', 'Llevas un disfraz: otra prenda lo reemplaza.')); p.appendChild(t); return; }
   t.appendChild(nuevo('b', '', q.n)); if (q.cs.length > 1) t.appendChild(nuevo('span', '', q.cs[a[1]].n)); p.appendChild(t);
   if (q.z) { var z = K.POR[q.z], con = L.pies && L.pies[0] === q.z; f = boton('', 'pies', (con ? 'Quitar ' : 'Poner ') + z.n.toLowerCase(), function () { cambia(function () { if (con) delete L.pies; else L.pies = [z.id, a[1]]; }); }); f.dataset.k = 'zapatos'; f.setAttribute('aria-pressed', !!con); p.appendChild(f); }
   p.appendChild(boton('', 'cerrar', 'Quitar ' + q.n, function () { cambia(function () { K.quitarDe(L, q.s); }); }));
