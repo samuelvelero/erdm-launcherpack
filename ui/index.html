@@ -20,7 +20,6 @@
     <div id="arriba">
       <button class="ui-btn" id="a-regalo" hidden></button>
       <button class="ui-btn" id="a-comodin" hidden></button>
-      <span class="ui-stat" id="online"></span>
       <button class="ui-btn" id="a-meta" hidden></button>
       <button class="ui-btn" id="b-perfil" title="Tus perfiles"></button>
       <button class="ui-btn ui-btn--icon" id="b-companera" hidden><img src="lar.png" alt=""></button>
@@ -33,6 +32,11 @@
   </header>
 
   <button id="noticia" hidden><small>Novedades</small><b></b><span></span></button>
+  <div id="musica" hidden>
+    <button class="ui-btn ui-btn--icon" id="b-musica"></button>
+    <div id="volumen"><input class="ui-slider__input" id="r-musica" type="range" min="0" max="100" step="5" aria-label="Volumen de la música"></div>
+  </div>
+  <p id="aviso-musica" role="status" hidden>Recordaremos tu preferencia</p>
   <button class="ui-btn" id="b-personalizar"></button>
   <section id="mando" aria-label="Jugar">
     <div id="estado" role="status">
@@ -93,6 +97,7 @@
 <script src="accesorios.js"></script>
 <script src="tienda.js"></script>
 <script src="conexion.js"></script>
+<script src="musica.js"></script>
 <script src="launcher.js"></script>
 </body>
 </html>

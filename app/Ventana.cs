@@ -39,7 +39,14 @@ namespace Rincon
             cosmeticos.Vinculado += () => EnHilo(Asomar);
             motor.JuegoCambio += abierto => EnHilo(() =>
             {
-                if (abierto && motor.CerrarAlJugar) Close();
+                if (abierto && motor.CerrarAlJugar)
+                {
+                    // Se esconde al instante y se cierra cuando la música termina su cierre
+                    Hide();
+                    var luego = new System.Windows.Forms.Timer { Interval = 3500 };
+                    luego.Tick += (s, e) => { luego.Dispose(); Close(); };
+                    luego.Start();
+                }
                 else if (abierto) WindowState = FormWindowState.Minimized;
                 else { WindowState = FormWindowState.Normal; Activate(); }
             });
@@ -131,6 +138,12 @@ namespace Rincon
             c.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith("https://" + Host + "/")) e.Cancel = true; };
             c.WebMessageReceived += (s, e) => { if (e.Source.StartsWith("https://" + Host + "/")) try { Recibir(e.WebMessageAsJson); } catch (Exception ex) { rutas.Log("orden: " + ex); motor.Aviso("No se pudo", Motor.Explicar(ex), "danger"); } };
             c.SetVirtualHostNameToFolderMapping(Host, motor.CarpetaInterfaz(), CoreWebView2HostResourceAccessKind.Deny);
+            // La música puede sonar sin esperar un clic: se la despierta como si fuera un gesto
+            c.NavigationCompleted += async (s, e) =>
+            {
+                try { await c.CallDevToolsProtocolMethodAsync("Runtime.evaluate", "{\"expression\":\"window.Musica&&Musica.despertar()\",\"userGesture\":true}"); }
+                catch (Exception ex) { rutas.Log("música: " + ex.Message); }
+            };
             c.Navigate("https://" + Host + "/index.html");
         }
 

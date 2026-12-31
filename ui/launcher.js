@@ -23,10 +23,6 @@ var ESTADOS = {
   pausada: { t: 'Actualización en pausa', d: 'Lo que ya bajó se conserva.', b: 'Continuar' },
   error: { t: 'La actualización no terminó', b: 'Reintentar', x: ['Pedir ayuda', { cmd: 'accion', valor: 'resumen' }] }
 };
-// Fuego de alma, 8×8 en tres tonos: marca a quien está en el server
-var ALMA = '<svg class="ui-icon" viewBox="0 0 8 8" width="24" height="24" aria-hidden="true" shape-rendering="crispEdges">' + ['...a....', '..aa..a.', '..aba.a.', '.abbbaa.', '.abccba.', 'abcccba.', 'abcccba.', '.abbba..'].map(function (f, y) {
-  return f.split('').map(function (c, x) { return c === '.' ? '' : '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="var(--' + { a: 'hilo-2', b: 'alma', c: 'alma-luz' }[c] + ')"/>'; }).join('');
-}).join('') + '</svg>';
 function falta(s) { return s < 50 ? 'queda menos de 1 min' : s < 3600 ? 'quedan cerca de ' + Math.max(1, Math.round(s / 60)) + ' min' : 'queda más de 1 hora'; }
 // La isla en 3D. En un equipo sin WebGL queda la de antes, plana y sin personaje
 var Mundo = window.Escena && Escena($('isla'), $('nombres')), en3d = !!Mundo;
@@ -51,8 +47,6 @@ function pintar() {
   $('b-version').disabled = S.estado === 'actualizando' || S.estado === 'abriendo' || S.estado === 'jugando';
   var ap = $('b-companera'), an = S.ajustes.companera; ap.hidden = !an; // un .exe de antes no la manda: no hay botón
   if (an) { ap.title = an; ap.setAttribute('aria-label', an); }
-  var o = $('online'), sv = S.server; o.hidden = !sv;
-  if (sv) { o.className = 'ui-stat' + (sv.encendido ? '' : ' ui-stat--danger'); o.innerHTML = sv.encendido ? ALMA : ''; o.appendChild(document.createTextNode(!sv.encendido ? 'Server apagado' : sv.jugando === 1 ? '1 alma en la isla' : sv.jugando + ' almas en la isla')); }
 }
 function novedades() {
   var n = S.novedades[0], b = $('noticia'); b.hidden = !n; if (!n) return;
@@ -91,6 +85,7 @@ function recibir(m) {
   pintarHola();
   if (m.recargar) { S.recargar = true; if ($('velo').hidden) enviar({ cmd: 'recargar' }); }
   pintar();
+  if (window.Musica) Musica.estado(S.estado);
 }
 
 // El mismo aviso no se repite mientras se ve, y nunca hay más de tres
