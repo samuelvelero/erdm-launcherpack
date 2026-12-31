@@ -19,6 +19,11 @@ static int Main(){string mc="/tmp/x/mc";if(Directory.Exists(mc))Directory.Delete
  lim();File.WriteAllText(L,"[main/ERROR]: Incompatible mods found!\nnet.fabricmc.loader.impl.FormattedException: Some of your mods are incompatible\n - Mod 'Mi Minimapa' (minimapa) 1.0 requires version 26.2");r=Salud.PorQue(mc,ya,1);Es("mods: "+r.Texto,r.Ayuda=="mods"&&r.Texto.Contains("Mi Minimapa"));
  lim();File.WriteAllText(L,"x");File.WriteAllText(J,"# EXCEPTION_ACCESS_VIOLATION (0xc0000005)\n# Problematic frame:\n# C  [nvoglv64.dll+0x123]");r=Salud.PorQue(mc,ya,1);Es("video",r.Texto.Contains("tarjeta de video"));
  lim();File.WriteAllText(J,"# There is insufficient memory for the Java Runtime Environment to continue.");r=Salud.PorQue(mc,ya,1);Es("poca libre",r.Ayuda=="memoria");
+ lim();File.WriteAllText(C,"Description: Render Frame\n\njava.lang.IllegalStateException: VK_ERROR_OUT_OF_DEVICE_MEMORY: Failed to allocate VkBuffer");r=Salud.PorQue(mc,ya,-1);Es("vulkan: "+r.Texto,r.Texto.Contains("tarjeta")&&!r.SinCausa&&Salud.FallaGrafica(mc,ya)!=null);
+ lim();File.WriteAllText(L,"[Render thread/WARN]: VK_ERROR_OUT_OF_DATE_KHR");Es("aviso normal de Vulkan no cuenta",Salud.FallaGrafica(mc,ya)==null);
+ var op=new Opciones(mc);Es("distancia nueva",op.DistanciaLigera(6)&&File.ReadAllText(mc+"/options.txt").Contains("renderDistance:6"));
+ File.WriteAllText(mc+"/options.txt","renderDistance:16\npreferredGraphicsBackend:\"default\"\n");Es("distancia elegida se respeta",!op.DistanciaLigera(6));
+ Es("opengl",op.UsarOpenGL()&&!op.UsarOpenGL()&&File.ReadAllText(mc+"/options.txt").Contains("preferredGraphicsBackend:\"opengl\""));
  lim();r=Salud.PorQue(mc,ya,1);Es("no abrió",r.Titulo.Contains("no llegó"));
  lim();File.WriteAllText(L,"org.spongepowered.asm.mixin.transformer.throwables.MixinApplyError: Mixin [a.json:B from mod zoomify] from phase");r=Salud.PorQue(mc,ya,1);Es("mixin: "+r.Texto,r.Texto.Contains("zoomify"));
  string s=Salud.Limpio("C:\\Users\\José Pérez\\AppData\\x accessToken: abcdef123456789 eyJhbGciOi.eyJzdWIiOi.sig-na ana@correo.com 10.0.0.5:25565 D:\\juegos\\jperez\\a session id is abcdefghijkl123","C:\\Users\\José Pérez","jperez");Console.WriteLine(s);

@@ -55,7 +55,21 @@ namespace Rincon
         }
 
         // ---------------------------------------------------------------- por qué se cerró
-        public class Caida { public string Titulo = "Minecraft se cerró solo", Texto, Ayuda = "", Detalle = ""; }
+        public class Caida { public string Titulo = "Minecraft se cerró solo", Texto, Ayuda = "", Detalle = ""; public bool SinCausa; }
+
+        // Los errores de Vulkan que no tienen arreglo dentro del juego; otros (como la ventana que cambia de tamaño) son normales
+        const string FalloVulkan = "VK_ERROR_(OUT_OF_DEVICE_MEMORY|OUT_OF_HOST_MEMORY|DEVICE_LOST|INITIALIZATION_FAILED|UNKNOWN)";
+
+        /// <summary>
+        /// Cuándo falló por última vez la tarjeta de video con Vulkan, mirando lo escrito después de «desde»; null si no falló.
+        /// El juego puede quedarse abierto y solo fallar al cargar un paquete: por eso se mira también el registro.
+        /// </summary>
+        public static DateTime? FallaGrafica(string mc, DateTime desde)
+        {
+            string[] donde = { Reciente(Path.Combine(mc, "logs"), "latest.log", desde), Reciente(Path.Combine(mc, "crash-reports"), "crash-*.txt", desde), Reciente(mc, "hs_err_pid*.log", desde) };
+            var con = donde.Where(f => f != null && Regex.IsMatch(Final(f, 400000), FalloVulkan)).Select(File.GetLastWriteTimeUtc).ToList();
+            return con.Count > 0 ? con.Max() : (DateTime?)null;
+        }
 
         static string Final(string f, int max)
         {
@@ -89,6 +103,8 @@ namespace Rincon
             { r.Texto = "Tu PC no tenía suficiente memoria libre. Cierra otros programas, como el navegador, o baja la memoria de Minecraft."; r.Ayuda = "memoria"; }
             else if (todo.Contains("java.lang.OutOfMemoryError"))
             { r.Texto = "Minecraft se quedó sin memoria. Súbela un poco en Ajustes, o baja la distancia de visión."; r.Ayuda = "memoria"; }
+            else if (Regex.IsMatch(todo, FalloVulkan))
+                r.Texto = "Tu tarjeta de video no pudo con el juego. Baja la distancia de visión y apaga los shaders.";
             else if (Regex.IsMatch(j, @"# C\s+\[(ig\w*|nv\w*|ati\w*|amd\w*)\.dll", RegexOptions.IgnoreCase) || Regex.IsMatch(todo, "GLFW error 6554[23]|WGL: |Pixel format not accelerated|does not appear to support OpenGL"))
                 r.Texto = "Falló el controlador de tu tarjeta de video. Actualízalo desde la página de Intel, NVIDIA o AMD y prueba otra vez.";
             else if (Regex.IsMatch(todo, "Incompatible mods? (set )?found|incompatible mod set|Mod resolution"))
@@ -103,7 +119,7 @@ namespace Rincon
                 r.Texto = "Tu disco está lleno. Libera espacio y vuelve a abrir el juego.";
             else if (registro == null && informe == null)
             { r.Titulo = "Minecraft no llegó a abrir"; r.Texto = "Repara el juego y prueba otra vez. Si sigue igual, copia el resumen y pide ayuda en Discord."; r.Ayuda = "reparar"; }
-            else { r.Texto = "No pudimos saber la causa. Puedes abrirlo otra vez. Si se repite, repara el juego o pide ayuda en Discord."; r.Ayuda = "reparar"; }
+            else { r.SinCausa = true; r.Texto = "No pudimos saber la causa. Puedes abrirlo otra vez. Si se repite, repara el juego o pide ayuda en Discord."; r.Ayuda = "reparar"; }
 
             // Lo útil para quien ayude: el error y sus primeras líneas
             if (c != "") { m = Regex.Match(c, @"(?s)Description: .{0,700}"); r.Detalle = m.Success ? m.Value : c.Substring(0, Math.Min(700, c.Length)); }
