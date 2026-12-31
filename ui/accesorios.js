@@ -74,7 +74,7 @@ function pon(q, i) {
   mirar(L[q.s] ? q.s : '');
 }
 function elige(k) {
-  quiere = null; var p = PARTES.filter(function (x) { return x[0] === k; })[0]; parte = k; ranura = p[2].filter(function (s) { return L[s]; })[0] || null; Mundo.acercar(p[3] || null); if (Mundo.deEspaldas()) Mundo.girarA(-.28); pintar(); $('a-rejilla').scrollTop = 0;
+  quiere = null; var p = PARTES.filter(function (x) { return x[0] === k; })[0]; if (k !== parte) filtro = null; parte = k; ranura = p[2].filter(function (s) { return L[s]; })[0] || null; Mundo.acercar(p[3] || null); if (Mundo.deEspaldas()) Mundo.girarA(-.28); pintar(); $('a-rejilla').scrollTop = 0;
 }
 function prueba(b, f) { // con el mouse encima se ve puesto; al salir vuelve lo tuyo
   b.onpointerenter = function (e) { if (e.pointerType === 'mouse') { previa = true; vestir(f()); } }; b.onpointerleave = function () { if (previa) { previa = false; vestir(); } };
@@ -91,13 +91,46 @@ function conjuntos() { return K.CONJUNTOS.map(function (c) { // sin la pieza que
   if (!c.piezas.some(function (q) { return FALTAN[q.id]; })) return c; var r = {}, l = {}, k, t; for (k in c) r[k] = c[k]; for (k in c.l) if (!FALTAN[c.l[k][0]]) l[k] = c.l[k]; t = l.traje; if (t && !l.pies) l.pies = [K.POR[t[0]].z, t[1]]; r.l = l; r.piezas = c.piezas.filter(function (q) { return !FALTAN[q.id]; }); return r;
 }); }
 
+// ---------- Colecciones ----------
+// Una pieza puede estar en varias. Un lote entero entra por su nombre (LOTES); lo suelto, por su identificador
+var LOTES = { 'pompompurin-muffin': 'Pompompurín' };
+var COLECCION = {
+  'Adorables': 'gato gatito pulpo capibara cuy rana patitos conejito conejitos mconejo lazo patas kigurumi mcapi zmcapi tcapi minigato cgato pantuflas',
+  'Anime': 'aura rayos petalos prayo pfuego laser kasa tkimono',
+  'Neón': 'neon pneon hneon mneon visor holograma codigo',
+  'Espacio': 'astronauta tastro ztastro propulsor propulsoras astronomo tnoche pgalaxia galaxia',
+  'Mar': 'escafandra pecera tbuzo ztbuzo cangrejo burbujas tabla tvelero ztvelero acuario',
+  'Monstruos': 'calabaza nigromante thueso zthueso mmonstruo tentaculos hbestia mbestia cdragon dragoncito farol',
+  'Deporte': 'futbol zfutbol tarquero ztarquero guantazos pelota varsity',
+  'Oficios': 'chef tchef apicultor tapi ztapi obra herramientas ayudante planovivo overol zoverol tchispa ztchispa tbodega ztbodega tmoto ztmoto',
+  'Peruanos': 'chullo poncho cuy pollo tijeras ztijeras bufanda',
+  'Tambo': 'ttambo hotdogmano lretambo', 'Oxxo': 'toxxo fotocheck lretoxxo', 'Bembos': 'tbembos bandejabembos lrebembos'
+};
+function enColeccion(q, c) { return LOTES[q.lote] === c || !!COLECCION[c] && (' ' + COLECCION[c] + ' ').indexOf(' ' + q.id + ' ') >= 0; }
+var filtro = null; // la colección elegida en la pestaña abierta
+function filtrable(k) { return k === 'conj' || PARTES.some(function (p) { return p[0] === k && p[2].length; }); }
+// Solo salen las colecciones que tienen algo en esta pestaña. Tocar filtra; tocar otra vez lo quita
+function etiquetas() {
+  var f = $('a-filtros'), x = f.scrollLeft, p = PARTES.filter(function (v) { return v[0] === parte; })[0], hay = [];
+  if (filtrable(parte)) {
+    var piezas = parte === 'conj' ? conjuntos().reduce(function (r, c) { return r.concat(c.piezas); }, []) : catalogo().filter(function (q) { return p[2].indexOf(q.s) >= 0 && (!q.de || L.traje && L.traje[0] === q.de); });
+    var nombres = Object.keys(COLECCION).concat(Object.keys(LOTES).map(function (k) { return LOTES[k]; })).filter(function (n, i, l) { return l.indexOf(n) === i; });
+    hay = nombres.filter(function (n) { return piezas.some(function (q) { return enColeccion(q, n); }); });
+  }
+  if (hay.indexOf(filtro) < 0) filtro = null;
+  f.textContent = ''; f.hidden = !hay.length;
+  hay.sort().forEach(function (n) { var b = nuevo('button', 'filtro', n); b.type = 'button'; b.dataset.k = 'f-' + n; b.setAttribute('aria-pressed', filtro === n); b.onclick = function () { filtro = filtro === n ? null : n; pintar(); $('a-rejilla').scrollTop = 0; }; f.appendChild(b); });
+  f.scrollLeft = x; f.onwheel = function (e) { if (f.scrollWidth <= f.clientWidth) return; f.scrollLeft += e.deltaY || e.deltaX; e.preventDefault(); };
+}
+function pasa(q) { return !filtro || enColeccion(q, filtro); }
+
 // ---------- Interfaz ----------
 function tarjeta(c, n, sub, on, f) { var b = nuevo('button', 'pre'); b.type = 'button'; b.appendChild(c); b.appendChild(nuevo('b', '', n)); if (sub) b.appendChild(typeof sub === 'string' ? nuevo('small', '', sub) : sub); if (on != null) b.setAttribute('aria-pressed', !!on); b.onclick = f; return b; }
 function pintar() {
   if (quiere && hayParte(quiere)) return elige(quiere);
   if (!hayParte(parte)) { parte = 'skin'; ranura = null; }
   var piel = parte === 'skin', v = $('vestidor'); $('v-skin').hidden = !piel; v.querySelector('.v-pie').hidden = !piel; $('a-rejilla').hidden = $('a-pieza').hidden = piel; $('a-pie').hidden = piel;
-  var foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null; menu(); $('a-titulo').textContent = PARTES.filter(function (x) { return x[0] === parte; })[0][1]; if (piel) $('a-rejilla').textContent = ''; else { rejilla(); pieza(); pie(); } if (VENTA) { if (piel) { $('a-compra').hidden = true; Tienda.llegada(); } else Tienda.pintar(); }
+  var foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null; menu(); $('a-titulo').textContent = PARTES.filter(function (x) { return x[0] === parte; })[0][1]; if (piel) $('a-rejilla').textContent = ''; else { etiquetas(); rejilla(); pieza(); pie(); } if (piel) $('a-filtros').hidden = true; if (VENTA) { if (piel) { $('a-compra').hidden = true; Tienda.llegada(); } else Tienda.pintar(); }
   if (foco) { var b = v.querySelector('[data-k="' + foco + '"]'); if (b) b.focus({ preventScroll: true }); }
 }
 function menu() {
@@ -111,13 +144,13 @@ function rejilla() {
     m = tarjeta(h, 'Guardar este', '', null, function () { var n = 1; while (ls.some(function (x) { return x.n === 'Look ' + n; })) n++; guardar(cuenta, 'looks', ls.concat([{ n: 'Look ' + n, l: copia(L) }])); pintar(); }); m.dataset.k = 'nuevo'; m.disabled = !Object.keys(L).length || ls.some(function (x) { return igual(x.l, L); }); g.appendChild(m);
     ls.forEach(function (x, i) { var b = tarjeta(miniatura('looks', deTi(x.l), 'L' + JSON.stringify(x.l) + Mundo.sello, null, true), x.n, '', igual(x.l, L), function () { cambia(function () { L = copia(x.l); }); Mundo.gesto(12); }), q = nuevo('button', 'borra'); b.dataset.k = 'l-' + i; prueba(b, function () { return x.l; }); q.type = 'button'; q.title = 'Borrar ' + x.n; q.setAttribute('aria-label', q.title); q.innerHTML = icono(16, IC.cerrar); q.onclick = function () { ls.splice(i, 1); guardar(cuenta, 'looks', ls); pintar(); }; var d = nuevo('div', 'con-borra'); d.appendChild(b); d.appendChild(q); g.appendChild(d); });
   } else if (parte === 'ofertas' || parte === 'gustos') listas(parte).forEach(function (x) { if (x[0]) g.appendChild(nuevo('h3', '', x[0])); x[1].forEach(function (q) { dePrenda(g, q); }); });
-  else if (parte === 'conj') conjuntos().forEach(function (c) {
+  else if (parte === 'conj') conjuntos().filter(function (c) { return !filtro || c.piezas.some(pasa); }).forEach(function (c) {
     var b = tarjeta(miniatura('conj', deTi(c.l), 'C' + c.id + Mundo.sello, c.m, true), c.n, c.piezas.length + ' piezas', lleva(c), function () { cambia(function () { L = lleva(c) ? {} : copia(c.l); }); Mundo.gesto(12); mirar(''); }); b.dataset.k = 'c-' + c.id; b.className += ' ancha'; prueba(b, function () { return c.l; }); g.appendChild(b);
   });
   else {
     var orden = function (q) { var i = GRUPO.findIndex(function (x) { return x[0] === seccion(q); }); return p[2].indexOf(q.s) * 10 + (i < 0 ? 5 : i); };
     // Los zapatos de un disfraz solo salen si llevas ese disfraz
-    catalogo().filter(function (q) { return p[2].indexOf(q.s) >= 0 && (!q.de || L.traje && L.traje[0] === q.de); }).sort(function (a, b) { return orden(a) - orden(b) || b.d3 - a.d3; }).forEach(function (q) {
+    catalogo().filter(function (q) { return p[2].indexOf(q.s) >= 0 && (!q.de || L.traje && L.traje[0] === q.de) && pasa(q); }).sort(function (a, b) { return orden(a) - orden(b) || b.d3 - a.d3; }).forEach(function (q) {
       var s = seccion(q); if (s && s !== sec && (p[2].length > 1 || p[0] === 'cabeza')) g.appendChild(nuevo('h3', '', s)); sec = s;
       dePrenda(g, q);
     });
