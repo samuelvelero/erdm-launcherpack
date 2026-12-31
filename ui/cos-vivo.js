@@ -304,13 +304,22 @@ V.mconejo={n(P){const ca2=(e,i)=>{if(e.sa>=.5)return 0;const u=(((e.t+i*5)%10)+1
 V.patitos={n(P){const cu=[c(-2,1,-2,4,3,5,P.A,{k:['.CC.','....','....'],s:['.....','.BBB.','..BB.']}),c(-1,3,-3,2,1,1,P.A)],pt=[c(-1,0,-1,1,1,2,'#ff9a2c')],cz=modelo([c(-2,0,-1,4,4,3,P.A,{f:['....','K..K','....','....'],s:['...','K..','...','...']}),c(-1,1,2,2,1,2,'#ff9a2c')]),L=[[13,1],[14,-7],[9,-14]];
   return L.map(([x,z],n)=>nd(cu,e=>{const v=e.t*5+n*1.7,tr=ladr(e,6.3,.5,n*2.1);return mult(mover(x,Math.max(e.k*Math.abs(S(v*1.6))*1.2,tr*4,lim(e.sa*.6,0,6)*(n===1?.7:1)),z),girar('z',Math.abs(S(v*.5))>.2?P8*.5*Math.sign(S(v*.5))*(e.k>.2||S(e.t*.7+n)>0?1:0):0))},[nd(cz,e=>G(0,3,2,'y',n===2&&e.t%5<1.2?PI/2*sua(S(PI*(e.t%5)/1.2)*3):mira(e.t,1.7,n*5+2))),...[1,-1].map(s=>nd(pt,e=>mover(s>0?2:-1,Math.max(0,S(e.t*8+n+(s>0?0:PI)))*e.k,0)))],{a:'mu'}))}};
 // Conejitos que te siguen: cabezones y chiquitos, dan saltitos, mueven una oreja de rato en rato y te miran
-const conejito=(P,x,z,n)=>{const ca=modelo([c(-2.5,0,-1.5,5,3,3,P.A,{f:['.....','K.E.K','eDDDe'],s:['...','K..','...'],t:['.....','.CCC.','.....'],q:{e:mez(P.A,P.E,.55)}})]),
-    or=[c(-.5,0,-.5,1,3,1,P.A,{f:['.','E','E'],k:['.','B','B']})],
-    cu=[c(-1.5,.5,-2,3,2,3,P.A,{f:['DDD','DDD'],k:['...','BBB'],s:['...','.B.']}),c(-.5,1,-3,1,1,1,P.D),c(-2,0,-1.5,4,1,2,P.A,{s:['.D'],f:['D..D']}),c(-1,0,.5,2,1,1,P.D)],
+const conejito=(P0,x,z,n,pel)=>{const P=pel?{...P0,...pel.P}:P0,t=!!(pel&&pel.topo),Q_=pel&&{...P,K:P.K+'!',W:P.W+'!',e:mez(P.A,P.E,.55),...pel.q},ca=modelo([c(-2.5,0,-1.5,5,3,3,P.A,{f:pel?pel.cara:['.....','K.E.K','eDDDe'],s:['...','K..','...'],t:t?['AAWAA','AAWAA','AAWAA']:pel?['.....','.....','.....']:['.....','.CCC.','.....'],q:Q_||{e:mez(P.A,P.E,.55)}})]),
+    or=[c(-.5,0,-.5,1,3,1,P.A,{f:['.','E','E'],k:['.','B','B'],q:Q_})],
+    cu=[c(-1.5,.5,-2,3,2,3,P.A,t?{f:['DDD','DDD'],b:['DDD','DDD','DDD'],l:['D..','D..'],r:['..D','..D'],q:Q_}:{f:['DDD','DDD'],k:['...','BBB'],s:['...','.B.'],q:Q_}),c(-.5,1,-3,1,1,1,P.D),c(-2,0,-1.5,4,1,2,P.A,{s:['.D'],f:['D..D'],q:Q_}),c(-1,0,.5,2,1,1,P.D)],
     salto=e=>Math.max(ladr(e,4.6,.45,n*1.6)*2,e.k*Math.abs(S(e.fase*1.2+n*1.1))*2.5,lim(e.sa*.6,0,6)*(1-n*.15));
   return nd(cu,e=>mover(x,salto(e),z),[nd(ca,e=>G(0,2,.5,'y',mira(e.t,2.3,n*7+3,1))),...[-1,1].map((s,i)=>nd(or,e=>G(s,4.5,0,'x',-Math.min(1,salto(e)/2.5)*P8*2-ladr(e,5.2,.3,n*2+i*2.6)*P8*1.5)))],{a:'mu'})};
 V.conejito={n:P=>[conejito(P,10,1,0)]};
-V.conejitos={n:P=>[[10,2],[13,-4],[8,-8]].map(([x,z],n)=>conejito(P,x,z,n))};
+// Surtidos (la primera opción de color): cada conejito tiene su propio pelaje, sobre las mismas cajas
+const SURTIDOS='#c08058',BCO='#f6f4f1',BSO='#d9d5d3',TOPO='#8a7b6f',TOPO2='#6c5f56';
+const PELAJES=[
+  // 1. canela: hocico con manchita blanca y orejas claras por dentro
+  {P:{A:SURTIDOS,B:'#9a6042',D:'#d9a47c',E:'#f2d2b8'},cara:['.....','K.n.K','eDWDe'],q:{n:'#7a4434',W:'#ffffff'}},
+  // 2. blanco: ojos rojizos y nariz rosada
+  {P:{A:BCO,B:BSO,D:'#ffffff',E:'#ffb3c6'},cara:['.....','K.n.K','.....'],q:{K:'#d63a5c!',n:'#ff8fb0'}},
+  // 3. topo y blanco: lomo, orejas y costados de la cara grises; franja, pecho, patas y puntas blancas
+  {P:{A:TOPO,B:TOPO2,D:BCO,E:'#e9b9b4'},cara:['GGWGG','KGnGK','GWWWG'],q:{G:TOPO,W:BCO,n:'#e7909c'},topo:1}];
+V.conejitos={n:P=>[[10,2],[13,-4],[8,-8]].map(([x,z],n)=>conejito(P,x,z,n,P.A===SURTIDOS?PELAJES[n]:null))};
 // ---- Constructor ----
 V.obra={n(P){return [nd([c(-5,6,-5,10,4,10,P.A,(k,i,j)=>k!=='t'&&k!=='b'&&j===3?P.B:undefined),c(-1,10,-4,2,1,8,P.A),c(-4,10,-3,2,1,6,P.B),c(2,10,-3,2,1,6,P.B),c(-5,6,5,10,1,3,P.A),c(-2,7,5,4,3,2,'#3a3d52')],null,[nd([lam(-2,7,7,['_WW_','WWEW','_WW_'],'z',{q:{E:'#fff2b0'},sep:[0,0,.1]})],null,null,{brillo:1,ver:e=>(e.t*.31%1)>.06||S(e.t*50)>0}),nd([{...llano(-4,4.5,7.5,8,8),p:(k,i,j)=>{const r=Math.hypot(i-3.5,j-3.5);return r<4.2?'#fff2b0'+(r<2.6?'60':'30'):null}}],null,null,{add:1,brillo:1,ver:e=>(e.t*.31%1)>.06||S(e.t*50)>0})],{a:'ca'})]}};
 V.herramientas={n(P){const g='#aeb6c6',mar=[item(0,-7,-3,['xxgxx_','gyggyx','yzyyz_','__o___','__m___','__n___','__m___','__d___'],1,'x',{x:'#e2e8f4',g,y:'#828ba2',z:'#565d78',o:'#7a4a28',m:'#b07a44',n:'#94602f',d:P.D})],lla=[item(0,0,-1,['x_y','gyz','_x_','_y_'],1,'x',{x:'#e2e8f4',g:'#aeb6c6',y:'#828ba2',z:'#565d78'})];
