@@ -31,13 +31,13 @@ function cosa(q) { return { id: q.id, n: q.n, precio: q.precio || 0, q: q, pieza
 function puestas() { var l = A().puesto(), r = []; for (var s in l) { var q = K.POR[l[s][0]]; if (q && s !== 'skin' && !mio(q) && !q.de) r.push(q); } return r; }
 function seVende(q) { return !q.premio && q.precio > 0; }
 function faltan() { return puestas().length; }
-function etiqueta(q) { return mio(q) ? 'Tuyo' : q.premio ? 'Se gana' : q.precio ? soles(q.precio) : ''; }
+function etiqueta(q) { return mio(q) ? 'Tuyo' : q.mano ? 'Solo de regalo' : q.premio ? 'Se gana' : q.precio ? soles(q.precio) : ''; }
 
 // ---------- La fila de Comprar y el regalo, bajo la pieza elegida ----------
 function pintar() {
   var p = $('a-compra'), e = A().elegida(), suyo = e && e.piezas.every(mio), otras = puestas().filter(seVende), total = otras.reduce(function (n, q) { return n + q.precio; }, 0), b, g; p.textContent = '';
   p.hidden = !e && !otras.length; b = nuevo('button', 'ui-btn ui-btn--primary ui-btn--lg'); b.type = 'button'; b.dataset.k = 'comprar';
-  if (e && suyo) { b.textContent = 'Ya es tuyo'; b.disabled = true; } else if (e && !e.piezas.some(seVende)) { b.textContent = 'Se gana jugando'; b.disabled = true; }
+  if (e && suyo) { b.textContent = 'Ya es tuyo'; b.disabled = true; } else if (e && !e.piezas.some(seVende)) { b.textContent = e.piezas.some(function (q) { return q.mano; }) ? 'Solo de regalo' : 'Se gana jugando'; b.disabled = true; }
   else { b.textContent = e ? 'Comprar por ' + soles(e.precio) : 'Comprar lo que llevas, ' + soles(total); b.onclick = function () { conCuenta(function () { comprar(e); }); }; }
   g = nuevo('button', 'ui-btn ui-btn--lg t-regalo'); g.type = 'button'; g.dataset.k = 'regalar'; g.innerHTML = caja(3); g.title = 'Regalar'; g.setAttribute('aria-label', e ? 'Regalar ' + e.n : 'Regalar'); g.disabled = !!(e && !e.piezas.some(seVende)); g.onclick = function () { conCuenta(function () { regalar(e); }); };
   p.appendChild(b); p.appendChild(g);
