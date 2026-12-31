@@ -161,10 +161,6 @@ file = "erdm-defaults/config/lithium.properties"
 hash = "6cf6f83720071fd1657c8e79b357caf68d40f410ae123e5f922483eb1d1d25be"
 
 [[files]]
-file = "erdm-defaults/config/malilib.json"
-hash = "adee40d01584c220005fe1a71a3c2ba0d0f1a8dd6302059b6a6051a247e41197"
-
-[[files]]
 file = "erdm-defaults/config/midnightlib.json"
 hash = "9bcdd9f5ae6c9fecc3a0dfee7507bf17c56702f14e40db9cdde90148f1d3b387"
 
@@ -481,18 +477,8 @@ file = "mods/itemswapper-fabric-1.0.0-beta.3-mc26.4.1-git.7346866-dirty.jar"
 hash = "82d4fa0d5b376884865564ff4370466e3dfa8ab6ecde0a709431d6419bfb21d4"
 
 [[files]]
-file = "mods/litematica.pw.toml"
-hash = "096cecb34f0b536bb155a20357b1605f70644fae60fdba5212aac6c4a44cc7bf"
-metafile = true
-
-[[files]]
 file = "mods/lithium.pw.toml"
 hash = "c226dee49f7a99121fb6164a89d8f6bdab769948848057c1dfa92d1d6f56cf83"
-metafile = true
-
-[[files]]
-file = "mods/malilib.pw.toml"
-hash = "9d1c3a964e6c1f1ceea7db51aa5b1334a9fa8361388347b98e3405c9b581ed63"
 metafile = true
 
 [[files]]
