@@ -142,7 +142,7 @@ window.Accesorios = K && K.VIVO ? {
   mundo: function (m) { Mundo = m; }, look: look, faltan: FALTAN, catalogo: catalogo, conjuntos: conjuntos,
   abrir: function (id) {
     if (!lienzo) { lienzo = hazLienzo(); mini = K.Motor(lienzo, { fija: true }); if (window.IntersectionObserver) ojos = new IntersectionObserver(function (l) { l.forEach(function (x) { x.target.fuera = !x.isIntersecting; }); }, { rootMargin: '40px' }); iniciar(); }
-    if (id !== cuenta) antes = []; cuenta = id; L = look(id); cargado = VENTA; parte = 'skin'; corre = true; previo = 0; requestAnimationFrame(cuadro); elige(parte);
+    if (id !== cuenta) antes = []; cuenta = id; L = look(id); cargado = VENTA; parte = 'skin'; vestir(); corre = true; previo = 0; requestAnimationFrame(cuadro); elige(parte);
   },
   // Lo que impide salir: hay algo puesto que todavía no se puede usar
   debeQuitar: function () { return VENTA ? Tienda.faltan() > 0 : Object.keys(L).length > 0; },
@@ -154,6 +154,7 @@ window.Accesorios = K && K.VIVO ? {
     // La venta llegó con Personalizar ya abierto: recién ahora se puede leer lo guardado
     if (VENTA && !antesV && corre) { if (!Object.keys(L).length) { L = look(cuenta); vestir(); } cargado = true; }
     if (!VENTA) cargado = false;
+    if (VENTA && !antesV && !corre && window.Launcher) Launcher.vestir(); // en la portada: el look recién ahora se puede leer
     if (antesV && !VENTA) { $('a-compra').hidden = true; if (!corre) vestir({}); } if (corre) pintar();
   }, saldo: function (s) { Tienda.saldo(s); if (corre) pintar(); }, puesto: function () { return copia(L); }, cargado: function () { return cargado; },
   elegida: function () { var c = parte === 'conj' && conjuntos().filter(lleva)[0], q = ranura && L[ranura] && K.POR[L[ranura][0]]; if (q && q.de) q = K.POR[q.de]; return c ? { id: c.id, n: c.n, precio: c.precio, c: c, piezas: c.piezas } : q && parte !== 'conj' && parte !== 'looks' ? { id: q.id, n: q.n, precio: q.precio || 0, q: q, piezas: [q] } : null; },
