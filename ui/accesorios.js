@@ -83,9 +83,11 @@ function azar() {
   cambia(function () {
     var al = function (l) { return l[Math.random() * l.length | 0]; }, de = function (s) { return catalogo().filter(function (q) { return q.s === s && !q.premio && q.para !== 'evento' && !q.de; }); };
     for (var s in L) delete L[s]; var ss = Math.random() < .3 ? ['traje'] : ['torso', 'piernas', 'pies']; ss = ss.concat(['cabeza'], RANURAS.filter(function (s) { return !/^(cabeza|torso|piernas|pies|traje|material|medias|pasa)$/.test(s) && Math.random() < .18; })); if (Math.random() < .12) ss.push('material');
-    ss.forEach(function (s) { var q = al(de(s)); if (q) K.ponerEn(L, q, Math.random() * q.cs.length | 0); }); ranura = (PARTES.filter(function (p) { return p[0] === parte; })[0][2].filter(function (s) { return L[s]; }))[0] || null;
+    ss.forEach(function (s) { var q = al(de(s)); if (q) K.ponerEn(L, q, Math.random() * q.cs.filter(function (k) { return !k.solo; }).length | 0); }); ranura = (PARTES.filter(function (p) { return p[0] === parte; })[0][2].filter(function (s) { return L[s]; }))[0] || null;
   }); Mundo.gesto(12); mirar('');
 }
+// Un color con «solo» es personal: únicamente lo ve en su lista quien se llama así en el juego
+function veo(k) { var yo = window.Launcher && Launcher.yo && Launcher.yo(); return !k.solo || String(yo || '').toLowerCase() === k.solo; }
 function catalogo() { return K.PRENDAS.filter(function (q) { return q.s !== 'skin' && !FALTAN[q.id]; }); }
 function conjuntos() { return K.CONJUNTOS.map(function (c) { // sin la pieza que falte por aprobar, el conjunto sale igual
   if (!c.piezas.some(function (q) { return FALTAN[q.id]; })) return c; var r = {}, l = {}, k, t; for (k in c) r[k] = c[k]; for (k in c.l) if (!FALTAN[c.l[k][0]]) l[k] = c.l[k]; t = l.traje; if (t && !l.pies) l.pies = [K.POR[t[0]].z, t[1]]; r.l = l; r.piezas = c.piezas.filter(function (q) { return !FALTAN[q.id]; }); return r;
@@ -186,7 +188,7 @@ function pieza() {
   t.appendChild(nuevo('b', '', q.n)); if (q.cs.length > 1) t.appendChild(nuevo('span', '', q.cs[a[1]].n)); p.appendChild(t);
   if (q.z) { var z = K.POR[q.z], con = L.pies && L.pies[0] === q.z; f = boton('', 'pies', (con ? 'Quitar ' : 'Poner ') + z.n.toLowerCase(), function () { cambia(function () { if (con) delete L.pies; else L.pies = [z.id, a[1]]; }); }); f.dataset.k = 'zapatos'; f.setAttribute('aria-pressed', !!con); p.appendChild(f); }
   p.appendChild(boton('', 'cerrar', 'Quitar ' + q.n, function () { cambia(function () { K.quitarDe(L, q.s); }); }));
-  if (q.cs.length > 1) { var d = nuevo('div'); d.id = 'a-colores'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Color'); q.cs.forEach(function (k, i) { var b = nuevo('button', 'color'), z = k.v2 || (k.P && k.P.D !== '#ffffff' ? k.P.D : k.v); b.type = 'button'; b.dataset.k = 'color' + i; b.title = k.n; b.setAttribute('aria-label', k.n); b.setAttribute('aria-pressed', i === a[1]); b.style.background = 'linear-gradient(135deg,' + k.v + ' 60%,' + z + ' 60%)'; b.onclick = function () { pon(q, i); }; d.appendChild(b); }); p.appendChild(d); }
+  if (q.cs.filter(veo).length > 1) { var d = nuevo('div'); d.id = 'a-colores'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Color'); q.cs.forEach(function (k, i) { if (!veo(k)) return; var b = nuevo('button', 'color'), z = k.v2 || (k.P && k.P.D !== '#ffffff' ? k.P.D : k.v); b.type = 'button'; b.dataset.k = 'color' + i; b.title = k.n; b.setAttribute('aria-label', k.n); b.setAttribute('aria-pressed', i === a[1]); b.style.background = 'linear-gradient(135deg,' + k.v + ' 60%,' + z + ' 60%)'; b.onclick = function () { pon(q, i); }; d.appendChild(b); }); p.appendChild(d); }
 }
 function pie() { $('a-quitar').disabled = !Object.keys(L).length; $('a-deshacer').disabled = !antes.length; }
 
