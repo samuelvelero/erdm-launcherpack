@@ -88,7 +88,16 @@ V.rinconcito={n(P,o){const GR=fila([['mira',3],['guino',1.4],['mira',2.4],['brin
   bo=n=>modelo([c(-3,0,-3,6,6,6,P.A,{f:F[n],s:['OLLLLO','LL....','.L....','......','.....M','OMMMMO'],k:['OLLLLO','.LL...','......','......','M....M','OMMMMO'],t:['O....O','.LL...','.L....','......','......','O....O'],b:['OMMMMO','MMMMMM','MMMMMM','MMMMMM','MMMMMM','OMMMMO'],q},{l:1})]),m={};for(const n in F)m[n]=bo(n);
   return [nd(e=>w(e,'guino')>.5?m.guino:w(e,'rie')>.5?m.rie:(e.t*.29%1)<.045?m.no:m.si,e=>G(-2,(o.alza||0)+Math.abs(S(e.t*8))*w(e,'brinca')*3+lim(e.sa*.12,0,1.2),0,'y',mira(e.t,1.6,11,1)*(1-w(e,'guino'))),null,{a:'sD'})]}};
 // ============ Cabeza: mascotas ============
-V.gatito={n(P){const ra=(k,i,j,w)=>k==='t'?(j%3===1&&i>0&&i<w-1?P.B:undefined):(k==='l'||k==='r')&&j<2&&i%3===1?P.B:undefined,q={p:'#ff8fa4',G:'#8fe06a!'};
+// El mismo gato con una textura propia de 64×32 (las cajas desplegadas como en la skin), sin sombreado añadido
+const AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+function gatoPintado(T){const px=(x,y)=>{const o=(y*64+x)*2,k=T.d.substr(o,2);return k==='..'?null:T.p[AB.indexOf(k[0])*64+AB.indexOf(k[1])]+'!'};
+  const caja=(x,y,z,w,h,d,u,v,cara)=>{const r={r:[u,v+d],f:[u+d,v+d],l:[u+d+w,v+d],k:[u+2*d+w,v+d],t:[u+d,v],b:[u+d+w,v]};if(cara)r.f=cara;return c(x,y,z,w,h,d,BL,(k,i,j)=>px(r[k][0]+i,r[k][1]+j))};
+  const d=e=>e.susto<2.6||e.sa>.6?1:0,des=e=>e.susto<2.6?sua(e.susto*7)*(1-sua((e.susto-1.9)/.7)):lim(e.sa/2);
+  const cu=[caja(-3,8,-5,6,4,7,32,0),caja(-6,9,-5,3,2,2,10,12),caja(-3,6,4,2,3,1,22,12),caja(1,6,4,2,3,1,30,12)];
+  const cz=cara=>modelo([caja(-3,0,-1,6,5,5,0,0,cara)]),z1=cz([24,5]),z0=cz(),or=[38,46].map(u=>modelo([caja(-1,0,0,2,2,1,u,12)])),co=modelo([caja(-1,-7,-1,2,8,2,0,12)]),zz=[lam(0,0,0,['WWW','_W_','WWW'])];
+  return [nd(cu,null,[nd(e=>d(e)?z1:z0,e=>mover(0,9+des(e)*2-.4*(S(e.t*1.9)>0?1:0)*(1-des(e)),2),[1,-1].map(s=>nd(or[s>0?1:0],e=>G(s*2,5,0,'z',az(Math.floor(e.t*1.3)+s*20)>.75?-s*P8*(S(e.t*40)>0?1:0):0)))),
+    nd(co,e=>G(-5,10,-4,'z',-.16*(1+S(e.t*1.4))-des(e)*PI*.75))],{a:'ca'}),lluvia(modelo(zz),2,.2,(i,f,v,e)=>d(e)?null:[4+R0(S(f*9+i)),14+f*8,3],{a:'ca'})]}
+V.gatito={n(P){if(P.T)return gatoPintado(P.T);const ra=(k,i,j,w)=>k==='t'?(j%3===1&&i>0&&i<w-1?P.B:undefined):(k==='l'||k==='r')&&j<2&&i%3===1?P.B:undefined,q={p:'#ff8fa4',G:'#8fe06a!'};
   const d=e=>e.susto<2.6||e.sa>.6?1:0,des=e=>e.susto<2.6?sua(e.susto*7)*(1-sua((e.susto-1.9)/.7)):lim(e.sa/2);
   const cu=[c(-3,8,-5,6,4,7,P.A,ra),c(-6,9,-5,3,2,2,P.A,{s:'B',t:['.B.','.B.']}),c(-3,6,4,2,3,1,P.A,{f:['..','..','DD'],s:['.','.','D'],q}),c(1,6,4,2,3,1,P.A,{f:['..','..','DD'],s:['.','.','D'],q})];
   const cz=ab=>modelo([c(-3,0,-1,6,5,5,P.A,{f:['B.BB.B',ab?'GK..KG':'......',ab?'GK..KG':'KK..KK','DDppDD','.DDDD.'],t:['......','.B..B.','.B..B.','......','B.BB.B'],s:['.....','..B..','.....','..B..','.....'],q})]),z1=cz(1),z0=cz(0),or=[c(-1,0,0,2,2,1,P.A,{f:['..','pp'],q})],co=[c(-1,-7,-1,2,8,2,P.A,(k,i,j)=>j>5?P.D:j%3===1?P.B:undefined)],zz=[lam(0,0,0,['WWW','_W_','WWW'])];
