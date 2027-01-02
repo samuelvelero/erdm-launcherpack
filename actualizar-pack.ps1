@@ -146,6 +146,7 @@ Write-Host "      $entradas archivos en el índice"
 # .packwizignore; si se cambia el nombre de un jar hay que tocar los tres
 # sitios, o la Red de seguridad 2 avisara de un huerfano.
 $binariosPermitidos = @(
+    'mods/erdm-ascenso-0.1.0.jar',
     'mods/erdm-cosmeticos-0.2.6.jar',
     'mods/erdm-pase-0.1.0.jar',
     'mods/erdm-titulo-1.0.0.jar',

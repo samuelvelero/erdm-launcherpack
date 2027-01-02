@@ -404,6 +404,10 @@ hash = "7619ed8deb2cbb416927e6dc98d06e2d99b02e815f0a91dfbfd57fc5051279a4"
 metafile = true
 
 [[files]]
+file = "mods/erdm-ascenso-0.1.0.jar"
+hash = "6f77d7b778cf2aa6e6d5c7cfe197fcfd11663b764a5b541148e3aaa89ec65481"
+
+[[files]]
 file = "mods/erdm-cosmeticos-0.3.1.jar"
 hash = "367a914f50fa11a36253dd08a96be97ba08126f498cd0f549bc2817d14598ed7"
 
