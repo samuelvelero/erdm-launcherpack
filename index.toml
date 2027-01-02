@@ -414,7 +414,7 @@ hash = "960fa7522336f41cd9a56970c4a24a123511b0ec61426ee5128306d273351974"
 
 [[files]]
 file = "erdm-defaults/config/subtle_effects/items.toml"
-hash = "f07605182e62bafdd3af96940b52050a5e569c1b739e0291f61f2b23ebdc3ecb"
+hash = "fcc612da3e21910c23b7f2eb030a6a12055912030c57b5a66ed5e79e649086db"
 
 [[files]]
 file = "erdm-defaults/config/surveyor.toml"

@@ -18,7 +18,7 @@ spawnEggUseSoundVolume = 0.5
 spawnEggUseParticles = true
 
 [itemRarity]
-particlesDisplayType = "ON"
+particlesDisplayType = "NOT_COMMON"
 particleColorType = "RARITY_COLOR"
 mixedColorName = true
 useItemBorder = true
