@@ -86,6 +86,7 @@ namespace Rincon
                 web.CoreWebView2.SetVirtualHostNameToFolderMapping(Host, motor.CarpetaInterfaz(), CoreWebView2HostResourceAccessKind.Deny);
                 web.CoreWebView2.Navigate("https://" + Host + "/index.html");
             });
+            motor.AbrirImagen += ruta => EnHilo(() => CopiarImagen(ruta));
             Load += async (s, e) => await Iniciar();
             FormClosing += (s, e) => motor.Parar();
         }
@@ -138,6 +139,10 @@ namespace Rincon
             c.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith("https://" + Host + "/")) e.Cancel = true; };
             c.WebMessageReceived += (s, e) => { if (e.Source.StartsWith("https://" + Host + "/")) try { Recibir(e.WebMessageAsJson); } catch (Exception ex) { rutas.Log("orden: " + ex); motor.Aviso("No se pudo", Motor.Explicar(ex), "danger"); } };
             c.SetVirtualHostNameToFolderMapping(Host, motor.CarpetaInterfaz(), CoreWebView2HostResourceAccessKind.Deny);
+            // La galería: solo imágenes (DenyCors deja mostrarlas, no leerlas desde código)
+            Directory.CreateDirectory(motor.Galeria.Carpeta); Directory.CreateDirectory(motor.Galeria.Miniaturas);
+            c.SetVirtualHostNameToFolderMapping(Capturas.Host, motor.Galeria.Carpeta, CoreWebView2HostResourceAccessKind.DenyCors);
+            c.SetVirtualHostNameToFolderMapping(Capturas.HostMini, motor.Galeria.Miniaturas, CoreWebView2HostResourceAccessKind.DenyCors);
             // La música puede sonar sin esperar un clic: se la despierta como si fuera un gesto
             c.NavigationCompleted += async (s, e) =>
             {
@@ -162,6 +167,17 @@ namespace Rincon
             string exe = Path.Combine(Path.GetTempPath(), "MicrosoftEdgeWebview2Setup.exe");
             using (var w = new WebClient()) await w.DownloadFileTaskAsync("https://go.microsoft.com/fwlink/p/?LinkId=2124703", exe);
             await Task.Run(() => { using (Process p = Process.Start(exe, "/silent /install")) p.WaitForExit(); });
+        }
+
+        void CopiarImagen(string ruta)
+        {
+            try
+            {
+                using (var s = new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (Image i = Image.FromStream(s)) Clipboard.SetDataObject(new Bitmap(i), true, 8, 120);
+                motor.Aviso("Captura copiada", "Pégala en Discord con Ctrl+V.", "success");
+            }
+            catch (Exception ex) { rutas.Log("copiar captura: " + ex.Message); motor.Aviso("No se copió", "Prueba otra vez.", "danger"); }
         }
 
         void Enviar(Dictionary<string, object> m)
@@ -195,6 +211,7 @@ namespace Rincon
                 case "juego": object que; m.TryGetValue("que", out que); motor.CambiarJuego(que as string, k as string, v); break;
                 case "skin": object quien, fino; m.TryGetValue("id", out quien); m.TryGetValue("fino", out fino); motor.Skin(k as string, quien as string, v as string, Equals(fino, true)); break;
                 case "cuenta": if (k as string == "rincon" || k as string == "rincon-elegir") { motor.CuentaDelRincon(v as string); break; } if (k as string == "rincon-quitar") { motor.QuitarDelRincon(v as string); break; } motor.Cuenta(k as string, v as string); break;
+                case "capturas": motor.AtenderCapturas(k as string, v); break;
                 case "accion": motor.Accion(v as string); break;
                 case "cos": object n, d; m.TryGetValue("n", out n); m.TryGetValue("datos", out d); Task.Run(() => cosmeticos.Atender(k as string, n, d as Dictionary<string, object>)); break;
             }

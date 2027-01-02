@@ -216,7 +216,7 @@ namespace Rincon
             if (pausada) { if (novedades != null) enviar(M("novedades", novedades)); Estado("pausada"); } else Revisar(false);
         }
         object novedades;
-        void EnviarAjustes() { enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "memoriaIdeal", MemoriaIdeal(Ram()), "cerrar", CerrarAlJugar, "companera", Companera.Nombre, "tienda", true, "pruebas", Canal == "pruebas", "app", Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + (Canal == "pruebas" ? " (pruebas)" : "")))); }
+        void EnviarAjustes() { enviar(M("version", Perfil ?? "esencial", "ajustes", M("memoria", Memoria, "memoriaMax", MemoriaMax(), "memoriaIdeal", MemoriaIdeal(Ram()), "cerrar", CerrarAlJugar, "companera", Companera.Nombre, "tienda", true, "galeria", true, "pruebas", Canal == "pruebas", "app", Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + (Canal == "pruebas" ? " (pruebas)" : "")))); }
 
         public void Revisar(bool forzar)
         {
@@ -580,6 +580,8 @@ namespace Rincon
                     if (Memoria > MemoriaMax() && !Mios("prismlauncher").Any()) { r.Log("memoria: " + Memoria + " GB no caben, queda en " + MemoriaMax()); PonerMemoria(MemoriaMax()); }
                     ParcharBat();
                     EscribirPase();
+                    try { SinVentanasDeError(); } catch (Exception ex) { r.Log("consola de Prism: " + ex.Message); }
+                    try { SinParticulasBlancas(); } catch (Exception ex) { r.Log("partículas: " + ex.Message); }
                     try { Cuidar(); } catch (Exception ex) { r.Log("ajustes por seguridad: " + ex.Message); }
                     try { if (new Opciones(r.Minecraft).Obligatorios()) r.Log("ItemSwapper Default Pack activado"); } catch (Exception ex) { r.Log("packs obligatorios: " + ex.Message); }
                     string mas = cuenta != null && Regex.IsMatch(cuenta, "^\\w+$") ? " --profile " + cuenta : "";
@@ -591,6 +593,32 @@ namespace Rincon
                 catch (Exception ex) { abriendo = false; r.Log("ERROR " + ex); Estado("error", "error", "No se pudo abrir Prism. Vuelve a instalar el launcher."); }
                 finally { preparando = false; }
             });
+        }
+
+        /// <summary>
+        /// Si el juego se cae, el que lo explica es el launcher: Prism (o PollyMC) no abre su consola. Solo con Prism cerrado,
+        /// porque al cerrarse vuelve a escribir su configuración.
+        /// </summary>
+        void SinVentanasDeError()
+        {
+            if (Mios("prismlauncher").Any() || !File.Exists(Cfg)) return;
+            string antes = File.ReadAllText(Cfg), t = antes;
+            foreach (var x in new[] { new[] { "OverrideConsole", "true" }, new[] { "ShowConsole", "false" }, new[] { "ShowConsoleOnError", "false" }, new[] { "AutoCloseConsole", "true" } }) t = PonerCfg(t, x[0], x[1]);
+            if (t != antes) Rutas.Escribir(Cfg, t);
+        }
+
+        /// <summary>
+        /// Los objetos comunes tirados ya no sueltan partículas blancas (Subtle Effects). Se cambia una sola vez y solo si
+        /// seguía en "ON", que es como venía: si el jugador lo apagó o lo vuelve a encender, se respeta.
+        /// </summary>
+        void SinParticulasBlancas()
+        {
+            string hecho = r.Dato("particulas-items.txt"), f = r.Mc(Path.Combine("config", "subtle_effects", "items.toml"));
+            if (File.Exists(hecho) || !File.Exists(f)) return;
+            string t = File.ReadAllText(f);
+            var re = new Regex("(\\[itemRarity\\][^\\[]*?particlesDisplayType\\s*=\\s*)\"ON\"");
+            if (re.IsMatch(t)) { Rutas.Escribir(f, re.Replace(t, m => m.Groups[1].Value + "\"NOT_COMMON\"", 1)); r.Log("partículas blancas de los objetos: apagadas"); }
+            Rutas.Escribir(hecho, "1");
         }
 
         IEnumerable<Process> Mios(string nombre)
@@ -620,7 +648,12 @@ namespace Rincon
                     if (!abierto) { Cerrado(); Revisar(false); }
                 }
                 else if (abriendo && !preparando && DateTime.UtcNow - abiertoEn > TimeSpan.FromSeconds(12) && !Mios("prismlauncher").Any())
-                { abriendo = false; Estado("listo", "progreso", 1); }
+                {
+                    abriendo = false; Estado("listo", "progreso", 1);
+                    var no = Salud.PorQue(r.Minecraft, abiertoEn.AddSeconds(-2), 1);
+                    caida = no; r.Log("Prism se cerró sin abrir Minecraft: " + no.Texto);
+                    enviar(M("caida", M("titulo", "Minecraft no llegó a abrir", "texto", no.SinCausa ? "Prueba otra vez. Si sigue igual, repara el juego o pide ayuda en Discord." : no.Texto, "ayuda", no.SinCausa ? "reparar" : no.Ayuda)));
+                }
                 else if (abriendo && !preparando && !lento && DateTime.UtcNow - abiertoEn > TimeSpan.FromSeconds(90)) { lento = true; Estado("abriendo", "lento", true); }
                 if (Cuentas.Cambio != cuentasVistas) { SkinEnEspera(); EnviarCuentas(); CuentaNueva(); }
                 string espera = rinconEnEspera; if (espera != null && !jugando && !abriendo) CuentaDelRincon(espera);
@@ -943,6 +976,20 @@ namespace Rincon
                 reparar = avisarSano = true; Revisar(true);
             }
             else if (a == "reponer") { File.WriteAllText(r.Mc("erdm-reset-config.flag"), ""); Revisar(true); }
+        }
+
+        // ---------------------------------------------------------------- galería
+        Capturas galeria;
+        public Capturas Galeria { get { return galeria ?? (galeria = new Capturas(r)); } }
+        public event Action<string> AbrirImagen;
+        public void AtenderCapturas(string que, object valor)
+        {
+            if (que == "ver") { int desde = Convert.ToInt32(valor ?? 0); Task.Run(() => { try { enviar(M("capturas", Galeria.Pagina(desde))); } catch (Exception ex) { r.Log("capturas: " + ex); Aviso("No se pudieron leer tus capturas", Explicar(ex), "danger"); } }); return; }
+            string ruta = Galeria.Ruta(valor as string);
+            if (ruta == null) { Aviso("Esa captura ya no está", "Se movió o se borró.", "info"); return; }
+            if (que == "copiar") { if (AbrirImagen != null) AbrirImagen(ruta); }
+            else if (que == "mostrar") Process.Start("explorer.exe", "/select,\"" + ruta + "\"");
+            else if (que == "borrar") { Galeria.Borrar(ruta); enviar(M("capturaBorrada", valor)); }
         }
 
         /// <summary>Guarda los mundos de un jugador en un .zip con fecha. Los respaldos anteriores se quedan.</summary>

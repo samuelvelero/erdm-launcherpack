@@ -18,7 +18,7 @@
   ],
   "servidor": "51.161.71.220:25591",
   "ui": {
-    "version": 69,
+    "version": 70,
     "archivos": {
       "accesorios.js": "0111853c6624a83c5e6c8a5c3826c9fdd9b92af5c3ee81edecbc58e46185ed22",
       "conexion.js": "69283c9abe5e3f4607586ff1b6d88d8598c779da40497a0d136ef4469cb51be9",
@@ -34,8 +34,8 @@
       "kit.css": "0ee2d3c90f87d589fcc62fb764ef27c091689937ed6164eaefd0ad55cd311350",
       "kit.js": "5592c1caa8a6d9ecc14af581c07e5cff186d0127a65c72d1c756d9b6b3e1f630",
       "lar.png": "d76f72e9f6b7fdcb000b08cb6fea0db2013f8139ebb6e4dd0162f0291690e489",
-      "launcher.css": "29d32b0a349d7226b0990d6410e075ad4885e2ca27bd8f7be9a2824d12d7725c",
-      "launcher.js": "8bc24f76d491855a36f33ac4218b549e8e363e19906471e92d2a660c6e5d3de3",
+      "launcher.css": "68bca771f7e64b40519f2289ebd53a0a0bc4a72b998df0888c26a3e748dd9d0b",
+      "launcher.js": "02e2e1b27e518f94536f5c596f8dbb8392b2b4a287853ffce716c8b9b81e7045",
       "logo.png": "a85ee383421a6e8391b9d2f3daf1a43538d37892aa203ce6711c91c2e6031873",
       "menu-cierre.ogg": "c5539269ccd8357bfed97c5f3151148f768eb57e22d17d8a9e7d0ca885bba442",
       "menu-modesta.ogg": "d7a9d6bd4f9dc0e70ff24993afb17c6977736f982cd3a14712a500829964d466",
@@ -219,8 +219,8 @@
     "zoomify-2.16.1+26.2.jar"
   ],
   "app": {
-    "version": "2.13.0",
-    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.13.0.exe",
-    "sha256": "114757c8279dc824983b7cf9acf7ad54de3a5409e811aedf6c84b463406c9df8"
+    "version": "2.14.0",
+    "url": "https://github.com/samuelvelero/erdm-launcherpack/raw/launcher-pruebas/exe/Rincon-2.14.0.exe",
+    "sha256": "a0c49c54eb343b7e9014206bf368989473bb39bb641de5dea7007864912f2547"
   }
 }

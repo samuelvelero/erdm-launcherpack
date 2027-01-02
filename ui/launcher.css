@@ -156,3 +156,17 @@ body:has(.vistiendo) .ui-toasts{top:16px;left:30%;right:auto;transform:translate
 .perfil--otro .perfil__elegir{opacity:.5;cursor:default}.perfil--otro .perfil__elegir:hover{border-color:transparent}
 /* Con una ventana obligatoria abierta, el launcher se puede minimizar y cerrar igual */
 body:has(#velo[data-fija="1"]:not([hidden])) #marco{position:relative;z-index:3}
+
+/* Galería de capturas */
+#velo .ui-window.galeria{width:min(900px,100%);max-height:100%;display:flex;flex-direction:column}
+.galeria .ui-window__body{display:block;overflow:auto;min-height:0}
+#galeria h3{margin:var(--space-3) 0 var(--space-2);font-weight:400;font-size:24px;line-height:24px;color:var(--text-strong)}
+#galeria h3:first-child{margin-top:0}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--space-2)}
+.foto{padding:0;border:var(--px) solid var(--ink);background:var(--ink);aspect-ratio:16/9;cursor:pointer}
+.foto img{display:block;width:100%;height:100%;object-fit:cover}
+.foto:hover,.foto:focus-visible{outline:var(--px) solid var(--text-strong);outline-offset:var(--px)}
+.visor{display:flex;flex-direction:column;gap:var(--space-2);align-items:center}
+.visor img{max-width:100%;max-height:52vh;border:var(--px) solid var(--ink)}
+.visor p{margin:0}
+.fila-botones{display:flex;flex-wrap:wrap;gap:var(--space-2);justify-content:center}

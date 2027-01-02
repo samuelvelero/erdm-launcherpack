@@ -75,6 +75,8 @@ function recibir(m) {
   if (m.server && JSON.stringify(S.server) !== antesS) Mundo.jugadores(S.server.nombres || []);
   if (m.aviso) avisar(m.aviso);
   if (m.caida) caida(m.caida);
+  if (m.capturas) llegaron(m.capturas);
+  if (m.capturaBorrada) borrada(m.capturaBorrada);
   if (m.cuentaNueva) bienvenida(m.cuentaNueva);
   if (m.cuentaError) { if ($('f-cuenta')) errorCuenta(m.cuentaError); else avisar({ titulo: 'No se agregó', texto: m.cuentaError, icono: 'info', tono: 'danger' }); }
   else if (m.cuentas && $('f-cuenta')) $('si').disabled = false; // un .exe de antes avisa de otra forma
@@ -434,7 +436,8 @@ function hoja() {
     boton(dentro, 'Buscar actualizaciones', function () { cerrar(); enviar({ cmd: 'accion', valor: 'buscar' }); });
     interruptor(dentro, 'Cerrar al abrir el juego', a.cerrar, function (v) { a.cerrar = v; enviar({ cmd: 'ajuste', clave: 'cerrar', valor: v }); });
     var accion = function (x) { boton(dentro, x[1], function () { enviar({ cmd: 'accion', valor: x[0] }); }); };
-    [['capturas', 'Ver mis capturas'], ['respaldo', 'Respaldar mis mundos'], ['carpeta', 'Abrir la carpeta del juego']].forEach(accion);
+    if (a.galeria) boton(dentro, 'Ver mis capturas', galeria); else accion(['capturas', 'Ver mis capturas']); // un .exe de antes abre la carpeta
+    [['respaldo', 'Respaldar mis mundos'], ['carpeta', 'Abrir la carpeta del juego']].forEach(accion);
     var dis = window.Conexion && Conexion.ajuste(); if (dis) boton(dentro, dis[0], dis[1]);
     dentro.appendChild(nuevo('h3', '', 'Si algo falla'));
     boton(dentro, 'Reparar el juego', function () { cerrar(); enviar({ cmd: 'accion', valor: 'reparar' }); });
@@ -447,6 +450,68 @@ function reponer() {
   abrir('Reponer configuración', '<p>Los ajustes de los mods vuelven a como vienen en el pack. Tus mundos, controles y video se quedan igual.</p>', '<button class="ui-btn ui-btn--danger" id="si">Reponer</button><button class="ui-btn" id="no">Mejor no</button>');
   $('si').onclick = function () { cerrar(); enviar({ cmd: 'accion', valor: 'reponer' }); }; $('no').onclick = function () { cerrar(); };
 }
+
+// ---------- Galería de capturas ----------
+var G = null;
+function galeria() {
+  G = { lista: [], total: null, i: -1 };
+  var w = abrir('Mis capturas', '<div id="galeria"></div>', '', true); w.classList.add('galeria'); abierta = 'galeria';
+  pintarGaleria(); enviar({ cmd: 'capturas', clave: 'ver', valor: 0 });
+}
+function llegaron(c) {
+  if (!G) return;
+  G.total = c.total; G.lista = G.lista.slice(0, c.desde).concat(c.lista); G.pidiendo = false;
+  if (abierta === 'galeria') pintarGaleria();
+}
+function borrada(id) {
+  if (!G) return;
+  var k = G.lista.findIndex(function (x) { return x.id === id; }); if (k < 0) return;
+  G.lista.splice(k, 1); G.total--; G.i = G.i < 0 ? -1 : Math.min(k, G.lista.length - 1);
+  if (abierta === 'galeria') pintarGaleria();
+}
+var MESES_LARGOS = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
+function dia(f) { var p = f.slice(0, 10).split('-'); return +p[2] + ' de ' + MESES_LARGOS[p[1] - 1] + ' de ' + p[0]; }
+function pintarGaleria() {
+  var p = $('galeria'); if (!p) return; p.textContent = '';
+  function nuevoBoton(padre, t, f, clase) { var b = nuevo('button', 'ui-btn' + (clase || ''), t); b.type = 'button'; b.onclick = f; padre.appendChild(b); return b; }
+  if (G.total === null) return p.appendChild(nuevo('p', 'nota', 'Buscando tus capturas'));
+  if (!G.total) return p.appendChild(nuevo('p', 'nota', 'Aún no tienes capturas. En el juego, pulsa F2 para sacar una.'));
+  if (G.i >= 0) {
+    var x = G.lista[G.i], v = p.appendChild(nuevo('div', 'visor'));
+    var img = v.appendChild(document.createElement('img')); img.src = x.url; img.alt = 'Captura del ' + dia(x.fecha);
+    v.appendChild(nuevo('p', 'nota', dia(x.fecha) + ', ' + x.fecha.slice(11) + ' · ' + (G.i + 1) + ' de ' + G.total));
+    var n = v.appendChild(nuevo('div', 'fila-botones'));
+    nuevoBoton(n, '‹ Anterior', function () { ver(G.i - 1); }).disabled = G.i === 0;
+    nuevoBoton(n, 'Todas', function () { ver(-1); });
+    nuevoBoton(n, 'Siguiente ›', function () { ver(G.i + 1); }).disabled = G.i >= G.total - 1;
+    var h = v.appendChild(nuevo('div', 'fila-botones'));
+    nuevoBoton(h, 'Copiar', function () { enviar({ cmd: 'capturas', clave: 'copiar', valor: x.id }); }, ' ui-btn--primary').id = 'g-copiar';
+    nuevoBoton(h, 'Ver el archivo', function () { enviar({ cmd: 'capturas', clave: 'mostrar', valor: x.id }); });
+    var seguro = false;
+    nuevoBoton(h, 'Borrar', function (e) { if (!seguro) { seguro = true; e.target.textContent = '¿A la papelera?'; return; } enviar({ cmd: 'capturas', clave: 'borrar', valor: x.id }); }, ' ui-btn--danger');
+    $('g-copiar').focus({ preventScroll: true });
+    return;
+  }
+  var ultimo = '', rejilla;
+  G.lista.forEach(function (x, k) {
+    if (dia(x.fecha) !== ultimo) { ultimo = dia(x.fecha); p.appendChild(nuevo('h3', '', ultimo)); rejilla = p.appendChild(nuevo('div', 'rejilla')); }
+    var b = rejilla.appendChild(document.createElement('button')); b.type = 'button'; b.className = 'foto'; b.setAttribute('aria-label', 'Captura del ' + ultimo + ', ' + x.fecha.slice(11));
+    var i = b.appendChild(document.createElement('img')); i.src = x.mini; i.alt = ''; i.loading = 'lazy';
+    b.onclick = function () { ver(k); };
+  });
+  if (G.lista.length < G.total) nuevoBoton(p, 'Ver más (' + (G.total - G.lista.length) + ')', pedirMas, ' ui-btn--block');
+}
+function pedirMas() { if (!G.pidiendo) { G.pidiendo = true; enviar({ cmd: 'capturas', clave: 'ver', valor: G.lista.length }); } }
+function ver(k) {
+  if (k >= G.lista.length) { pedirMas(); k = G.lista.length - 1; }
+  G.i = k; pintarGaleria();
+  if (G.i >= G.lista.length - 2 && G.lista.length < G.total) pedirMas();
+}
+addEventListener('keydown', function (e) {
+  if (abierta !== 'galeria' || !G || G.i < 0) return;
+  if (e.key === 'ArrowLeft' && G.i > 0) { e.preventDefault(); ver(G.i - 1); }
+  if (e.key === 'ArrowRight' && G.i < G.total - 1) { e.preventDefault(); ver(G.i + 1); }
+});
 
 // ---------- Botones ----------
 $('b-ajustes').innerHTML = '<svg class="ui-icon" viewBox="0 0 8 8" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 1h8v1h-8zM0 6h8v1h-8zM2 0h1v3h-1zM5 5h1v3h-1zM1 0h1v3h-1zM4 5h1v3h-1z"/></svg>';
@@ -466,6 +531,14 @@ var Demo = {
     var n = 0, T = 166; Mundo.progreso(0, true); recibir({ estado: k, progreso: 0, hechos: 0, total: T, queda: 150 });
     Demo.reloj = setInterval(function () { n = Math.min(T, n + 1 + Math.floor(Math.random() * 4)); if (n >= T) { clearInterval(Demo.reloj); return recibir({ estado: 'listo', progreso: 1 }); } recibir({ progreso: n / T, hechos: n, queda: Math.ceil(150 * (1 - n / T)) }); }, 130);
   },
+  capturas: function (desde) {
+    return Array.from({ length: Math.min(24, 40 - desde) }, function (_, k) {
+      var n = desde + k, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 640; c.height = 360;
+      g.fillStyle = 'hsl(' + (200 + n * 7 % 60) + ',55%,' + (55 - n % 5 * 6) + '%)'; g.fillRect(0, 0, 640, 360);
+      g.fillStyle = 'hsl(' + (90 + n * 11 % 50) + ',40%,32%)'; for (var x = 0; x < 640; x += 40) g.fillRect(x, 230 - (x * (n + 3) % 5) * 16, 40, 200);
+      var u = c.toDataURL('image/jpeg'); return { id: 'demo' + n, url: u, mini: u, fecha: (n < 9 ? '2027-01-01' : '2026-12-30') + ' 2' + (3 - n % 3) + ':1' + n % 10, peso: 1 };
+    });
+  },
   recibir: function (m) {
     if (m.cmd === 'jugar') { Demo.ir('abriendo'); Demo.reloj = setTimeout(function () { Demo.ir('jugando'); }, 2200); }
     else if (m.cmd === 'reintentar') Demo.ir('actualizando');
@@ -473,6 +546,9 @@ var Demo = {
     else if (m.cmd === 'accion' && m.valor === 'buscar') Demo.ir('comprobando');
     else if (m.cmd === 'accion' && m.valor === 'reparar') Demo.ir('actualizando');
     else if (m.cmd === 'accion' && m.valor === 'resumen') recibir({ copiado: true });
+    else if (m.cmd === 'capturas' && m.clave === 'ver') recibir({ capturas: { desde: m.valor, total: 40, lista: Demo.capturas(m.valor) } });
+    else if (m.cmd === 'capturas' && m.clave === 'borrar') recibir({ capturaBorrada: m.valor });
+    else if (m.cmd === 'capturas') recibir({ aviso: { titulo: 'Solo en la app', texto: 'Aquí no hay archivos.', icono: 'info', tono: 'info' } });
     else if (m.cmd === 'version') { recibir({ version: m.valor }); Demo.ir('actualizando'); }
     else if (m.cmd === 'skin' && m.clave === 'buscar') recibir({ skinBuscada: { error: 'Buscar jugadores solo funciona en la app.' } });
     else if (m.cmd === 'skin') recibir({ cuentas: S.cuentas.map(function (c) { return c.id === m.id ? Object.assign({}, c, { piel: m.valor, fino: m.fino }) : c; }), aviso: { titulo: 'Skin guardada', texto: 'Se verá la próxima vez que entres.', icono: 'check', tono: 'success' } });
@@ -491,7 +567,7 @@ var Demo = {
     t = document.createElement('span'); t.textContent = 'Gente'; d.appendChild(t);
     [['Entra alguien', function () { var n = todos.filter(function (x) { return gente.indexOf(x) < 0; })[0]; if (n) hay(gente.concat(n)); }], ['Sale alguien', function () { if (gente.length > 1) hay(gente.slice(0, -1)); }], ['Server apagado', function () { gente = ['Samukis']; recibir({ server: { encendido: false, jugando: 0, nombres: [] } }); }]].forEach(function (p) { var b = document.createElement('button'); b.className = 'ui-btn ui-btn--sm'; b.textContent = p[0]; b.onclick = p[1]; d.appendChild(b); });
     var mod = function (n, tuyo, off, pausa) { return { id: n, nombre: n, activo: !off, tuyo: !!tuyo, pausa: !!pausa }; };
-    recibir({ cuentas: [{ id: '1', nombre: 'Samukis', activa: true, microsoft: true, piel: Demo.piel() }, { id: '2', nombre: 'Invitado', activa: false, microsoft: false }], entrar: true,
+    recibir({ ajustes: Object.assign({}, S.ajustes, { galeria: true }) }); recibir({ cuentas: [{ id: '1', nombre: 'Samukis', activa: true, microsoft: true, piel: Demo.piel() }, { id: '2', nombre: 'Invitado', activa: false, microsoft: false }], entrar: true,
       juego: { pantalla: false, distancia: 12, fov: 70, interfaz: 0, fps: 260, vsync: true, volumen: 80, musica: 40, sensibilidad: 100, idioma: 'es_mx' },
       mods: [mod('Mi minimapa', 1), mod('Mod antiguo', 1, 1, 1), mod('Iris'), mod('ItemSwapper'), mod('Mouse Tweaks'), mod('PingWheel'), mod('Sodium'), mod('Zoomify', 0, 1)],
       shaders: { actual: '', lista: [{ id: 'a', nombre: 'Shader de ejemplo' }] }, recursos: [{ id: 'r', nombre: 'Texturas de ejemplo', activo: true }] });
