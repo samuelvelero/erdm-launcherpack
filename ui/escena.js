@@ -300,9 +300,9 @@ window.Escena = function (canvas, nombres) {
   function encuadre() {
     var asp = W / H, movil = canvas.clientWidth <= 820, v = modo === 'vestidor';
     // Dónde van los pies y la coronilla, en fracción del alto (0 arriba)
-    var pies = movil ? (v ? .45 : .655) : v ? .93 : .865, cab = movil ? (v ? .2 : .27) : v ? .17 : .2, x = v && !movil ? -.47 : 0;
+    var pies = movil ? (v ? .45 : .655) : v ? .63 : .865, cab = movil ? (v ? .2 : .27) : v ? .2 : .2, x = v && !movil ? -.675 : 0;
     var ojo = OJO, D = (1.98 + (v ? crece : crece * .8) * S) / ((pies - cab) * 2 * TG), sy = (1 - 2 * pies) + ojo / (D * TG);
-    if (v && foco) { D *= movil ? foco[1] * .92 : foco[1]; sy = (1 - 2 * (movil ? .27 : .54)) + (ojo - foco[0]) / (D * TG); } // de cerca, con esa altura del cuerpo al centro
+    if (v && foco) { D *= movil ? foco[1] * .92 : foco[1] * .82; sy = (1 - 2 * (movil ? .27 : .4)) + (ojo - foco[0]) / (D * TG); } // de cerca, con esa altura del cuerpo al centro
     return { x: x, d: D, y: sy, asp: asp };
   }
   function camara(dt) {

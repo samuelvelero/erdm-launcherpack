@@ -27,7 +27,9 @@ def main(orden, *a):
         hoy = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-5)))  # Lima
         d["novedades"] = [{"titulo": a[0], "texto": a[1], "fecha": f"{hoy.day} {MESES[hoy.month - 1]}"}] + d["novedades"][:5]
     elif orden == "ui":
-        archivos = {f.name: sha(f.read_bytes()) for f in sorted((RAIZ / "ui").iterdir())}
+        # hoy-pruebas.js hace de server para la pestaña Hoy: nunca llega a los jugadores
+        rama = subprocess.run(["git", "branch", "--show-current"], cwd=RAIZ, capture_output=True, text=True).stdout.strip()
+        archivos = {f.name: sha(f.read_bytes()) for f in sorted((RAIZ / "ui").iterdir()) if rama == "launcher-pruebas" or f.name != "hoy-pruebas.js"}
         if archivos != d.get("ui", {}).get("archivos"):
             d["ui"] = {"version": d.get("ui", {}).get("version", 0) + 1, "archivos": archivos}
     elif orden == "app":

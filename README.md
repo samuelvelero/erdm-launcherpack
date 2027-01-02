@@ -28,4 +28,6 @@ Un equipo entra al canal de pruebas con `rincon\canal.txt` = `pruebas`, dentro d
 2. Con el visto bueno de Samuel, en la rama `launcher`: `git checkout origin/launcher-pruebas -- app exe ui instalador herramientas pruebas README.md` (todo menos `launcher.json`, que tiene sus propias novedades).
 3. `launcher.py ui`, `launcher.py app exe/Rincon-<versión>.exe https://github.com/samuelvelero/erdm-launcherpack/raw/launcher/exe/Rincon-<versión>.exe` y, si toca, `launcher.py novedad`. Commit y push: cada launcher lo recoge al abrirse o en media hora.
 
+`ui/hoy-pruebas.js` simula la pestaña Hoy de Personalizar y es solo del canal de pruebas: `launcher.py ui` lo deja fuera en la rama `launcher`. El Ropero (`hoy.js`, `ropero.css` y los cambios de `accesorios.js`, `tienda.js`, `escena.js` e `index.html`) espera el visto bueno de Samuel: no llevarlo a `launcher` antes.
+
 No borrar de `launcher` el `.exe` que anuncia `launcher.json`.
