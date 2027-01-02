@@ -548,8 +548,8 @@ file = "mods/erdm-ascenso-0.2.0.jar"
 hash = "653232045531fd1ef90929be6ece5870c640c896bac1db4e7d30d5db80972b86"
 
 [[files]]
-file = "mods/erdm-cosmeticos-0.3.1.jar"
-hash = "367a914f50fa11a36253dd08a96be97ba08126f498cd0f549bc2817d14598ed7"
+file = "mods/erdm-cosmeticos-0.3.2.jar"
+hash = "f5611c0f739e39037cd48f01794bc123eef14d735db1edcfbac62d009812fd86"
 
 [[files]]
 file = "mods/erdm-pase-0.1.0.jar"
