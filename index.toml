@@ -404,8 +404,8 @@ hash = "7619ed8deb2cbb416927e6dc98d06e2d99b02e815f0a91dfbfd57fc5051279a4"
 metafile = true
 
 [[files]]
-file = "mods/erdm-cosmeticos-0.2.6.jar"
-hash = "0f5b81f851c0b1af7819eb2b00b792ea9be4e919a437b84bc7861b0797b52dc7"
+file = "mods/erdm-cosmeticos-0.3.0.jar"
+hash = "e429cd265b04099721d9fe0385012277c00542f08e3ce274c3358ec7e365dc05"
 
 [[files]]
 file = "mods/erdm-pase-0.1.0.jar"
